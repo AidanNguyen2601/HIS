@@ -34,6 +34,11 @@ services:
     environment:
       ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_app;Password=${HIS_DB_PASSWORD}"
       TZ: Asia/Ho_Chi_Minh
+      # Để trống = tắt QR chuyển khoản / tắt API tích hợp (đặt trong .env)
+      His__BankBin: "${HIS_BANK_BIN:-}"
+      His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
+      His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
+      His__IntegrationApiKey: "${HIS_API_KEY:-}"
     ports:
       - "${HIS_WEB_PORT:-8150}:8080"
     volumes:

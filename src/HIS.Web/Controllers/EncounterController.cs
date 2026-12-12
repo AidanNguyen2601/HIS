@@ -52,7 +52,7 @@ public class EncounterController : Controller
         if (ws.CanEdit)
         {
             ws.Services = await _db.Services.Where(s => s.IsActive && s.Group != ServiceGroup.Exam && s.Group != ServiceGroup.BedDay).OrderBy(s => s.Group).ThenBy(s => s.Name).ToListAsync();
-            ws.Drugs = await _db.Drugs.Where(d => d.IsActive).OrderBy(d => d.Name).ToListAsync();
+            ws.Drugs = await _db.Drugs.Where(d => d.IsActive && !d.IsSupply).OrderBy(d => d.Name).ToListAsync();
             var wh = await _db.Warehouses.FirstOrDefaultAsync(w => w.IsActive && w.Type == (enc.Type == EncounterType.Inpatient ? WarehouseType.Inpatient : WarehouseType.Outpatient));
             if (wh != null)
             {

@@ -32,6 +32,15 @@ public class HisSettings
     public decimal OffRouteOutpatientRatePct { get; set; } = 0;
     /// <summary>Cảnh báo thuốc cận hạn dùng trong số ngày này</summary>
     public int NearExpiryDays { get; set; } = 90;
+    /// <summary>Lịch hẹn: độ dài một khung giờ (phút) và số lịch tối đa mỗi phòng trong một khung</summary>
+    public int AppointmentSlotMinutes { get; set; } = 30;
+    public int AppointmentSlotCapacity { get; set; } = 4;
+    /// <summary>Tài khoản nhận chuyển khoản để tạo mã VietQR (để trống = không hiện mã)</summary>
+    public string BankBin { get; set; } = "";
+    public string BankAccountNo { get; set; } = "";
+    public string BankAccountName { get; set; } = "";
+    /// <summary>Khóa cho máy xét nghiệm / PACS gọi API (để trống = tắt API)</summary>
+    public string IntegrationApiKey { get; set; } = "";
     public decimal LowCostThreshold => Math.Round(BaseSalary * LowCostThresholdPct / 100, 0);
 }
 

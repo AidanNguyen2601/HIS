@@ -1,0 +1,40 @@
+@model List<TenderContract>
+@{
+    ViewData["Title"] = "Hợp đồng thầu thuốc – vật tư";
+    var suppliers = (List<Supplier>)ViewBag.Suppliers;
+    var drugs = (List<Drug>)ViewBag.Drugs;
+}
+<div class="card mb-3"><div class="card-header">Danh sách hợp đồng</div><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Số hợp đồng</th><th>Nhà cung cấp</th><th>Quyết định</th><th>Hiệu lực</th><th class="num">Mặt hàng</th><th class="num">Giá trị</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Number</a></td><td>@c.Supplier!.Name</td><td>@c.DecisionNo</td><td>@c.ValidFrom.ToDate() – @c.ValidTo.ToDate()</td>
+                <td class="num">@c.Items.Count</td><td class="num">@c.Items.Sum(i => i.Quantity * i.UnitPrice).ToMoney()</td>
+                <td>@if (!c.IsActive) { <span class="badge text-bg-dark">Ngừng</span> } else if (c.ValidTo < DateTime.Today) { <span class="badge text-bg-danger">Hết hạn</span> } else { <span class="badge text-bg-success">Hiệu lực</span> }</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-muted text-center py-3">Chưa có hợp đồng.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+<div class="card"><div class="card-header">Thêm hợp đồng</div><div class="card-body">
+    <form asp-action="Create" method="post">
+        <div class="row g-2 mb-3">
+            <div class="col-md-3"><label class="form-label">Số hợp đồng</label><input name="number" class="form-control" maxlength="50" required /></div>
+            <div class="col-md-3"><label class="form-label">Nhà cung cấp</label><select name="supplierId" class="form-select">@foreach (var s in suppliers) { <option value="@s.Id">@s.Name</option> }</select></div>
+            <div class="col-md-2"><label class="form-label">Số quyết định</label><input name="decisionNo" class="form-control" maxlength="100" /></div>
+            <div class="col-md-2"><label class="form-label">Từ ngày</label><input name="validFrom" type="date" value="@DateTime.Today.Iso()" class="form-control" required /></div>
+            <div class="col-md-2"><label class="form-label">Đến ngày</label><input name="validTo" type="date" value="@DateTime.Today.AddYears(1).Iso()" class="form-control" required /></div>
+        </div>
+        @for (var i = 0; i < 8; i++)
+        {
+            <div class="row g-2 mb-1">
+                <div class="col-md-6"><select name="lines[@i].DrugId" class="form-select"><option value="0">– Thuốc / vật tư –</option>@foreach (var d in drugs) { <option value="@d.Id">@d.Name (@d.Unit)</option> }</select></div>
+                <div class="col-md-3"><input name="lines[@i].Quantity" type="number" min="0" step="1" class="form-control" placeholder="Số lượng trúng thầu" /></div>
+                <div class="col-md-3"><input name="lines[@i].UnitPrice" type="number" min="0" step="1" class="form-control" placeholder="Đơn giá trúng thầu" /></div>
+            </div>
+        }
+        <button class="btn btn-primary mt-2">Lưu hợp đồng</button>
+    </form>
+</div></div>

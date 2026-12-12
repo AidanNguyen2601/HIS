@@ -24,6 +24,10 @@ builder.Services.AddScoped<InpatientService>();
 builder.Services.AddScoped<BillingService>();
 builder.Services.AddScoped<BhytXmlService>();
 builder.Services.AddScoped<RecordService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<SurgeryService>();
+builder.Services.AddScoped<SupplyService>();
+builder.Services.AddScoped<HIS.Web.Controllers.ApiKeyFilter>();
 builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
 

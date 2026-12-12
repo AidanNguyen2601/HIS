@@ -32,6 +32,7 @@
             <span class="badge fs-6 @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span>
             <div class="mt-1 no-print">
                 <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? "Giấy ra viện / tóm tắt" : "Tóm tắt khám")</a>
+                @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Supply" asp-action="Use" asp-route-id="@e.Id">Vật tư</a> }
                 @if (User.InAny(AppRoles.Finance)) { <a class="btn btn-sm btn-outline-primary" asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">Viện phí</a> }
             </div>
         </div>

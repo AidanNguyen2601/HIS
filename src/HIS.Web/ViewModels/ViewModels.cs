@@ -37,6 +37,8 @@ public class UserFormViewModel
 /// <summary>Form tiếp đón: thông tin hành chính + đăng ký khám</summary>
 public class ReceptionViewModel
 {
+    /// <summary>Lịch hẹn đang được tiếp đón</summary>
+    public int? AppointmentId { get; set; }
     public Patient Patient { get; set; } = new() { DateOfBirth = new DateTime(1990, 1, 1) };
     [Display(Name = "Đối tượng")] public PatientCategory Category { get; set; } = PatientCategory.Bhyt;
     [Display(Name = "Số thẻ BHYT")] public string? CardNo { get; set; }

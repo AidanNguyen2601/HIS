@@ -23,6 +23,8 @@ public static class ClinicalRecord
         [typeof(TreatmentNote)] = new[] { "NoteAt", "DoctorId", "Progress", "Orders", "Care" },
         [typeof(BedAssignment)] = new[] { "BedId", "DepartmentId", "FromAt", "ToAt" },
         [typeof(DepartmentTransfer)] = new[] { "FromDepartmentId", "ToDepartmentId", "At", "Reason" },
+        [typeof(Surgery)] = new[] { "OperatingRoomId", "ScheduledAt", "DurationMinutes", "AnesthesiaMethod", "PreDiagnosis", "PostDiagnosis", "Report", "Complications", "StartedAt", "EndedAt" },
+        [typeof(SurgeryMember)] = new[] { "UserId", "Role" },
     };
 
     /// <summary>Trạng thái "Đã hủy" (OrderItemStatus, PrescriptionStatus đều = 9)</summary>
@@ -39,7 +41,7 @@ public partial class HisDbContext
         ["Address"] = "Địa chỉ", ["Allergies"] = "Tiền sử dị ứng", ["Reason"] = "Lý do", ["History"] = "Bệnh sử", ["Examination"] = "Khám lâm sàng",
         ["MainIcdId"] = "Bệnh chính (mã nội bộ)", ["SecondaryIcds"] = "Bệnh kèm theo", ["DiagnosisText"] = "Chẩn đoán", ["Conclusion"] = "Kết luận",
         ["Advice"] = "Lời dặn", ["Status"] = "Trạng thái", ["Value"] = "Kết quả", ["Flag"] = "Cờ", ["ResultText"] = "Mô tả kết quả",
-        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng"
+        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng", ["Report"] = "Tường trình", ["PostDiagnosis"] = "Chẩn đoán sau mổ", ["ScheduledAt"] = "Giờ mổ"
     };
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
@@ -97,7 +99,7 @@ public partial class HisDbContext
     {
         if (ClinicalRecord.Fields.TryGetValue(type, out var names) && names.Contains(p.Metadata.Name)) return true;
         // Đổi trạng thái chỉ tính là sửa bệnh án khi hủy / khôi phục (cấp phát thuốc sau khi ký vẫn được)
-        return p.Metadata.Name == "Status" && (type == typeof(ServiceOrderItem) || type == typeof(Prescription))
+        return p.Metadata.Name == "Status" && (type == typeof(ServiceOrderItem) || type == typeof(Prescription) || type == typeof(Surgery))
                && (Convert.ToInt32(p.OriginalValue) == ClinicalRecord.CancelledStatus || Convert.ToInt32(p.CurrentValue) == ClinicalRecord.CancelledStatus);
     }
 
@@ -116,6 +118,9 @@ public partial class HisDbContext
             ?? await OrderItems.Where(i => i.Id == x.ServiceOrderItemId).Select(i => (int?)i.ServiceOrder!.EncounterId).FirstOrDefaultAsync(ct),
         PrescriptionItem x => x.Prescription?.EncounterId
             ?? await Prescriptions.Where(r => r.Id == x.PrescriptionId).Select(r => (int?)r.EncounterId).FirstOrDefaultAsync(ct),
+        Surgery x => x.EncounterId,
+        SurgeryMember x => x.Surgery?.EncounterId
+            ?? await Surgeries.Where(s => s.Id == x.SurgeryId).Select(s => (int?)s.EncounterId).FirstOrDefaultAsync(ct),
         _ => null
     };
 

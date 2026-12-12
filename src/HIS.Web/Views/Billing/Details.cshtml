@@ -1,4 +1,5 @@
 @model BillView
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
     var e = Model.Encounter; var p = e.Patient!; var t = Model.Totals;
     ViewData["Title"] = $"Viện phí {e.Number} – {p.FullName}";
@@ -81,6 +82,16 @@
         @if (Math.Abs(t.Due) > 0) { <div class="small fst-italic mt-1">Bằng chữ: @VietnameseNumber.ToWords(Math.Abs(t.Due))</div> }
     </div></div>
 
+    @if (isCashier && t.Due > 0 && !e.IsLocked && !string.IsNullOrWhiteSpace(Cfg.Value.BankBin) && !string.IsNullOrWhiteSpace(Cfg.Value.BankAccountNo))
+    {
+        var payload = VietQr.Payload(Cfg.Value.BankBin.Trim(), Cfg.Value.BankAccountNo.Trim(), t.Due, "HIS " + e.Number);
+        var png = new QRCoder.PngByteQRCode(new QRCoder.QRCodeGenerator().CreateQrCode(payload, QRCoder.QRCodeGenerator.ECCLevel.M)).GetGraphic(5);
+        <div class="card mb-3"><div class="card-header">Chuyển khoản / QR</div><div class="card-body text-center">
+            <img src="data:image/png;base64,@Convert.ToBase64String(png)" alt="Mã VietQR" class="img-fluid" style="max-width:220px" data-payload="@payload" />
+            <div class="small">@Cfg.Value.BankAccountName · @Cfg.Value.BankAccountNo<br />Số tiền <b>@t.Due.ToMoney()</b> đ · Nội dung <b>HIS @e.Number</b></div>
+            <div class="small text-muted mt-1">Hệ thống không tự đối soát: kiểm tra tiền đã về rồi mới chọn hình thức "Chuyển khoản / QR" khi thu.</div>
+        </div></div>
+    }
     @if (isCashier && canSettle)
     {
         <div class="card border-success mb-3"><div class="card-header text-success">Quyết toán @(e.Type == EncounterType.Inpatient ? "ra viện" : "khám bệnh")</div><div class="card-body">

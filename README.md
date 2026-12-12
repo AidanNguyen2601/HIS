@@ -72,6 +72,25 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 - **Đây không phải chữ ký số** có chứng thư CA; mã kiểm tra giúp phát hiện sửa dữ liệu nhưng không chống được người có toàn quyền CSDL.
 - **Lịch sử sửa đổi:** mọi lần sửa / xóa dữ liệu bệnh án và thông tin bệnh nhân lưu giá trị cũ → mới.
 - **Dữ liệu cá nhân:** ghi nhận đồng ý / rút đồng ý trên trang bệnh nhân (không chặn khám chữa bệnh); CCCD, điện thoại được che trong danh sách.
+## Vận hành
+
+- **Lịch hẹn, gọi số:** đặt hẹn theo phòng khám và khung giờ (giới hạn số lượt mỗi khung), tiếp đón trực tiếp từ lịch hẹn. Bác sĩ bấm "Gọi" ở trang Phòng khám; màn hình chờ `/Queue/Display` chỉ hiện số, không hiện tên, có thể bật đọc số bằng giọng của trình duyệt (cần giọng tiếng Việt trên máy). Màn hình cần đăng nhập bằng một tài khoản của hệ thống.
+- **Phẫu thuật – thủ thuật:** lên lịch từ chỉ định nhóm thủ thuật (chống trùng phòng, trùng người), ekip, bắt đầu (kiểm tra đóng tiền), tường trình; hoàn thành ca thì chỉ định có kết quả. Cần phòng loại "Phòng mổ / thủ thuật".
+- **Vật tư y tế:** khai báo trong danh mục thuốc với ô "Là vật tư y tế", dùng chung kho theo lô (FEFO); xuất cho người bệnh từ bệnh án thì tính phí (MA_NHOM 10), hoàn trả theo phiếu.
+- **Hợp đồng thầu:** hàng nhập từ nhà cung cấp đang có hợp đồng hiệu lực cho mặt hàng đó không được vượt đơn giá và số lượng trúng thầu. Mặt hàng không có hợp đồng vẫn nhập tự do.
+- **QR chuyển khoản:** trang viện phí hiện mã VietQR đúng số tiền còn phải thu. **Không tự đối soát** – thu ngân kiểm tra tiền đã về rồi mới lập phiếu thu. Chưa thử quét bằng ứng dụng ngân hàng thật.
+
+### API máy xét nghiệm / PACS
+
+Dành cho phần mềm trung gian; đây là API JSON, **không phải HL7 hay DICOM**, chưa thử với thiết bị thật. Bật bằng `His:IntegrationApiKey` (chuỗi ngẫu nhiên dài), gửi ở tiêu đề `X-Api-Key`, chỉ dùng qua HTTPS hoặc mạng nội bộ.
+
+| Lời gọi | Nội dung |
+|---|---|
+| `GET /api/integration/orders?kind=lab` (hoặc `imaging`) | Chỉ định chờ kết quả (người bệnh thu phí đã đóng tiền) |
+| `POST /api/integration/results` | `{"orderItemId":1,"results":[{"code":"CHOL","value":"6.1"}]}` hoặc `{"orderItemId":2,"resultText":"…","conclusion":"…","studyUrl":"https://…"}` |
+
+Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS.
+
 ## Cấu hình (`appsettings.json` → `His`)
 
 | Khóa | Ý nghĩa | Mặc định |
@@ -81,6 +100,9 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 | LowCostThresholdPct | Ngưỡng chi phí thấp (% lương cơ sở) | 15 |
 | OffRouteInpatientRatePct / OffRouteOutpatientRatePct | Tỷ lệ hưởng khi không đúng tuyến | 100 / 0 |
 | NearExpiryDays | Cảnh báo thuốc cận hạn | 90 |
+| AppointmentSlotMinutes / AppointmentSlotCapacity | Độ dài khung giờ hẹn / số lượt mỗi phòng mỗi khung | 30 / 4 |
+| BankBin / BankAccountNo / BankAccountName | Tài khoản nhận tiền cho VietQR (Docker: `HIS_BANK_BIN`, `HIS_BANK_ACCOUNT`, `HIS_BANK_ACCOUNT_NAME` trong `.env`) | trống = tắt |
+| IntegrationApiKey | Khóa API tích hợp (Docker: `HIS_API_KEY`) | trống = tắt |
 
 Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__HospitalName`.
 
@@ -108,7 +130,7 @@ HIS/
 ├─ src/HIS.Web/
 │  ├─ Models/Entities/Entities.cs     – thực thể, enum, vai trò
 │  ├─ Data/HisDbContext.cs, DbSeeder.cs
-│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator)
+│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation)
 │  ├─ Controllers/, Views/, ViewModels/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml

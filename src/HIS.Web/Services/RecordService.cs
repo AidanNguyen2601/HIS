@@ -99,6 +99,9 @@ public class RecordService
         Add(await _db.TreatmentNotes.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id);
         Add(await _db.BedAssignments.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id);
         Add(await _db.DepartmentTransfers.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id);
+        // Các loại thêm sau chỉ xuất hiện khi có dữ liệu nên chữ ký cũ vẫn khớp
+        Add(await _db.Surgeries.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id, x => x.Status == SurgeryStatus.Cancelled);
+        Add(await _db.SurgeryMembers.AsNoTracking().Where(x => x.Surgery!.EncounterId == id).ToListAsync(), x => x.Id);
         return JsonSerializer.Serialize(rows);
     }
 }

@@ -34,6 +34,14 @@ public class ChargeService
         return c;
     }
 
+    /// <summary>Vật tư y tế: MA_NHOM 10</summary>
+    public Charge AddSupply(Encounter enc, Drug d, decimal qty, int? departmentId, int? doctorId, int stockTransactionId, DateTime at)
+    {
+        var c = AddDrug(enc, d, qty, departmentId, doctorId, null, at);
+        c.Source = ChargeSource.Supply; c.XmlGroup = 10; c.StockTransactionId = stockTransactionId;
+        return c;
+    }
+
     public Charge AddDrug(Encounter enc, Drug d, decimal qty, int? departmentId, int? doctorId, int? prescriptionItemId, DateTime at)
     {
         EnsureEditable(enc);
@@ -259,7 +267,7 @@ public class ClinicalService
         var wh = await _db.Warehouses.FirstOrDefaultAsync(w => w.IsActive && w.Type == (type == PrescriptionType.Inpatient ? WarehouseType.Inpatient : WarehouseType.Outpatient))
             ?? throw new BusinessException("Chưa cấu hình kho cấp phát.");
         var ids = items.Select(i => i.DrugId).ToList();
-        var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsActive).ToDictionaryAsync(d => d.Id);
+        var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsActive && !d.IsSupply).ToDictionaryAsync(d => d.Id);
         if (drugs.Count != ids.Count) throw new BusinessException("Có thuốc không hợp lệ hoặc đã ngừng sử dụng.");
         // Tồn khả dụng = tồn lô còn hạn − đơn đã kê chưa cấp phát
         var lack = new List<string>();

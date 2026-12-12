@@ -40,6 +40,12 @@ public partial class HisDbContext : DbContext
     public DbSet<EncounterSignature> EncounterSignatures => Set<EncounterSignature>();
     public DbSet<RecordChange> RecordChanges => Set<RecordChange>();
     public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<QueueCall> QueueCalls => Set<QueueCall>();
+    public DbSet<Surgery> Surgeries => Set<Surgery>();
+    public DbSet<SurgeryMember> SurgeryMembers => Set<SurgeryMember>();
+    public DbSet<TenderContract> TenderContracts => Set<TenderContract>();
+    public DbSet<TenderItem> TenderItems => Set<TenderItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -84,6 +90,11 @@ public partial class HisDbContext : DbContext
         mb.Entity<RecordChange>().HasIndex(x => x.EncounterId);
         mb.Entity<RecordChange>().HasIndex(x => x.PatientId);
         mb.Entity<PatientConsent>().HasIndex(x => x.PatientId);
+        mb.Entity<Appointment>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<Appointment>().HasIndex(x => x.ScheduledAt);
+        mb.Entity<QueueCall>().HasIndex(x => x.CalledAt);
+        mb.Entity<Surgery>().HasIndex(x => x.ScheduledAt);
+        mb.Entity<TenderContract>().HasIndex(x => x.Number).IsUnique();
 
         mb.Entity<Charge>().HasOne(c => c.Prepayment).WithMany().HasForeignKey(c => c.PrepaymentId);
         mb.Entity<StockTransaction>().HasOne(t => t.Warehouse).WithMany().HasForeignKey(t => t.WarehouseId);

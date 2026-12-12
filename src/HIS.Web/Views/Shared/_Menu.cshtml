@@ -32,6 +32,8 @@
                 <a class="@A("Reception", "Create")" asp-controller="Reception" asp-action="Create">Tiếp đón người bệnh</a>
                 <a class="@A("Reception", "Index")" asp-controller="Reception" asp-action="Index">Danh sách tiếp đón</a>
                 <a class="@A("Patients")" asp-controller="Patients" asp-action="Index">Hồ sơ bệnh nhân</a>
+                <a class="@A("Appointment")" asp-controller="Appointment" asp-action="Index">Lịch hẹn khám</a>
+                <a asp-controller="Queue" asp-action="Display" target="_blank">Màn hình gọi số</a>
             </div>
         </div>
     }
@@ -43,6 +45,7 @@
                 <div class="menu-items-title">Lâm sàng</div>
                 <a class="@A("Exam")" asp-controller="Exam" asp-action="Index">Phòng khám</a>
                 <a class="@A("Inpatient")" asp-controller="Inpatient" asp-action="Index">Điều trị nội trú</a>
+                <a class="@A("Surgery")" asp-controller="Surgery" asp-action="Index">Phẫu thuật – thủ thuật</a>
             </div>
         </div>
     }
@@ -70,6 +73,7 @@
                 <a class="@A("Pharmacy", "Receipt")" asp-controller="Pharmacy" asp-action="Receipt">Nhập kho</a>
                 <a class="@A("Pharmacy", "Transfer")" asp-controller="Pharmacy" asp-action="Transfer">Chuyển kho</a>
                 <a class="@A("Pharmacy", "Transactions")" asp-controller="Pharmacy" asp-action="Transactions">Phiếu kho</a>
+                <a class="@A("Tender")" asp-controller="Tender" asp-action="Index">Hợp đồng thầu</a>
             </div>
         </div>
     }

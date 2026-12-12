@@ -150,7 +150,7 @@ public class BhytXmlService
         {
             var item = e.ServiceOrders.SelectMany(o => o.Items).FirstOrDefault(i => i.Id == c.ServiceOrderItemId);
             return new XElement("CHI_TIET_DVKT",
-                new XElement("MA_LK", e.Number), new XElement("STT", ++stt), new XElement("MA_DICH_VU", c.ServiceItem?.Code ?? ""), new XElement("MA_VAT_TU", ""),
+                new XElement("MA_LK", e.Number), new XElement("STT", ++stt), new XElement("MA_DICH_VU", c.ServiceItem?.Code ?? ""), new XElement("MA_VAT_TU", c.Source == ChargeSource.Supply ? c.Drug?.Code ?? "" : ""),
                 new XElement("MA_NHOM", c.XmlGroup), new XElement("TEN_DICH_VU", c.ServiceItem?.Name ?? c.Name), new XElement("DON_VI_TINH", c.Unit),
                 new XElement("SO_LUONG", N(c.Quantity)), new XElement("DON_GIA_BV", N(c.UnitPrice)), new XElement("DON_GIA_BH", N(c.BhytUnitPrice)),
                 new XElement("TYLE_TT_BH", N(c.BhytRatePct)), new XElement("THANH_TIEN_BV", N(c.Amount)), new XElement("THANH_TIEN_BH", N(c.BhytAmount)),
