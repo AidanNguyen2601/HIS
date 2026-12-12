@@ -42,6 +42,17 @@ Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp d�
 | thungan | Thu ngân | Thu trước, tạm ứng, quyết toán, hoàn ứng |
 | giamdinh | Giám định BHYT | Lập lô XML 130 |
 
+## Giao diện
+
+Nút ☰ trên thanh tiêu đề (hoặc **Ctrl+B**) ẩn / hiện menu. Nút cấu hình cạnh tên người dùng cho phép:
+
+- đặt menu ở **trái / phải / trên / dưới**;
+- thu gọn menu còn biểu tượng (trái / phải), đóng mở từng nhóm, mở hoặc đóng tất cả, mỗi lần chỉ mở một nhóm;
+- chọn bộ màu có sẵn hoặc tự chỉnh màu chủ đạo, nền menu, chữ menu, nền trang, chữ nội dung;
+- chỉnh cỡ chữ, phông chữ; khôi phục mặc định.
+
+Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng tài khoản (không đồng bộ giữa các máy). Trên màn hình hẹp, menu luôn là ngăn kéo trái / phải. Mã nguồn: `Views/Shared/_Menu.cshtml`, `_UiSettings.cshtml`, `wwwroot/js/ui-settings.js`, `wwwroot/css/layout.css`.
+
 ## Phân hệ & nghiệp vụ
 
 - **Tiếp đón**: tìm bệnh nhân cũ (họ tên, CCCD, SĐT, thẻ BHYT), kiểm tra thẻ BHYT 15 ký tự (mức hưởng theo ký tự thứ 3), hạn thẻ, đúng / không đúng tuyến, cấp cứu; cấp số thứ tự theo phòng khám; chặn tiếp đón trùng khi đang có lượt chưa kết thúc.
