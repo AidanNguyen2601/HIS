@@ -1,0 +1,94 @@
+using Microsoft.EntityFrameworkCore;
+using HIS.Web.Models.Entities;
+
+namespace HIS.Web.Data;
+
+public class HisDbContext : DbContext
+{
+    public HisDbContext(DbContextOptions<HisDbContext> options) : base(options) { }
+
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<Bed> Beds => Set<Bed>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<Icd10> Icds => Set<Icd10>();
+    public DbSet<ServiceItem> Services => Set<ServiceItem>();
+    public DbSet<LabParameter> LabParameters => Set<LabParameter>();
+    public DbSet<Drug> Drugs => Set<Drug>();
+    public DbSet<DrugInteraction> DrugInteractions => Set<DrugInteraction>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+    public DbSet<DrugLot> DrugLots => Set<DrugLot>();
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+    public DbSet<StockTransactionLine> StockLines => Set<StockTransactionLine>();
+    public DbSet<Patient> Patients => Set<Patient>();
+    public DbSet<Encounter> Encounters => Set<Encounter>();
+    public DbSet<VitalSign> Vitals => Set<VitalSign>();
+    public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
+    public DbSet<ServiceOrderItem> OrderItems => Set<ServiceOrderItem>();
+    public DbSet<LabResult> LabResults => Set<LabResult>();
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
+    public DbSet<PrescriptionItem> PrescriptionItems => Set<PrescriptionItem>();
+    public DbSet<BedAssignment> BedAssignments => Set<BedAssignment>();
+    public DbSet<TreatmentNote> TreatmentNotes => Set<TreatmentNote>();
+    public DbSet<DepartmentTransfer> DepartmentTransfers => Set<DepartmentTransfer>();
+    public DbSet<Charge> Charges => Set<Charge>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<BhytBatch> BhytBatches => Set<BhytBatch>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder b)
+    {
+        // Tiền / số lượng: numeric(18,2). Ngày giờ: timestamp without time zone (giờ địa phương Việt Nam)
+        b.Properties<decimal>().HavePrecision(18, 2);
+        b.Properties<DateTime>().HaveColumnType("timestamp without time zone");
+        b.Properties<DateTime?>().HaveColumnType("timestamp without time zone");
+    }
+
+    protected override void OnModelCreating(ModelBuilder mb)
+    {
+        base.OnModelCreating(mb);
+
+        mb.Entity<Department>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Room>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Bed>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        mb.Entity<Icd10>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<ServiceItem>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Drug>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Supplier>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Warehouse>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Patient>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Patient>().HasIndex(x => x.IdentityNo);
+        mb.Entity<Patient>().HasIndex(x => x.InsuranceCardNo);
+        mb.Entity<Patient>().HasIndex(x => x.Phone);
+        mb.Entity<Encounter>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<Encounter>().HasIndex(x => new { x.Status, x.Type });
+        mb.Entity<Encounter>().HasIndex(x => x.ReceivedAt);
+        mb.Entity<ServiceOrder>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<Prescription>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<StockTransaction>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<Payment>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<BhytBatch>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<DrugLot>().HasIndex(x => new { x.WarehouseId, x.DrugId, x.LotNo, x.ExpiryDate }).IsUnique();
+        mb.Entity<AuditLog>().HasIndex(x => x.At);
+        mb.Entity<AuditLog>().HasIndex(x => x.PatientId);
+
+        mb.Entity<Charge>().HasOne(c => c.Prepayment).WithMany().HasForeignKey(c => c.PrepaymentId);
+        mb.Entity<StockTransaction>().HasOne(t => t.Warehouse).WithMany().HasForeignKey(t => t.WarehouseId);
+        mb.Entity<StockTransaction>().HasOne(t => t.CounterWarehouse).WithMany().HasForeignKey(t => t.CounterWarehouseId);
+        mb.Entity<DepartmentTransfer>().HasOne(t => t.FromDepartment).WithMany().HasForeignKey(t => t.FromDepartmentId);
+        mb.Entity<DepartmentTransfer>().HasOne(t => t.ToDepartment).WithMany().HasForeignKey(t => t.ToDepartmentId);
+        mb.Entity<ServiceOrderItem>().HasOne(i => i.PerformedBy).WithMany().HasForeignKey(i => i.PerformedById);
+        mb.Entity<ServiceOrderItem>().HasOne(i => i.ApprovedBy).WithMany().HasForeignKey(i => i.ApprovedById);
+        mb.Entity<Encounter>().HasOne(e => e.Doctor).WithMany().HasForeignKey(e => e.DoctorId);
+        mb.Entity<Encounter>().HasOne(e => e.ReceivedBy).WithMany().HasForeignKey(e => e.ReceivedById);
+        mb.Entity<Encounter>().HasOne(e => e.SettledBy).WithMany().HasForeignKey(e => e.SettledById);
+        mb.Entity<Prescription>().HasOne(p => p.Doctor).WithMany().HasForeignKey(p => p.DoctorId);
+        mb.Entity<Prescription>().HasOne(p => p.DispensedBy).WithMany().HasForeignKey(p => p.DispensedById);
+
+        // Hồ sơ y tế không xóa cứng: mọi khóa ngoại RESTRICT
+        foreach (var fk in mb.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
+            fk.DeleteBehavior = DeleteBehavior.Restrict;
+    }
+}

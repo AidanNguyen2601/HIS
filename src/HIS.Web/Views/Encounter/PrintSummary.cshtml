@@ -1,0 +1,42 @@
+@model EncounterWorkspace
+@{
+    var e = Model.Encounter; var p = e.Patient!;
+    var inpatient = e.Type == EncounterType.Inpatient;
+    ViewData["Title"] = (inpatient ? "Giấy ra viện " : "Tóm tắt khám bệnh ") + e.Number;
+    var done = Model.Orders.SelectMany(o => o.Items).Where(i => i.Status == OrderItemStatus.Completed).ToList();
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id">Quay lại bệnh án</a></div>
+<div class="card paper form-sheet"><div class="card-body">
+    <partial name="_PrintHeader" model='inpatient ? "GIẤY RA VIỆN" : "PHIẾU TÓM TẮT KHÁM BỆNH"' />
+    <div class="row g-1">
+        <div class="col-7">Họ tên người bệnh: <b>@p.FullName</b></div><div class="col-5">Ngày sinh: @p.DateOfBirth.ToDate() · @p.Gender.GetDisplayName()</div>
+        <div class="col-7">Dân tộc: @p.Ethnicity</div><div class="col-5">Nghề nghiệp: @p.Occupation</div>
+        <div class="col-12">Địa chỉ: @p.Address</div>
+        <div class="col-7">Mã số BHXH / thẻ BHYT: @(e.CardNo ?? "—")</div><div class="col-5">Giá trị đến: @e.CardTo.ToDate()</div>
+        <div class="col-7">Mã hồ sơ (MA_LK): @e.Number</div><div class="col-5">Mã BN: @p.Code</div>
+        <div class="col-12">@(inpatient ? "Vào viện" : "Đến khám") lúc: @((e.AdmittedAt ?? e.ReceivedAt).ToDateTime()) – @(inpatient ? "Ra viện" : "Kết thúc") lúc: @e.EndedAt.ToDateTime() @if (inpatient) { <span>(@e.TreatmentDays ngày)</span> }</div>
+        @if (inpatient) { <div class="col-12">Khoa điều trị: @e.Department?.Name</div> }
+        <div class="col-12">Chẩn đoán: <b>@e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</b> @if (!string.IsNullOrEmpty(e.SecondaryIcds)) { <span>; bệnh kèm theo: @e.SecondaryIcds</span> }</div>
+        @if (inpatient) { <div class="col-12">Phương pháp điều trị: @e.TreatmentMethod</div><div class="col-12">Tình trạng ra viện: @e.DischargeCondition</div> }
+        else { <div class="col-12">Lý do khám: @e.Reason</div><div class="col-12 pre">Khám lâm sàng: @e.Examination</div> }
+        <div class="col-12">Kết quả điều trị: @e.Result?.GetDisplayName() · Hình thức: @e.DischargeType?.GetDisplayName() @e.TransferTo</div>
+    </div>
+    @if (done.Any())
+    {
+        <div class="fw-bold mt-2">Kết quả cận lâm sàng chính:</div>
+        <ul class="mb-1">
+            @foreach (var i in done)
+            {
+                var abn = string.Join("; ", i.Results.Where(r => r.Flag != null).Select(r => $"{r.LabParameter!.Name} {r.Value} {r.LabParameter.Unit}"));
+                var txt = !string.IsNullOrEmpty(i.Conclusion) ? i.Conclusion : abn.Length > 0 ? abn : "trong giới hạn bình thường";
+                <li>@i.ServiceItem!.Name: @txt</li>
+            }
+        </ul>
+    }
+    <div class="pre"><b>Kết luận:</b> @e.Conclusion</div>
+    <div class="pre"><b>Lời dặn:</b> @e.Advice</div>
+    <div class="sign">
+        <div><i>&nbsp;</i><b>@(inpatient ? "Trưởng khoa" : "Người bệnh / người nhà")</b></div>
+        <div><i>Ngày @((e.EndedAt ?? DateTime.Now).Day) tháng @((e.EndedAt ?? DateTime.Now).Month) năm @((e.EndedAt ?? DateTime.Now).Year)</i><b>@(inpatient ? "Giám đốc bệnh viện" : "Bác sĩ khám bệnh")</b><div class="mt-5">@(inpatient ? "" : e.Doctor?.DisplayName)</div></div>
+    </div>
+</div></div>

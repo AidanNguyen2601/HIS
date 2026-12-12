@@ -1,0 +1,26 @@
+@* Các trường hành chính của bệnh nhân. ViewData["Prefix"] = tiền tố tên trường ("Patient." khi nằm trong form tiếp đón) *@
+@model Patient
+@{
+    var px = ViewData["Prefix"] as string ?? "";
+    string N(string f) => px + f;
+    string Id(string f) => (px + f).Replace(".", "_");
+}
+<input type="hidden" name="@N("Id")" value="@Model.Id" />
+<div class="row g-2">
+    <div class="col-md-5"><label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+        <input name="@N("FullName")" id="@Id("FullName")" value="@Model.FullName" class="form-control text-uppercase" required maxlength="150" /></div>
+    <div class="col-md-3"><label class="form-label">Ngày sinh <span class="text-danger">*</span></label>
+        <input type="date" name="@N("DateOfBirth")" value="@(Model.DateOfBirth == default ? "" : Model.DateOfBirth.Iso())" class="form-control" required /></div>
+    <div class="col-md-2"><label class="form-label">Giới tính</label>
+        <select name="@N("Gender")" class="form-select">
+            @foreach (Gender g in Enum.GetValues<Gender>()) { <option value="@((int)g)" selected="@(Model.Gender == g)">@g.GetDisplayName()</option> }
+        </select></div>
+    <div class="col-md-2"><label class="form-label">Dân tộc</label><input name="@N("Ethnicity")" value="@Model.Ethnicity" class="form-control" /></div>
+    <div class="col-md-3"><label class="form-label">Số CCCD</label><input name="@N("IdentityNo")" value="@Model.IdentityNo" class="form-control" maxlength="20" /></div>
+    <div class="col-md-3"><label class="form-label">Điện thoại</label><input name="@N("Phone")" value="@Model.Phone" class="form-control" maxlength="20" /></div>
+    <div class="col-md-6"><label class="form-label">Nghề nghiệp</label><input name="@N("Occupation")" value="@Model.Occupation" class="form-control" /></div>
+    <div class="col-12"><label class="form-label">Địa chỉ</label><input name="@N("Address")" value="@Model.Address" class="form-control" maxlength="300" /></div>
+    <div class="col-md-6"><label class="form-label">Người thân</label><input name="@N("RelativeName")" value="@Model.RelativeName" class="form-control" /></div>
+    <div class="col-md-6"><label class="form-label">ĐT người thân</label><input name="@N("RelativePhone")" value="@Model.RelativePhone" class="form-control" /></div>
+    <div class="col-12"><label class="form-label text-danger">Tiền sử dị ứng</label><input name="@N("Allergies")" value="@Model.Allergies" class="form-control" placeholder="VD: Penicillin, Amoxicillin – để trống nếu không có" /></div>
+</div>

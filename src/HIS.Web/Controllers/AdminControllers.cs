@@ -1,0 +1,130 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using HIS.Web.Data;
+using HIS.Web.Infrastructure;
+using HIS.Web.Models.Entities;
+using HIS.Web.Services;
+using HIS.Web.ViewModels;
+
+namespace HIS.Web.Controllers;
+
+[Authorize(Roles = AppRoles.Admin)]
+public class UsersController : Controller
+{
+    private readonly HisDbContext _db;
+    private readonly AuditService _audit;
+    private readonly PasswordHasher<AppUser> _hasher = new();
+    public UsersController(HisDbContext db, AuditService audit) { _db = db; _audit = audit; }
+
+    public async Task<IActionResult> Index() => View(await _db.Users.Include(u => u.Department).OrderBy(u => u.Role).ThenBy(u => u.Username).ToListAsync());
+
+    private async Task ListsAsync()
+    {
+        ViewBag.Departments = (await _db.Departments.OrderBy(d => d.Name).ToListAsync()).Select(d => new SelectListItem(d.Name, d.Id.ToString())).ToList();
+        ViewBag.Roles = AppRoles.All.Select(r => new SelectListItem(AppRoles.DisplayName(r), r)).ToList();
+    }
+
+    public async Task<IActionResult> Edit(int id)
+    {
+        await ListsAsync();
+        if (id == 0) return View(new UserFormViewModel());
+        var u = await _db.Users.FindAsync(id);
+        if (u == null) return NotFound();
+        return View(new UserFormViewModel { Id = u.Id, Username = u.Username, FullName = u.FullName, Role = u.Role, Title = u.Title, PractitionerCode = u.PractitionerCode, DepartmentId = u.DepartmentId, Phone = u.Phone, IsActive = u.IsActive });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, UserFormViewModel vm)
+    {
+        vm.Id = id;
+        if (id == 0 && string.IsNullOrWhiteSpace(vm.Password)) ModelState.AddModelError(nameof(vm.Password), "Nhập mật khẩu cho tài khoản mới");
+        if (!AppRoles.All.Contains(vm.Role)) ModelState.AddModelError(nameof(vm.Role), "Vai trò không hợp lệ");
+        var username = vm.Username.Trim().ToLower();
+        if (await _db.Users.AnyAsync(u => u.Username == username && u.Id != id)) ModelState.AddModelError(nameof(vm.Username), "Tên đăng nhập đã tồn tại");
+        if (id == User.GetUserId() && (!vm.IsActive || vm.Role != AppRoles.Admin)) ModelState.AddModelError(string.Empty, "Không tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
+        if (!ModelState.IsValid) { await ListsAsync(); return View(vm); }
+        var u = id == 0 ? new AppUser { CreatedAt = DateTime.Now } : await _db.Users.FindAsync(id) ?? throw new BusinessException("Không tìm thấy người dùng.");
+        u.Username = username; u.FullName = vm.FullName.Trim(); u.Role = vm.Role; u.Title = vm.Title; u.PractitionerCode = vm.PractitionerCode;
+        u.DepartmentId = vm.DepartmentId; u.Phone = vm.Phone; u.IsActive = vm.IsActive;
+        if (!string.IsNullOrWhiteSpace(vm.Password)) u.PasswordHash = _hasher.HashPassword(u, vm.Password);
+        if (id == 0) _db.Users.Add(u);
+        await _db.SaveChangesAsync();
+        await _audit.LogAsync(id == 0 ? "Tạo người dùng" : "Sửa người dùng", "AppUser", u.Id, null, $"{u.Username} – {AppRoles.DisplayName(u.Role)}");
+        TempData["Success"] = $"Đã lưu tài khoản {u.Username}.";
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+/// <summary>Báo cáo thống kê</summary>
+[Authorize(Roles = AppRoles.Managers + "," + AppRoles.Cashier + "," + AppRoles.Insurance)]
+public class ReportsController : Controller
+{
+    private readonly HisDbContext _db;
+    public ReportsController(HisDbContext db) => _db = db;
+
+    /// <summary>Doanh thu viện phí theo nhóm chi phí, khoa, đối tượng (theo ngày quyết toán)</summary>
+    public async Task<IActionResult> Revenue(DateTime? from, DateTime? to)
+    {
+        var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        var charges = await _db.Charges.Where(c => !c.IsCancelled && c.Encounter!.Status == EncounterStatus.Settled && c.Encounter.SettledAt >= f && c.Encounter.SettledAt < t)
+            .Select(c => new { c.XmlGroup, Dept = c.Department != null ? c.Department.Name : "(không xác định)", c.Amount, c.InsurancePays, c.PatientCoPay, c.PatientSelfPay, Cat = c.Encounter!.Category, Type = c.Encounter.Type })
+            .ToListAsync();
+        ViewBag.From = f; ViewBag.To = t.AddDays(-1);
+        ViewBag.ByGroup = charges.GroupBy(c => c.XmlGroup).Select(g => new RevenueRow(GroupName(g.Key), g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
+        ViewBag.ByDept = charges.GroupBy(c => c.Dept).Select(g => new RevenueRow(g.Key, g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
+        ViewBag.ByCat = charges.GroupBy(c => (c.Cat, c.Type)).Select(g => new RevenueRow($"{g.Key.Cat.GetDisplayName()} – {g.Key.Type.GetDisplayName()}", g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
+        var pays = await _db.Payments.Where(p => !p.IsCancelled && p.PaidAt >= f && p.PaidAt < t).Select(p => new { p.Kind, p.Method, p.Amount }).ToListAsync();
+        ViewBag.Cash = pays.GroupBy(p => p.Kind).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        return View();
+    }
+
+    public static string GroupName(int g) => g switch
+    {
+        1 => "Xét nghiệm", 2 => "Chẩn đoán hình ảnh", 3 => "Thăm dò chức năng", 4 => "Thuốc", 7 => "Máu", 8 => "Thủ thuật, phẫu thuật",
+        10 => "Vật tư y tế", 12 => "Vận chuyển", 13 => "Khám bệnh", 15 => "Ngày giường", _ => "Khác"
+    };
+
+    /// <summary>Hoạt động khám chữa bệnh</summary>
+    public async Task<IActionResult> Activity(DateTime? from, DateTime? to)
+    {
+        var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        var encs = await _db.Encounters.Where(e => e.ReceivedAt >= f && e.ReceivedAt < t && e.Status != EncounterStatus.Cancelled)
+            .Select(e => new { e.Type, e.Category, e.IsEmergency, e.Result, e.DischargeType, Dept = e.Department!.Name, Icd = e.MainIcd != null ? e.MainIcd.Code + " – " + e.MainIcd.Name : null, e.AdmittedAt, e.EndedAt })
+            .ToListAsync();
+        ViewBag.From = f; ViewBag.To = t.AddDays(-1);
+        ViewBag.Total = encs.Count;
+        ViewBag.Outpatient = encs.Count(e => e.Type == EncounterType.Outpatient);
+        ViewBag.Inpatient = encs.Count(e => e.Type == EncounterType.Inpatient);
+        ViewBag.Bhyt = encs.Count(e => e.Category == PatientCategory.Bhyt);
+        ViewBag.Emergency = encs.Count(e => e.IsEmergency);
+        ViewBag.Transfers = encs.Count(e => e.DischargeType is DischargeType.Transfer or DischargeType.TransferByRequest);
+        var stays = encs.Where(e => e.Type == EncounterType.Inpatient && e.AdmittedAt != null && e.EndedAt != null).Select(e => (e.EndedAt!.Value.Date - e.AdmittedAt!.Value.Date).Days + 1).ToList();
+        ViewBag.AvgStay = stays.Any() ? stays.Average() : 0;
+        ViewBag.ByDept = encs.GroupBy(e => e.Dept).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
+        ViewBag.TopIcd = encs.Where(e => e.Icd != null).GroupBy(e => e.Icd!).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).Take(15).ToList();
+        ViewBag.Cls = (await _db.OrderItems.Where(i => i.Status == OrderItemStatus.Completed && i.ResultAt >= f && i.ResultAt < t).Select(i => i.ServiceItem!.Name).ToListAsync())
+            .GroupBy(x => x).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).Take(15).ToList();
+        return View();
+    }
+
+    /// <summary>Nhật ký truy cập hồ sơ bệnh án & thao tác</summary>
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Audit(DateTime? from, DateTime? to, string? user, string? action, int page = 1)
+    {
+        var f = (from ?? DateTime.Today.AddDays(-7)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        var query = _db.AuditLogs.Where(a => a.At >= f && a.At < t);
+        if (!string.IsNullOrWhiteSpace(user)) query = query.Where(a => a.Username == user.Trim().ToLower());
+        if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => EF.Functions.ILike(a.Action, Search.Pattern(action)));
+        var total = await query.CountAsync(); page = Math.Max(1, page);
+        ViewBag.From = f; ViewBag.To = t.AddDays(-1); ViewBag.User = user; ViewBag.Action = action;
+        var items = await query.OrderByDescending(a => a.Id).Skip((page - 1) * 50).Take(50).ToListAsync();
+        var pids = items.Where(a => a.PatientId != null).Select(a => a.PatientId!.Value).Distinct().ToList();
+        ViewBag.Patients = await _db.Patients.Where(p => pids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.FullName);
+        return View(new PagedList<AuditLog>(items, total, page, 50));
+    }
+}
+
+public record RevenueRow(string Label, decimal Total, decimal Insurance, decimal Patient);

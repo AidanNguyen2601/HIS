@@ -1,0 +1,42 @@
+@model List<DrugLot>
+@{
+    var wh = (Warehouse)ViewBag.Warehouse; var d = (Drug)ViewBag.Drug;
+    ViewData["Title"] = $"{d.Name} – {wh.Name}";
+    var moves = (List<StockTransactionLine>)ViewBag.Moves;
+}
+<div class="card mb-3"><div class="card-header">Tồn theo lô – hạn dùng</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>Số lô</th><th>Hạn dùng</th><th class="num">Tồn</th><th class="num">Đơn giá nhập</th><th>Kiểm kê</th><th></th></tr></thead>
+        @foreach (var l in Model)
+        {
+            var expired = l.ExpiryDate < DateTime.Today;
+            <tr class="@(expired ? "table-danger" : "")">
+                <td>@l.LotNo</td><td>@l.ExpiryDate.ToDate() @if (expired) { <span class="badge text-bg-danger">Hết hạn</span> }</td>
+                <td class="num fw-bold">@l.Quantity.ToQty()</td><td class="num">@l.UnitCost.ToMoney()</td>
+                <td>
+                    <form asp-action="Adjust" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="lotId" value="@l.Id" />
+                        <input name="counted" type="number" step="0.5" min="0" class="form-control form-control-sm" style="width:100px" placeholder="SL thực tế" required />
+                        <input name="note" class="form-control form-control-sm" placeholder="Lý do chênh lệch" required />
+                        <button class="btn btn-sm btn-outline-primary text-nowrap">Điều chỉnh</button>
+                    </form>
+                </td>
+                <td>@if (l.Quantity > 0)
+                    {
+                        <form asp-action="DisposeLot" method="post" data-confirm="Xuất hủy toàn bộ @l.Quantity.ToQty() @d.Unit lô @l.LotNo?"><input type="hidden" name="lotId" value="@l.Id" /><input type="hidden" name="note" value="@(expired ? "Hủy thuốc hết hạn" : "Hủy thuốc hỏng / không đạt")" /><button class="btn btn-sm btn-outline-danger">Xuất hủy</button></form>
+                    }</td>
+            </tr>
+        }
+    </table>
+</div>
+<div class="card"><div class="card-header">Thẻ kho (50 dòng gần nhất)</div>
+    <table class="table table-sm mb-0 small">
+        <thead><tr><th>Ngày</th><th>Phiếu</th><th>Loại</th><th>Lô</th><th class="num">Nhập</th><th class="num">Xuất</th><th>Ghi chú</th></tr></thead>
+        @foreach (var m in moves)
+        {
+            <tr><td>@m.StockTransaction!.Date.ToDateTime()</td><td><a asp-action="Transaction" asp-route-id="@m.StockTransactionId">@m.StockTransaction.Number</a></td><td>@m.StockTransaction.Type.GetDisplayName()</td><td>@m.LotNo</td>
+                <td class="num">@(m.Quantity > 0 ? m.Quantity.ToQty() : "")</td><td class="num">@(m.Quantity < 0 ? (-m.Quantity).ToQty() : "")</td><td>@m.StockTransaction.Note</td></tr>
+        }
+    </table>
+</div>
+<a class="btn btn-link mt-2" asp-action="Stock" asp-route-warehouseId="@wh.Id">← Tồn kho</a>

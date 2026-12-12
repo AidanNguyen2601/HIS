@@ -1,0 +1,46 @@
+@model List<BhytBatch>
+@{
+    ViewData["Title"] = "Giám định BHYT – dữ liệu XML";
+    var recs = (List<Encounter>)ViewBag.Records; int y = ViewBag.Year, m = ViewBag.Month;
+    var pending = recs.Where(r => r.BhytBatchId == null).ToList();
+}
+<div class="alert alert-info small">Xuất dữ liệu theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT): mỗi hồ sơ gồm XML1–XML5, nội dung mã hóa base64 trong tệp GIAMDINHHS.
+    <b>Cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định trước khi gửi thật.</b></div>
+<form class="toolbar" method="get">
+    <label>Kỳ</label>
+    <select name="month" class="form-select" style="width:110px">@for (var i = 1; i <= 12; i++) { <option value="@i" selected="@(i == m)">Tháng @i</option> }</select>
+    <input name="year" type="number" value="@y" class="form-control" style="width:100px" />
+    <button class="btn btn-outline-primary">Xem</button>
+</form>
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="card"><div class="card-header d-flex justify-content-between align-items-center">
+            <span>Hồ sơ BHYT đã quyết toán tháng @m.ToString("00")/@y – @recs.Count hồ sơ, chưa gửi @pending.Count</span>
+            <form asp-action="Create" method="post" data-confirm="Tạo lô XML cho @pending.Count hồ sơ chưa gửi?"><input type="hidden" name="year" value="@y" /><input type="hidden" name="month" value="@m" />
+                <button class="btn btn-sm btn-primary" disabled="@(!pending.Any())">Tạo lô XML</button></form>
+        </div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Mã LK</th><th>Bệnh nhân</th><th>Thẻ</th><th>Loại</th><th>ICD</th><th class="num">Tổng chi phí</th><th class="num">BHYT trả</th><th class="num">Mức hưởng</th><th>Lô</th></tr></thead>
+                @foreach (var e in recs)
+                {
+                    <tr><td><a asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td><td>@e.Patient!.FullName</td><td class="small">@e.CardNo</td><td>@(((int)e.Type).ToString("00"))</td><td>@e.MainIcd?.Code</td>
+                        <td class="num">@e.TotalCost.ToMoney()</td><td class="num">@e.InsurancePays.ToMoney()</td><td class="num">@e.AppliedBenefitPct.ToPct()</td><td>@e.BhytBatch?.Number</td></tr>
+                }
+                <tr class="fw-bold"><td colspan="5" class="text-end">Cộng</td><td class="num">@recs.Sum(r => r.TotalCost).ToMoney()</td><td class="num">@recs.Sum(r => r.InsurancePays).ToMoney()</td><td colspan="2"></td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card"><div class="card-header">Các lô đã tạo</div>
+            <table class="table table-sm mb-0">
+                @foreach (var b in Model)
+                {
+                    <tr><td><a asp-action="Batch" asp-route-id="@b.Id">@b.Number</a><div class="small text-muted">Kỳ @b.Month.ToString("00")/@b.Year · @b.CreatedAt.ToDateTime()</div></td>
+                        <td class="num">@b.RecordCount HS<div class="small">@b.TotalInsurance.ToShortMoney()</div></td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Download" asp-route-id="@b.Id">Tải XML</a></td></tr>
+                }
+                @if (!Model.Any()) { <tr><td class="text-muted">Chưa có lô.</td></tr> }
+            </table>
+        </div>
+    </div>
+</div>

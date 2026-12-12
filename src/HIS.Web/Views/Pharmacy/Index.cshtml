@@ -1,0 +1,40 @@
+@model List<Prescription>
+@{
+    ViewData["Title"] = "Cấp phát thuốc";
+    var type = ViewBag.Type as string; var status = ViewBag.Status as string;
+}
+<div class="toolbar">
+    <div class="btn-group">
+        <a class="btn btn-sm @(type == null ? "btn-primary" : "btn-outline-primary")" asp-route-status="@status">Tất cả</a>
+        <a class="btn btn-sm @(type == "out" ? "btn-primary" : "btn-outline-primary")" asp-route-type="out" asp-route-status="@status">Đơn ngoại trú</a>
+        <a class="btn btn-sm @(type == "in" ? "btn-primary" : "btn-outline-primary")" asp-route-type="in" asp-route-status="@status">Y lệnh nội trú</a>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-sm @(status != "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type">Chờ cấp phát</a>
+        <a class="btn btn-sm @(status == "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type" asp-route-status="done">Đã cấp hôm nay</a>
+    </div>
+</div>
+@foreach (var rx in Model)
+{
+    var e = rx.Encounter!;
+    var ready = rx.Type == PrescriptionType.Inpatient ? e.Status == EncounterStatus.Admitted : e.Status == EncounterStatus.Settled;
+    <div class="card mb-2"><div class="card-header d-flex flex-wrap gap-3 align-items-center">
+        <span><b>@rx.Number</b> · @rx.Type.GetDisplayName()</span>
+        <span>@e.Patient!.FullName <small class="text-muted">@e.Patient.AgeText · @e.Number</small></span>
+        <span class="small text-muted">@rx.Department?.Name · @rx.Doctor?.DisplayName · @rx.PrescribedAt.ToDateTime()</span>
+        <span class="small">@rx.Warehouse?.Name</span>
+        <span class="ms-auto">
+            @if (rx.Status == PrescriptionStatus.Pending)
+            {
+                if (!ready) { <span class="badge text-bg-warning">@(rx.Type == PrescriptionType.Outpatient ? "Chờ người bệnh thanh toán" : "Người bệnh không còn nội trú")</span> }
+                <form asp-action="Dispense" asp-route-id="@rx.Id" method="post" class="d-inline" data-confirm="Cấp phát @rx.Number (xuất kho theo FEFO)?"><button class="btn btn-sm btn-success" disabled="@(!ready)">Cấp phát</button></form>
+            }
+            else { <span class="badge text-bg-success">Đã cấp @rx.DispensedAt.ToDateTime()</span> }
+            <a class="btn btn-sm btn-outline-secondary" asp-controller="Encounter" asp-action="PrintRx" asp-route-id="@rx.Id">In đơn</a>
+        </span>
+    </div>
+    <table class="table table-sm mb-0">
+        @foreach (var it in rx.Items) { <tr><td style="width:40%">@it.Drug!.Name <small class="text-muted">@it.Drug.ActiveIngredient</small></td><td class="num" style="width:120px"><b>@it.Quantity.ToQty()</b> @it.Drug.Unit</td><td class="small">@it.Dosage</td></tr> }
+    </table></div>
+}
+@if (!Model.Any()) { <div class="card"><div class="card-body text-muted text-center py-4">Không có đơn.</div></div> }

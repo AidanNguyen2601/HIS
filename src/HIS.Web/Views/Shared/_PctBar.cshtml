@@ -1,0 +1,3 @@
+@model decimal
+@{ var css = Model >= 100 ? "good" : Model >= 70 ? "" : Model >= 40 ? "warn" : "bad"; }
+<div class="d-flex align-items-center gap-2"><div class="pct-bar flex-grow-1"><div class="@css" style="width:@(Math.Min(100, Model).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></div></div><small class="@css" style="width:48px;text-align:right">@Model.ToPct()</small></div>

@@ -1,0 +1,7 @@
+@model List<Bed>
+@{ ViewData["Title"] = "Giường bệnh"; }
+<div class="toolbar"><a class="btn btn-primary" asp-action="EditBed" asp-route-id="0">+ Thêm giường</a><span class="ms-auto text-muted">@Model.Count(b => b.IsActive) giường đang sử dụng</span></div>
+<div class="card"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Mã giường</th><th>Buồng</th><th>Khoa</th><th>Loại giường (dịch vụ)</th><th class="num">Giá BHYT</th><th>Sử dụng</th><th></th></tr></thead>
+    @foreach (var b in Model) { <tr class="@(b.IsActive ? "" : "text-muted")"><td>@b.Code</td><td>@b.Room?.Name</td><td>@b.Room?.Department?.Name</td><td>@b.ServiceItem?.Name</td><td class="num">@b.ServiceItem?.BhytPrice.ToMoney()</td><td>@(b.IsActive ? "✓" : "Ngừng")</td><td><a asp-action="EditBed" asp-route-id="@b.Id">Sửa</a></td></tr> }
+</table></div>

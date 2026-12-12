@@ -1,0 +1,210 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using HIS.Web.Data;
+using HIS.Web.Infrastructure;
+using HIS.Web.Models.Entities;
+using HIS.Web.Services;
+
+namespace HIS.Web.Controllers;
+
+/// <summary>Danh mục dùng chung: khoa phòng, buồng, giường, dịch vụ kỹ thuật, thuốc, ICD-10, tương tác thuốc, nhà cung cấp</summary>
+[Authorize(Roles = AppRoles.Managers + "," + AppRoles.Pharmacist)]
+public class CatalogController : Controller
+{
+    private readonly HisDbContext _db;
+    private readonly AuditService _audit;
+    public CatalogController(HisDbContext db, AuditService audit) { _db = db; _audit = audit; }
+
+    private async Task<bool> SaveAsync<T>(T entity, int id, string what) where T : class
+    {
+        if (!ModelState.IsValid) return false;
+        try
+        {
+            if (id == 0) _db.Add(entity); else _db.Update(entity);
+            await _db.SaveChangesAsync();
+            await _audit.LogAsync(id == 0 ? "Thêm danh mục" : "Sửa danh mục", typeof(T).Name, id == 0 ? null : id, null, what);
+            TempData["Success"] = $"Đã lưu {what}.";
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+        {
+            this.Rollback(_db);
+            ModelState.AddModelError(string.Empty, "Mã đã tồn tại trong danh mục.");
+            return false;
+        }
+    }
+
+    private async Task DeptListAsync(Func<Department, bool>? filter = null) =>
+        ViewBag.Departments = (await _db.Departments.Where(d => d.IsActive).OrderBy(d => d.Name).ToListAsync())
+            .Where(filter ?? (_ => true)).Select(d => new SelectListItem(d.Name, d.Id.ToString())).ToList();
+
+    // ------------------------------------------------ Khoa / phòng
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Departments() => View(await _db.Departments.OrderBy(d => d.Code).ToListAsync());
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> EditDepartment(int id) => View(id == 0 ? new Department() : await _db.Departments.FindAsync(id));
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> EditDepartment(int id, Department m)
+    {
+        m.Id = id;
+        return await SaveAsync(m, id, $"khoa {m.Name}") ? RedirectToAction(nameof(Departments)) : View(m);
+    }
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Rooms() => View(await _db.Rooms.Include(r => r.Department).OrderBy(r => r.Code).ToListAsync());
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> EditRoom(int id) { await DeptListAsync(); return View(id == 0 ? new Room() : await _db.Rooms.FindAsync(id)); }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> EditRoom(int id, Room m)
+    {
+        m.Id = id;
+        if (await SaveAsync(m, id, $"phòng {m.Name}")) return RedirectToAction(nameof(Rooms));
+        await DeptListAsync(); return View(m);
+    }
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Beds() => View(await _db.Beds.Include(b => b.Room).ThenInclude(r => r!.Department).Include(b => b.ServiceItem).OrderBy(b => b.Code).ToListAsync());
+
+    private async Task BedListsAsync()
+    {
+        ViewBag.Wards = (await _db.Rooms.Include(r => r.Department).Where(r => r.Type == RoomType.Ward && r.IsActive).OrderBy(r => r.Code).ToListAsync())
+            .Select(r => new SelectListItem($"{r.Name} – {r.Department!.Name}", r.Id.ToString())).ToList();
+        ViewBag.BedServices = (await _db.Services.Where(s => s.Group == ServiceGroup.BedDay && s.IsActive).OrderBy(s => s.Name).ToListAsync())
+            .Select(s => new SelectListItem($"{s.Name} – {s.BhytPrice.ToMoney()}", s.Id.ToString())).ToList();
+    }
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> EditBed(int id) { await BedListsAsync(); return View(id == 0 ? new Bed() : await _db.Beds.FindAsync(id)); }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> EditBed(int id, Bed m)
+    {
+        m.Id = id;
+        if (await SaveAsync(m, id, $"giường {m.Code}")) return RedirectToAction(nameof(Beds));
+        await BedListsAsync(); return View(m);
+    }
+
+    // ------------------------------------------------ Dịch vụ kỹ thuật
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Services(ServiceGroup? group, string? q)
+    {
+        var query = _db.Services.Include(s => s.Department).Include(s => s.Parameters).AsQueryable();
+        if (group.HasValue) query = query.Where(s => s.Group == group);
+        if (!string.IsNullOrWhiteSpace(q)) { var p = Search.Pattern(q); query = query.Where(s => EF.Functions.ILike(s.Name, p) || EF.Functions.ILike(s.Code, p)); }
+        ViewBag.Group = group; ViewBag.Q = q;
+        return View(await query.OrderBy(s => s.Group).ThenBy(s => s.Name).ToListAsync());
+    }
+
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> EditService(int id)
+    {
+        await DeptListAsync();
+        return View(id == 0 ? new ServiceItem() : await _db.Services.Include(s => s.Parameters.OrderBy(p => p.SortOrder)).FirstOrDefaultAsync(s => s.Id == id));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> EditService(int id, ServiceItem m)
+    {
+        m.Id = id; m.Parameters = new();
+        ModelState.Remove(nameof(ServiceItem.Parameters));
+        if (await SaveAsync(m, id, $"dịch vụ {m.Name}")) return RedirectToAction(nameof(EditService), new { id = m.Id });
+        await DeptListAsync(); return View(m);
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> AddParameter(int serviceId, string code, string name, string? unit, decimal? refLow, decimal? refHigh, string? refText)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException("Nhập mã và tên chỉ số.");
+        var order = (await _db.LabParameters.Where(p => p.ServiceItemId == serviceId).Select(p => p.SortOrder).ToListAsync()).DefaultIfEmpty(0).Max() + 1;
+        _db.LabParameters.Add(new LabParameter { ServiceItemId = serviceId, Code = code.Trim().ToUpper(), Name = name.Trim(), Unit = unit, RefLow = refLow, RefHigh = refHigh, RefText = refText, SortOrder = order });
+        await _db.SaveChangesAsync();
+        return RedirectToAction(nameof(EditService), new { id = serviceId });
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> DeleteParameter(int id)
+    {
+        var p = await _db.LabParameters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy chỉ số.");
+        if (await _db.LabResults.AnyAsync(r => r.LabParameterId == id)) throw new BusinessException("Chỉ số đã có kết quả xét nghiệm – không xóa được.");
+        _db.LabParameters.Remove(p);
+        await _db.SaveChangesAsync();
+        return RedirectToAction(nameof(EditService), new { id = p.ServiceItemId });
+    }
+
+    // ------------------------------------------------ Thuốc
+    public async Task<IActionResult> Drugs(string? q)
+    {
+        var query = _db.Drugs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q)) { var p = Search.Pattern(q); query = query.Where(d => EF.Functions.ILike(d.Name, p) || EF.Functions.ILike(d.ActiveIngredient, p) || EF.Functions.ILike(d.Code, p)); }
+        ViewBag.Q = q;
+        return View(await query.OrderBy(d => d.Name).ToListAsync());
+    }
+
+    public async Task<IActionResult> EditDrug(int id) => View(id == 0 ? new Drug() : await _db.Drugs.FindAsync(id));
+
+    [HttpPost]
+    public async Task<IActionResult> EditDrug(int id, Drug m)
+    {
+        m.Id = id;
+        return await SaveAsync(m, id, $"thuốc {m.Name}") ? RedirectToAction(nameof(Drugs)) : View(m);
+    }
+
+    public async Task<IActionResult> Interactions() => View(await _db.DrugInteractions.OrderBy(i => i.IngredientA).ToListAsync());
+
+    [HttpPost]
+    public async Task<IActionResult> AddInteraction(string ingredientA, string ingredientB, InteractionSeverity severity, string? description)
+    {
+        if (string.IsNullOrWhiteSpace(ingredientA) || string.IsNullOrWhiteSpace(ingredientB)) throw new BusinessException("Nhập đủ hai hoạt chất.");
+        _db.DrugInteractions.Add(new DrugInteraction { IngredientA = ingredientA.Trim(), IngredientB = ingredientB.Trim(), Severity = severity, Description = description ?? "" });
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "Đã thêm cặp tương tác.";
+        return RedirectToAction(nameof(Interactions));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteInteraction(int id)
+    {
+        var x = await _db.DrugInteractions.FindAsync(id);
+        if (x != null) { _db.DrugInteractions.Remove(x); await _db.SaveChangesAsync(); }
+        return RedirectToAction(nameof(Interactions));
+    }
+
+    public async Task<IActionResult> Suppliers() => View(await _db.Suppliers.OrderBy(s => s.Code).ToListAsync());
+    public async Task<IActionResult> EditSupplier(int id) => View(id == 0 ? new Supplier() : await _db.Suppliers.FindAsync(id));
+
+    [HttpPost]
+    public async Task<IActionResult> EditSupplier(int id, Supplier m)
+    {
+        m.Id = id;
+        return await SaveAsync(m, id, $"nhà cung cấp {m.Name}") ? RedirectToAction(nameof(Suppliers)) : View(m);
+    }
+
+    // ------------------------------------------------ ICD-10
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Icd(string? q, int page = 1)
+    {
+        var query = _db.Icds.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q)) { var p = Search.Pattern(q); query = query.Where(i => EF.Functions.ILike(i.Code, p) || EF.Functions.ILike(i.Name, p)); }
+        var total = await query.CountAsync(); page = Math.Max(1, page);
+        ViewBag.Q = q;
+        return View(new PagedList<Icd10>(await query.OrderBy(i => i.Code).Skip((page - 1) * 50).Take(50).ToListAsync(), total, page, 50));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> AddIcd(string code, string name, string? chapter)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException("Nhập mã và tên bệnh.");
+        var c = code.Trim().ToUpper();
+        if (await _db.Icds.AnyAsync(i => i.Code == c)) throw new BusinessException($"Mã {c} đã có.");
+        _db.Icds.Add(new Icd10 { Code = c, Name = name.Trim(), Chapter = chapter });
+        await _db.SaveChangesAsync();
+        TempData["Success"] = $"Đã thêm mã {c}.";
+        return RedirectToAction(nameof(Icd), new { q = c });
+    }
+}

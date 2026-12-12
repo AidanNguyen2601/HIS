@@ -1,0 +1,44 @@
+# HIS – Hệ thống thông tin bệnh viện (.NET 11 + PostgreSQL 19)
+# Chạy: deploy-his.ps1 (tự tạo .env) hoặc: docker compose up -d --build
+name: his
+
+services:
+  his-db:
+    image: postgres:19
+    container_name: his-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: his_db
+      POSTGRES_USER: his_app
+      POSTGRES_PASSWORD: ${HIS_DB_PASSWORD:?Thiếu HIS_DB_PASSWORD trong .env}
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${HIS_DB_PORT:-5433}:5432"
+    volumes:
+      - his_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U his_app -d his_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  his-web:
+    build: .
+    image: his-web:latest
+    container_name: his-web
+    restart: unless-stopped
+    depends_on:
+      his-db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_app;Password=${HIS_DB_PASSWORD}"
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${HIS_WEB_PORT:-8150}:8080"
+    volumes:
+      - his_keys:/app/keys
+
+volumes:
+  his_pgdata:
+  his_keys:

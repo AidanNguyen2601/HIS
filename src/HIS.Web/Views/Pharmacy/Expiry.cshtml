@@ -1,0 +1,28 @@
+@model List<DrugLot>
+@{ ViewData["Title"] = "Thuốc cận hạn / hết hạn"; }
+<form class="toolbar" method="get">
+    <label class="text-nowrap">Hết hạn trong vòng</label><input name="days" type="number" min="0" value="@ViewBag.Days" class="form-control" style="width:100px" /><span>ngày</span>
+    <button class="btn btn-outline-primary">Xem</button>
+    <span class="ms-auto">Giá trị: <b>@Model.Sum(l => l.Quantity * l.UnitCost).ToMoney()</b> đ</span>
+</form>
+<div class="card">
+    <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Kho</th><th>Thuốc</th><th>Số lô</th><th>Hạn dùng</th><th class="num">Còn (ngày)</th><th class="num">Tồn</th><th class="num">Giá trị</th><th></th></tr></thead>
+        @foreach (var l in Model)
+        {
+            var days = (l.ExpiryDate - DateTime.Today).Days;
+            <tr class="@(days < 0 ? "table-danger" : days < 30 ? "table-warning" : "")">
+                <td>@l.Warehouse!.Name</td><td>@l.Drug!.Name</td><td>@l.LotNo</td><td>@l.ExpiryDate.ToDate()</td><td class="num">@days</td>
+                <td class="num">@l.Quantity.ToQty() @l.Drug.Unit</td><td class="num">@((l.Quantity * l.UnitCost).ToMoney())</td>
+                <td class="text-end">
+                    @if (days < 0)
+                    {
+                        <form asp-action="DisposeLot" method="post" class="d-inline" data-confirm="Xuất hủy lô hết hạn @l.LotNo?"><input type="hidden" name="lotId" value="@l.Id" /><input type="hidden" name="back" value="expiry" /><input type="hidden" name="note" value="Hủy thuốc hết hạn" /><button class="btn btn-sm btn-outline-danger">Xuất hủy</button></form>
+                    }
+                    <a class="btn btn-sm btn-link" asp-action="Lots" asp-route-warehouseId="@l.WarehouseId" asp-route-drugId="@l.DrugId">Lô</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có lô cận hạn.</td></tr> }
+    </table>
+</div>

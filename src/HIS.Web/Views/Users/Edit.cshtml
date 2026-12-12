@@ -1,0 +1,18 @@
+@model UserFormViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Thêm người dùng" : "Sửa " + Model.Username; }
+<div class="card" style="max-width:760px"><div class="card-body">
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <div class="row g-2">
+        <div class="col-md-4"><label asp-for="Username" class="form-label"></label><input asp-for="Username" class="form-control" /></div>
+        <div class="col-md-8"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Role" class="form-label"></label><select asp-for="Role" asp-items="ViewBag.Roles" class="form-select"></select></div>
+        <div class="col-md-4"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" placeholder="BS.CKI, ThS.BS, ĐD, KTV…" /></div>
+        <div class="col-md-4"><label asp-for="PractitionerCode" class="form-label"></label><input asp-for="PractitionerCode" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select"><option value="">—</option></select></div>
+        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /></div>
+        <div class="col-md-6 pt-4"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+    </div>
+    <button class="btn btn-primary mt-3">Lưu</button> <a class="btn btn-link mt-3" asp-action="Index">Hủy</a>
+</form></div></div>

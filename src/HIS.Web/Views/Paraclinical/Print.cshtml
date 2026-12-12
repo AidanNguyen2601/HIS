@@ -1,0 +1,32 @@
+@model ServiceOrderItem
+@{
+    var e = Model.ServiceOrder!.Encounter!; var p = e.Patient!; var s = Model.ServiceItem!;
+    ViewData["Title"] = "Kết quả " + s.Name;
+    var title = s.Group switch { ServiceGroup.Lab => "PHIẾU KẾT QUẢ XÉT NGHIỆM", ServiceGroup.Imaging => "PHIẾU KẾT QUẢ CHẨN ĐOÁN HÌNH ẢNH", ServiceGroup.Functional => "PHIẾU KẾT QUẢ THĂM DÒ CHỨC NĂNG", _ => "PHIẾU THỰC HIỆN THỦ THUẬT" };
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Result" asp-route-id="@Model.Id">Quay lại</a></div>
+<div class="card paper form-sheet"><div class="card-body">
+    <partial name="_PrintHeader" model="title" />
+    <div class="row g-1 mb-2">
+        <div class="col-7">Họ tên: <b>@p.FullName</b></div><div class="col-5">Năm sinh: @p.DateOfBirth.Year · @p.Gender.GetDisplayName()</div>
+        <div class="col-12">Địa chỉ: @p.Address</div>
+        <div class="col-7">Mã hồ sơ: @e.Number · Đối tượng: @e.Category.GetDisplayName()</div><div class="col-5">Khoa chỉ định: @Model.ServiceOrder.Department?.Name</div>
+        <div class="col-12">Chẩn đoán: @e.MainIcd?.Code @e.MainIcd?.Name</div>
+        <div class="col-12">Dịch vụ: <b>@s.Name</b></div>
+    </div>
+    @if (Model.Results.Any())
+    {
+        <table class="table table-bordered table-sm">
+            <thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Giá trị tham chiếu</th></tr></thead>
+            @foreach (var prm in s.Parameters.OrderBy(x => x.SortOrder))
+            {
+                var r = Model.Results.FirstOrDefault(x => x.LabParameterId == prm.Id);
+                <tr><td>@prm.Name</td><td class="@(r?.Flag != null ? "fw-bold" : "")">@r?.Value @(r?.Flag == "H" ? "↑" : r?.Flag == "L" ? "↓" : r?.Flag == "A" ? "*" : "")</td><td>@prm.Unit</td><td>@prm.RefDisplay</td></tr>
+            }
+        </table>
+    }
+    else { <div class="pre border rounded p-2 mb-2">@Model.ResultText</div> }
+    <div><b>Kết luận:</b> @Model.Conclusion</div>
+    <div class="sign"><div><i>&nbsp;</i><b>Người thực hiện</b><div class="mt-5">@Model.PerformedBy?.DisplayName</div></div>
+        <div><i>Ngày @(Model.ResultAt?.Day) tháng @(Model.ResultAt?.Month) năm @(Model.ResultAt?.Year)</i><b>Người duyệt kết quả</b><div class="mt-5">@Model.ApprovedBy?.DisplayName</div></div></div>
+</div></div>

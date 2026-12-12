@@ -1,0 +1,23 @@
+@model ServiceOrder
+@{
+    ViewData["Title"] = "Phiếu chỉ định " + Model.Number;
+    var e = Model.Encounter!; var p = e.Patient!;
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id" asp-route-tab="orders">Quay lại bệnh án</a></div>
+<div class="card paper form-sheet"><div class="card-body">
+    <partial name="_PrintHeader" model='"PHIẾU CHỈ ĐỊNH DỊCH VỤ"' />
+    <div class="text-center mb-2">Số: <b>@Model.Number</b> · Mã hồ sơ: @e.Number</div>
+    <div class="row">
+        <div class="col-7">Họ tên người bệnh: <b>@p.FullName</b></div><div class="col-5">Ngày sinh: @p.DateOfBirth.ToDate() · @p.Gender.GetDisplayName()</div>
+        <div class="col-12">Địa chỉ: @p.Address</div>
+        <div class="col-7">Đối tượng: @e.Category.GetDisplayName() @if (e.IsBhyt) { <span>– Số thẻ: @e.CardNo</span> }</div><div class="col-5">Khoa: @Model.Department?.Name</div>
+        <div class="col-12">Chẩn đoán: @e.MainIcd?.Code @(e.DiagnosisText ?? e.MainIcd?.Name)</div>
+    </div>
+    <table class="table table-bordered table-sm mt-2">
+        <thead><tr><th>STT</th><th>Tên dịch vụ</th><th>Nơi thực hiện</th><th class="num">SL</th></tr></thead>
+        @{ var i = 0; }
+        @foreach (var it in Model.Items.Where(x => x.Status != OrderItemStatus.Cancelled)) { <tr><td>@(++i)</td><td>@it.ServiceItem!.Name</td><td>@it.ServiceItem.Department?.Name</td><td class="num">@it.Quantity.ToQty()</td></tr> }
+    </table>
+    @if (!string.IsNullOrEmpty(Model.Note)) { <div>Ghi chú: @Model.Note</div> }
+    <div class="sign"><div></div><div><i>Ngày @Model.OrderedAt.Day tháng @Model.OrderedAt.Month năm @Model.OrderedAt.Year</i><b>Bác sĩ chỉ định</b><div class="mt-5">@Model.Doctor?.DisplayName</div></div></div>
+</div></div>

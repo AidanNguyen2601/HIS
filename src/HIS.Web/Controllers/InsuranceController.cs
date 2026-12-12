@@ -1,0 +1,61 @@
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using HIS.Web.Data;
+using HIS.Web.Models.Entities;
+using HIS.Web.Services;
+
+namespace HIS.Web.Controllers;
+
+/// <summary>Giám định BHYT: danh sách hồ sơ đã quyết toán, tạo lô XML 130 gửi cổng giám định</summary>
+[Authorize(Roles = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Insurance)]
+public class InsuranceController : Controller
+{
+    private readonly HisDbContext _db;
+    private readonly BhytXmlService _xml;
+    public InsuranceController(HisDbContext db, BhytXmlService xml) { _db = db; _xml = xml; }
+
+    public async Task<IActionResult> Index(int? year, int? month)
+    {
+        var y = year ?? DateTime.Today.Year; var m = month ?? DateTime.Today.Month;
+        var from = new DateTime(y, m, 1); var to = from.AddMonths(1);
+        ViewBag.Year = y; ViewBag.Month = m;
+        ViewBag.Records = await _db.Encounters.Include(e => e.Patient).Include(e => e.MainIcd).Include(e => e.BhytBatch)
+            .Where(e => e.Category == PatientCategory.Bhyt && e.Status == EncounterStatus.Settled && e.SettledAt >= from && e.SettledAt < to)
+            .OrderBy(e => e.SettledAt).ToListAsync();
+        return View(await _db.BhytBatches.Include(b => b.CreatedBy).OrderByDescending(b => b.CreatedAt).Take(50).ToListAsync());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(int year, int month)
+    {
+        var b = await _xml.CreateBatchAsync(year, month);
+        TempData["Success"] = $"Đã tạo lô {b.Number}: {b.RecordCount} hồ sơ, BHYT thanh toán {b.TotalInsurance:N0} đ.";
+        return RedirectToAction(nameof(Batch), new { id = b.Id });
+    }
+
+    public async Task<IActionResult> Batch(int id)
+    {
+        var b = await _db.BhytBatches.Include(x => x.CreatedBy).FirstOrDefaultAsync(x => x.Id == id);
+        if (b == null) return NotFound();
+        ViewBag.Files = BhytXmlService.Decode(b.Xml);
+        ViewBag.Records = await _db.Encounters.Include(e => e.Patient).Where(e => e.BhytBatchId == id).OrderBy(e => e.Number).ToListAsync();
+        return View(b);
+    }
+
+    public async Task<IActionResult> Download(int id)
+    {
+        var b = await _db.BhytBatches.FindAsync(id);
+        return b == null ? NotFound() : File(Encoding.UTF8.GetBytes(b.Xml), "application/xml", b.FileName);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var b = await _db.BhytBatches.FindAsync(id) ?? throw new BusinessException("Không tìm thấy lô.");
+        await _xml.DeleteBatchAsync(b);
+        TempData["Success"] = $"Đã gỡ lô {b.Number} – hồ sơ trở về trạng thái chưa gửi.";
+        return RedirectToAction(nameof(Index), new { year = b.Year, month = b.Month });
+    }
+}

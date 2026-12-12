@@ -1,0 +1,33 @@
+@model BhytBatch
+@{
+    ViewData["Title"] = "Lô XML " + Model.Number;
+    var files = (List<(string MaLk, string Type, string Xml)>)ViewBag.Files;
+    var recs = (List<Encounter>)ViewBag.Records;
+}
+<div class="toolbar">
+    <a class="btn btn-primary" asp-action="Download" asp-route-id="@Model.Id">Tải @Model.FileName</a>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Gỡ lô @Model.Number? Hồ sơ sẽ trở về trạng thái chưa gửi."><button class="btn btn-outline-danger">Gỡ lô</button></form>
+    <a class="btn btn-link" asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month">← Danh sách</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card kpi"><div class="label">Kỳ quyết toán</div><div class="value">@Model.Month.ToString("00")/@Model.Year</div><div class="sub">Lập @Model.CreatedAt.ToDateTime() – @Model.CreatedBy?.FullName</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">Số hồ sơ</div><div class="value">@Model.RecordCount</div><div class="sub">@files.Count file XML</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">Tổng chi phí</div><div class="value">@Model.TotalCost.ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">Đề nghị BHYT thanh toán</div><div class="value">@Model.TotalInsurance.ToMoney()</div></div></div>
+</div>
+<div class="card"><div class="card-header">Xem trước nội dung (giải mã NOIDUNGFILE)</div><div class="card-body">
+    <div class="accordion" id="acc">
+        @{ var n = 0; }
+        @foreach (var g in files.GroupBy(f => f.MaLk))
+        {
+            var rec = recs.FirstOrDefault(r => r.Number == g.Key);
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#h@(n)">@g.Key – @rec?.Patient?.FullName <span class="ms-2 small text-muted">@string.Join(", ", g.Select(x => x.Type))</span></button></h2>
+                <div id="h@(n)" class="accordion-collapse collapse" data-bs-parent="#acc"><div class="accordion-body">
+                    @foreach (var f in g) { <div class="fw-semibold mt-2">@f.Type</div><pre class="xml-view">@f.Xml</pre> }
+                </div></div>
+            </div>
+            n++;
+        }
+    </div>
+</div></div>

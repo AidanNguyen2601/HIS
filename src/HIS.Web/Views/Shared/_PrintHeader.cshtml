@@ -1,0 +1,16 @@
+@* Đầu trang biểu mẫu in: tên đơn vị + quốc hiệu. Model = tiêu đề biểu mẫu; ViewData["FormNo"] = số hiệu mẫu *@
+@model string
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+<div class="d-flex justify-content-between small mb-2">
+    <div class="text-center" style="width:45%">
+        <div>SỞ Y TẾ TP. HỒ CHÍ MINH</div>
+        <div class="fw-bold text-uppercase">@Cfg.Value.HospitalName</div>
+        <div>Mã CSKCB: @Cfg.Value.HospitalCode</div>
+    </div>
+    <div class="text-center" style="width:50%">
+        <div class="fw-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <div class="fw-bold"><u>Độc lập – Tự do – Hạnh phúc</u></div>
+        @if (ViewData["FormNo"] is string no) { <div class="fst-italic">@no</div> }
+    </div>
+</div>
+<h4 class="text-center fw-bold text-uppercase my-3">@Model</h4>

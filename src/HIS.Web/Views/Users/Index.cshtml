@@ -1,0 +1,7 @@
+@model List<AppUser>
+@{ ViewData["Title"] = "Người dùng"; }
+<div class="toolbar"><a class="btn btn-primary" asp-action="Edit" asp-route-id="0">+ Thêm người dùng</a></div>
+<div class="card"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Khoa / phòng</th><th>Mã CCHN</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+    @foreach (var u in Model) { <tr class="@(u.IsActive ? "" : "text-muted")"><td>@u.Username</td><td>@u.DisplayName</td><td>@AppRoles.DisplayName(u.Role)</td><td>@u.Department?.Name</td><td class="small">@u.PractitionerCode</td><td>@u.LastLoginAt.ToDateTime()</td><td>@(u.IsActive ? "Hoạt động" : "Đã khóa")</td><td><a asp-action="Edit" asp-route-id="@u.Id">Sửa</a></td></tr> }
+</table></div>

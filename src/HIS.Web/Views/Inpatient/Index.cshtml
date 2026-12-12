@@ -1,0 +1,58 @@
+@model List<Encounter>
+@{
+    ViewData["Title"] = "Điều trị nội trú";
+    var depts = (List<Department>)ViewBag.Departments;
+    var beds = (List<Bed>)ViewBag.Beds;
+    var occupied = (Dictionary<int, int>)ViewBag.Occupied;
+    var deposits = (Dictionary<int, decimal>)ViewBag.Deposits;
+    var costs = (Dictionary<int, decimal>)ViewBag.Costs;
+    var pts = (Dictionary<int, Encounter>)ViewBag.Patients;
+    var bedOf = occupied.ToDictionary(kv => kv.Value, kv => beds.FirstOrDefault(b => b.Id == kv.Key)?.Code);
+}
+<form class="toolbar" method="get">
+    <select name="departmentId" class="form-select" style="max-width:320px" onchange="this.form.submit()">
+        <option value="">Tất cả khoa</option>
+        @foreach (var d in depts) { <option value="@d.Id" selected="@(d.Id == (int?)ViewBag.DepartmentId)">@d.Name</option> }
+    </select>
+    <span class="text-muted">Giường sử dụng: <b>@beds.Count(b => occupied.ContainsKey(b.Id))</b>/@beds.Count</span>
+</form>
+<div class="card mb-3">
+    <table class="table table-hover table-sm mb-0">
+        <thead><tr><th>Mã LK</th><th>Bệnh nhân</th><th>Khoa / giường</th><th>Chẩn đoán</th><th>Vào viện</th><th>Ngày ĐT</th><th class="num">Chi phí tạm tính</th><th class="num">Tạm ứng</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            var cost = costs.GetValueOrDefault(e.Id); var dep = deposits.GetValueOrDefault(e.Id);
+            <tr>
+                <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td>
+                <td><span class="fw-semibold">@e.Patient!.FullName</span> <small class="text-muted">@e.Patient.AgeText</small> <span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span></td>
+                <td>@e.Department?.Name <b>@bedOf.GetValueOrDefault(e.Id)</b> @if (e.Status == EncounterStatus.Admitted && !bedOf.ContainsKey(e.Id)) { <span class="badge text-bg-danger">chưa xếp giường</span> }</td>
+                <td class="small">@e.MainIcd?.Code @e.MainIcd?.Name</td>
+                <td>@e.AdmittedAt.ToDateTime()</td>
+                <td class="num">@e.TreatmentDays</td>
+                <td class="num">@cost.ToMoney()</td>
+                <td class="num @(e.Category == PatientCategory.Fee && dep < cost ? "bad" : "")">@dep.ToMoney()</td>
+                <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span></td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có người bệnh nội trú.</td></tr> }
+        </tbody>
+    </table>
+</div>
+<div class="card"><div class="card-header">Sơ đồ giường</div><div class="card-body">
+    @foreach (var g in beds.GroupBy(b => b.Room!))
+    {
+        <div class="mb-2"><div class="small fw-semibold text-muted">@g.Key.Name – @g.Key.Department?.Name</div>
+            <div class="d-flex flex-wrap gap-2 mt-1">
+                @foreach (var b in g)
+                {
+                    if (occupied.TryGetValue(b.Id, out var encId) && pts.TryGetValue(encId, out var pe))
+                    {
+                        <a class="bed busy" asp-controller="Encounter" asp-action="Details" asp-route-id="@encId" title="@b.ServiceItem?.Name"><b>@b.Code</b><span>@pe.Patient!.FullName</span></a>
+                    }
+                    else { <div class="bed" title="@b.ServiceItem?.Name"><b>@b.Code</b><span>Trống</span></div> }
+                }
+            </div>
+        </div>
+    }
+</div></div>

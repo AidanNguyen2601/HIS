@@ -1,0 +1,60 @@
+@model Patient
+@{
+    ViewData["Title"] = "Bệnh nhân " + Model.FullName;
+    var encs = (List<Encounter>)ViewBag.Encounters;
+    var audit = (List<AuditLog>)ViewBag.Audit;
+}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card"><div class="card-header d-flex justify-content-between">Thông tin hành chính
+            @if (User.InAny(AppRoles.Reception)) { <a asp-action="Edit" asp-route-id="@Model.Id">Sửa</a> }</div>
+            <div class="card-body">
+                <dl class="info row mb-0">
+                    <dt class="col-5">Mã BN</dt><dd class="col-7">@Model.Code</dd>
+                    <dt class="col-5">Họ tên</dt><dd class="col-7 fw-semibold">@Model.FullName</dd>
+                    <dt class="col-5">Ngày sinh</dt><dd class="col-7">@Model.DateOfBirth.ToDate() (@Model.AgeText)</dd>
+                    <dt class="col-5">Giới tính</dt><dd class="col-7">@Model.Gender.GetDisplayName()</dd>
+                    <dt class="col-5">CCCD</dt><dd class="col-7">@Model.IdentityNo</dd>
+                    <dt class="col-5">Điện thoại</dt><dd class="col-7">@Model.Phone</dd>
+                    <dt class="col-5">Địa chỉ</dt><dd class="col-7">@Model.Address</dd>
+                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation</dd>
+                    <dt class="col-5">Người thân</dt><dd class="col-7">@Model.RelativeName @Model.RelativePhone</dd>
+                    <dt class="col-5">Thẻ BHYT</dt><dd class="col-7">@Model.InsuranceCardNo<br /><small class="text-muted">@Model.InsuranceFacility · @Model.InsuranceFrom.ToDate() – @Model.InsuranceTo.ToDate()</small></dd>
+                    <dt class="col-5 text-danger">Dị ứng</dt><dd class="col-7 text-danger fw-semibold">@(Model.Allergies ?? "Chưa ghi nhận")</dd>
+                </dl>
+            </div>
+        </div>
+        @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">Tiếp đón lượt khám mới</a> }
+    </div>
+    <div class="col-lg-8">
+        <div class="card"><div class="card-header">Lịch sử khám chữa bệnh</div>
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Mã LK</th><th>Ngày</th><th>Loại</th><th>Đối tượng</th><th>Khoa</th><th>Chẩn đoán</th><th>Trạng thái</th><th class="num">Chi phí</th></tr></thead>
+                <tbody>
+                @foreach (var e in encs)
+                {
+                    <tr>
+                        <td>@if (User.InAny(AppRoles.MedicalRecord + "," + AppRoles.Receptionist + "," + AppRoles.Cashier)) { <a asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@e.Number</a> } else { @e.Number }</td>
+                        <td>@e.ReceivedAt.ToDateTime()</td>
+                        <td>@e.Type.GetDisplayName()</td>
+                        <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span></td>
+                        <td>@e.Department?.Name</td>
+                        <td class="small">@e.MainIcd?.Code @e.MainIcd?.Name</td>
+                        <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span></td>
+                        <td class="num">@(e.Status == EncounterStatus.Settled ? e.TotalCost.ToMoney() : "")</td>
+                    </tr>
+                }
+                @if (!encs.Any()) { <tr><td colspan="8" class="text-muted">Chưa có lượt khám.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        @if (audit.Any())
+        {
+            <div class="card mt-3"><div class="card-header">Nhật ký truy cập hồ sơ (50 lượt gần nhất)</div>
+                <table class="table table-sm mb-0 small">
+                    @foreach (var a in audit) { <tr><td>@a.At.ToDateTime()</td><td>@a.Username</td><td>@a.Action</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
+                </table>
+            </div>
+        }
+    </div>
+</div>

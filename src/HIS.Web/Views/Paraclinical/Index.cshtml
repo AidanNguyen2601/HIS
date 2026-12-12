@@ -1,0 +1,50 @@
+@model List<ServiceOrderItem>
+@{
+    var kind = ViewBag.Kind as string;
+    var status = ViewBag.Status as string;
+    var paid = (Dictionary<int, bool>)ViewBag.Paid;
+    ViewData["Title"] = kind switch { "imaging" => "CĐHA – Thăm dò chức năng", "procedure" => "Thủ thuật", _ => "Xét nghiệm" };
+}
+<form class="toolbar" method="get">
+    <input type="hidden" name="kind" value="@kind" />
+    <div class="btn-group">
+        <a class="btn btn-sm @(status == "pending" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="pending">Chờ thực hiện</a>
+        <a class="btn btn-sm @(status == "done" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="done">Đã có kết quả</a>
+    </div>
+    <input type="hidden" name="status" value="@status" />
+    @if (status == "done") { <input type="date" name="date" value="@(((DateTime)ViewBag.Date).Iso())" class="form-control" style="max-width:170px" /> }
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="Họ tên / mã LK / số phiếu" />
+    <button class="btn btn-outline-primary">Lọc</button>
+</form>
+<div class="card">
+    <table class="table table-hover table-sm mb-0">
+        <thead><tr><th>Chỉ định lúc</th><th>Phiếu</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Khoa chỉ định</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var i in Model)
+        {
+            var e = i.ServiceOrder!.Encounter!;
+            var needPay = e.Category == PatientCategory.Fee && e.Type == EncounterType.Outpatient && !e.IsEmergency;
+            <tr class="@(e.IsEmergency ? "table-danger" : "")">
+                <td>@i.ServiceOrder.OrderedAt.ToDateTime()</td>
+                <td>@i.ServiceOrder.Number</td>
+                <td><b>@e.Patient!.FullName</b> <small class="text-muted">@e.Patient.AgeText · @e.Number</small></td>
+                <td>@i.ServiceItem!.Name</td>
+                <td>@i.ServiceOrder.Department?.Name</td>
+                <td>@if (!needPay) { <span class="badge text-bg-light border">@(e.IsBhyt ? "BHYT" : e.Type == EncounterType.Inpatient ? "Nội trú" : "Cấp cứu")</span> }
+                    else if (paid.GetValueOrDefault(i.Id)) { <span class="badge text-bg-success">Đã đóng tiền</span> }
+                    else { <span class="badge text-bg-danger">Chưa đóng tiền</span> }</td>
+                <td><span class="badge @Badges.Css(i.Status)">@i.Status.GetDisplayName()</span> <small class="text-muted">@i.PerformedBy?.FullName</small></td>
+                <td class="text-end text-nowrap">
+                    @if (i.Status == OrderItemStatus.Ordered && User.InAny(AppRoles.Paraclinical + "," + AppRoles.Nurse))
+                    {
+                        <form asp-action="Start" asp-route-id="@i.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-primary" disabled="@(needPay && !paid.GetValueOrDefault(i.Id))">Thực hiện</button></form>
+                    }
+                    <a class="btn btn-sm btn-primary" asp-action="Result" asp-route-id="@i.Id">@(i.Status == OrderItemStatus.Completed ? "Xem" : "Nhập KQ")</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có chỉ định.</td></tr> }
+        </tbody>
+    </table>
+</div>
+@section Scripts { @if (status == "pending") { <script>setTimeout(() => location.reload(), 60000);</script> } }

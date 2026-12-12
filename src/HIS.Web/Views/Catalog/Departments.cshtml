@@ -1,0 +1,7 @@
+@model List<Department>
+@{ ViewData["Title"] = "Khoa / phòng"; }
+<div class="toolbar"><a class="btn btn-primary" asp-action="EditDepartment" asp-route-id="0">+ Thêm khoa / phòng</a></div>
+<div class="card"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Mã (MA_KHOA)</th><th>Tên</th><th>Loại</th><th>Có giường</th><th>Hoạt động</th><th></th></tr></thead>
+    @foreach (var d in Model) { <tr class="@(d.IsActive ? "" : "text-muted")"><td>@d.Code</td><td>@d.Name</td><td>@d.Type.GetDisplayName()</td><td>@(d.HasBeds ? "✓" : "")</td><td>@(d.IsActive ? "✓" : "Ngừng")</td><td><a asp-action="EditDepartment" asp-route-id="@d.Id">Sửa</a></td></tr> }
+</table></div>

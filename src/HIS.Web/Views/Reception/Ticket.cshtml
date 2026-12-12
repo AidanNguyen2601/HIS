@@ -1,0 +1,28 @@
+@model Encounter
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ ViewData["Title"] = "Phiếu khám bệnh " + Model.Number; }
+<div class="no-print mb-3 d-flex gap-2">
+    <button class="btn btn-primary" onclick="window.print()">In phiếu</button>
+    <a class="btn btn-outline-secondary" asp-action="Create">Tiếp đón người tiếp theo</a>
+    <a class="btn btn-link" asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">Mở hồ sơ</a>
+</div>
+<div class="card paper" style="max-width:420px"><div class="card-body text-center">
+    <div class="small fw-bold text-uppercase">@Cfg.Value.HospitalName</div>
+    <div class="small">@Cfg.Value.Address</div>
+    <h5 class="mt-3 mb-1 fw-bold">PHIẾU KHÁM BỆNH</h5>
+    <div class="small text-muted">@Model.ReceivedAt.ToDateTime()</div>
+    <div class="my-3"><div class="small">Số thứ tự</div><div style="font-size:64px;font-weight:800;line-height:1">@Model.QueueNo</div></div>
+    <div class="fw-bold fs-5">@Model.ExamRoom?.Name</div>
+    <hr />
+    <div class="text-start small">
+        <div>Họ tên: <b>@Model.Patient!.FullName</b> – @Model.Patient.Gender.GetDisplayName() – @Model.Patient.DateOfBirth.Year</div>
+        <div>Mã BN: @Model.Patient.Code · Mã hồ sơ: @Model.Number</div>
+        <div>Đối tượng: <b>@Model.Category.GetDisplayName()</b> @if (Model.IsBhyt) { <span>– thẻ @Model.CardNo (@Model.BenefitPct.ToPct())</span> }</div>
+        @if (Model.IsEmergency) { <div class="text-danger fw-bold">CẤP CỨU – ưu tiên</div> }
+        @if (Model.Category == PatientCategory.Fee)
+        {
+            var fee = Model.Charges.Where(c => !c.IsCancelled).Sum(c => c.Quantity * c.UnitPrice);
+            <div>Tiền khám: <b>@fee.ToMoney() đ</b> (thanh toán tại quầy thu ngân khi kết thúc khám)</div>
+        }
+    </div>
+</div></div>

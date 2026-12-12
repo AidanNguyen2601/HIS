@@ -1,0 +1,36 @@
+@using HIS.Web.Controllers
+@model List<ReceiptLineForm>
+@{
+    ViewData["Title"] = "Nhập kho từ nhà cung cấp";
+    var drugs = (List<Drug>)ViewBag.Drugs; var sups = (List<Supplier>)ViewBag.Suppliers; var whs = (List<Warehouse>)ViewBag.Warehouses;
+    dynamic? f = ViewBag.Form;
+}
+<form asp-action="Receipt" method="post" data-lines="lines">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+    <div class="card mb-3"><div class="card-body row g-2">
+        <div class="col-md-3"><label class="form-label">Kho nhập</label><select name="warehouseId" class="form-select">@foreach (var w in whs.Where(w => w.Type == WarehouseType.Main)) { <option value="@w.Id">@w.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Nhà cung cấp</label><select name="supplierId" class="form-select"><option value="0">— chọn —</option>@foreach (var s in sups) { <option value="@s.Id" selected="@(f != null && f.supplierId == s.Id)">@s.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">Số hóa đơn</label><input name="invoiceNo" value="@(f?.invoiceNo)" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">Ghi chú</label><input name="note" value="@(f?.note)" class="form-control" /></div>
+    </div></div>
+    <div class="card"><div class="card-body">
+        <table class="table table-sm" id="rcTable">
+            <thead><tr><th style="width:38%">Thuốc</th><th>Số lô</th><th>Hạn dùng</th><th>Số lượng</th><th>Đơn giá nhập</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model)
+            {
+                <tr>
+                    <td><select name="DrugId" class="form-select form-select-sm"><option value="0">— chọn thuốc —</option>@foreach (var d in drugs) { <option value="@d.Id" selected="@(d.Id == l.DrugId)">@d.Name – @d.Unit</option> }</select></td>
+                    <td><input name="LotNo" value="@l.LotNo" class="form-control form-control-sm text-uppercase" /></td>
+                    <td><input name="ExpiryDate" type="date" value="@l.ExpiryDate?.Iso()" class="form-control form-control-sm" /></td>
+                    <td><input name="Quantity" type="number" min="0" step="1" value="@(l.Quantity > 0 ? l.Quantity.Raw() : "")" class="form-control form-control-sm" /></td>
+                    <td><input name="UnitCost" type="number" min="0" step="1" value="@(l.UnitCost > 0 ? l.UnitCost.Raw() : "")" class="form-control form-control-sm" /></td>
+                    <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>✕</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-row="rcTable">+ Thêm dòng</button>
+        <button class="btn btn-primary float-end">Lưu phiếu nhập</button>
+    </div></div>
+</form>

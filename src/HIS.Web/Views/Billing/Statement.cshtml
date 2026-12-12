@@ -1,0 +1,36 @@
+@model BillView
+@{
+    var e = Model.Encounter; var p = e.Patient!; var t = Model.Totals;
+    ViewData["Title"] = "Bảng kê chi phí " + e.Number;
+    ViewData["FormNo"] = "Mẫu số 01/BV";
+    var i = 0;
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id">Quay lại</a></div>
+<div class="card paper form-sheet"><div class="card-body">
+    <partial name="_PrintHeader" model='"BẢNG KÊ CHI PHÍ KHÁM BỆNH, CHỮA BỆNH"' />
+    <div class="row g-1 mb-2">
+        <div class="col-7">(1) Họ tên người bệnh: <b>@p.FullName</b></div><div class="col-5">Ngày sinh: @p.DateOfBirth.ToDate() · Giới: @p.Gender.GetDisplayName()</div>
+        <div class="col-12">(2) Địa chỉ: @p.Address</div>
+        <div class="col-7">(3) Mã thẻ BHYT: @(e.CardNo ?? "—") · Giá trị từ @e.CardFrom.ToDate() đến @e.CardTo.ToDate()</div><div class="col-5">Nơi ĐKKCB BĐ: @e.CardFacility</div>
+        <div class="col-7">(4) Đến khám: @e.ReceivedAt.ToDateTime()</div><div class="col-5">Điều trị @(e.Type == EncounterType.Inpatient ? "nội trú" : "ngoại trú") – kết thúc: @e.EndedAt.ToDateTime()</div>
+        <div class="col-7">(5) Mã hồ sơ: @e.Number · @(e.IsEmergency ? "Cấp cứu" : e.IsRightRoute ? "Đúng tuyến" : "Không đúng tuyến")</div><div class="col-5">Mức hưởng: @t.AppliedBenefitPct.ToPct()</div>
+        <div class="col-12">(6) Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name) @if (!string.IsNullOrEmpty(e.SecondaryIcds)) { <span>; @e.SecondaryIcds</span> }</div>
+    </div>
+    <table class="table table-bordered table-sm">
+        <thead class="text-center"><tr><th>STT</th><th>Nội dung</th><th>ĐVT</th><th>SL</th><th>Đơn giá BV</th><th>Đơn giá BH</th><th>TL TT BH</th><th>Thành tiền BV</th><th>Thành tiền BH</th><th>Quỹ BHYT</th><th>NB cùng CT</th><th>NB tự trả</th></tr></thead>
+        @foreach (var g in Model.Charges.Where(c => !c.IsCancelled).GroupBy(c => c.XmlGroup))
+        {
+            <tr class="fw-bold"><td colspan="7">@HIS.Web.Controllers.ReportsController.GroupName(g.Key)</td><td class="num">@g.Sum(c => c.Amount).ToMoney()</td><td class="num">@g.Sum(c => c.BhytAmount).ToMoney()</td><td class="num">@g.Sum(c => c.InsurancePays).ToMoney()</td><td class="num">@g.Sum(c => c.PatientCoPay).ToMoney()</td><td class="num">@g.Sum(c => c.PatientSelfPay).ToMoney()</td></tr>
+            @foreach (var c in g)
+            {
+                <tr><td>@(++i)</td><td>@c.Name</td><td>@c.Unit</td><td class="num">@c.Quantity.ToQty()</td><td class="num">@c.UnitPrice.ToMoney()</td><td class="num">@c.BhytUnitPrice.ToMoney()</td><td class="num">@(c.IsBhytCovered ? c.BhytRatePct.ToPct() : "")</td>
+                    <td class="num">@c.Amount.ToMoney()</td><td class="num">@c.BhytAmount.ToMoney()</td><td class="num">@c.InsurancePays.ToMoney()</td><td class="num">@c.PatientCoPay.ToMoney()</td><td class="num">@c.PatientSelfPay.ToMoney()</td></tr>
+            }
+        }
+        <tr class="fw-bold"><td colspan="7" class="text-end">Tổng cộng</td><td class="num">@t.Total.ToMoney()</td><td class="num">@t.BhytBase.ToMoney()</td><td class="num">@t.InsurancePays.ToMoney()</td><td class="num">@t.CoPay.ToMoney()</td><td class="num">@t.SelfPay.ToMoney()</td></tr>
+    </table>
+    <div>Tổng chi phí: <b>@t.Total.ToMoney()</b> đ (@VietnameseNumber.ToWords(t.Total))</div>
+    <div>Quỹ BHYT thanh toán: <b>@t.InsurancePays.ToMoney()</b> đ · Người bệnh trả: <b>@t.PatientPays.ToMoney()</b> đ (cùng chi trả @t.CoPay.ToMoney(), tự trả @t.SelfPay.ToMoney())</div>
+    <div>Đã nộp: @t.Paid.ToMoney() đ · @(t.Due >= 0 ? "Còn phải nộp" : "Hoàn trả"): <b>@Math.Abs(t.Due).ToMoney()</b> đ</div>
+    <div class="sign"><div><i>&nbsp;</i><b>Người lập bảng kê</b></div><div><i>&nbsp;</i><b>Kế toán viện phí</b></div><div><i>&nbsp;</i><b>Xác nhận của người bệnh</b></div><div><i>&nbsp;</i><b>Giám định BHYT</b></div></div>
+</div></div>

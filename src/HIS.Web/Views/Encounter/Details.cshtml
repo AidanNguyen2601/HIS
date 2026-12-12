@@ -1,0 +1,402 @@
+@model EncounterWorkspace
+@{
+    var e = Model.Encounter;
+    var p = e.Patient!;
+    ViewData["Title"] = $"Bệnh án {e.Number} – {p.FullName}";
+    var tab = ViewBag.Tab as string ?? "exam";
+    string T(string t) => tab == t ? "active" : "";
+    string TP(string t) => tab == t ? "show active" : "";
+    var lastVital = Model.Vitals.FirstOrDefault();
+    var currentBed = Model.Beds.FirstOrDefault(b => b.ToAt == null);
+    var isInpatient = e.Type == EncounterType.Inpatient;
+    var isDoctor = User.InAny(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Doctor);
+    var outpatientActive = e.Type == EncounterType.Outpatient && e.Status is EncounterStatus.Waiting or EncounterStatus.InExam;
+}
+<div class="card mb-3 patient-banner">
+    <div class="card-body py-2 d-flex flex-wrap gap-4 align-items-center">
+        <div>
+            <div class="fs-5 fw-bold">@p.FullName</div>
+            <div class="small text-muted">@p.Code · @p.Gender.GetDisplayName() · @p.DateOfBirth.ToDate() (@p.AgeText) · @p.Phone</div>
+        </div>
+        <div class="small">
+            <div>Hồ sơ <b>@e.Number</b> · @e.Type.GetDisplayName() · vào @e.ReceivedAt.ToDateTime()</div>
+            <div>@(isInpatient ? e.Department?.Name : e.ExamRoom?.Name) @if (currentBed != null) { <span>· giường <b>@currentBed.Bed!.Code</b></span> } @if (e.Doctor != null) { <span>· @e.Doctor.DisplayName</span> }</div>
+        </div>
+        <div class="small">
+            <span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span>
+            @if (e.IsBhyt) { <span>@e.CardNo · hưởng @e.BenefitPct.ToPct() @(e.IsRightRoute ? "" : "· KHÔNG ĐÚNG TUYẾN")</span> }
+            @if (e.IsEmergency) { <span class="badge text-bg-danger">Cấp cứu</span> }
+            <div>Hạn thẻ: @e.CardTo.ToDate()</div>
+        </div>
+        <div class="ms-auto text-end">
+            <span class="badge fs-6 @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span>
+            <div class="mt-1 no-print">
+                <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? "Giấy ra viện / tóm tắt" : "Tóm tắt khám")</a>
+                @if (User.InAny(AppRoles.Finance)) { <a class="btn btn-sm btn-outline-primary" asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">Viện phí</a> }
+            </div>
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(p.Allergies)) { <div class="allergy">⚠ DỊ ỨNG: @p.Allergies</div> }
+</div>
+
+<div class="row g-3">
+<div class="col-xl-9">
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link @T("exam")" data-bs-toggle="tab" data-bs-target="#t-exam" type="button">Khám bệnh – chẩn đoán</button></li>
+    <li class="nav-item"><button class="nav-link @T("orders")" data-bs-toggle="tab" data-bs-target="#t-orders" type="button">Cận lâm sàng (@Model.Orders.SelectMany(o => o.Items).Count(i => i.Status != OrderItemStatus.Cancelled))</button></li>
+    <li class="nav-item"><button class="nav-link @T("rx")" data-bs-toggle="tab" data-bs-target="#t-rx" type="button">@(isInpatient ? "Y lệnh thuốc" : "Đơn thuốc") (@Model.Prescriptions.Count(x => x.Status != PrescriptionStatus.Cancelled))</button></li>
+    @if (isInpatient) { <li class="nav-item"><button class="nav-link @T("treatment")" data-bs-toggle="tab" data-bs-target="#t-treatment" type="button">Điều trị nội trú</button></li> }
+    <li class="nav-item"><button class="nav-link @T("history")" data-bs-toggle="tab" data-bs-target="#t-history" type="button">Tiền sử KCB (@Model.History.Count)</button></li>
+</ul>
+<div class="tab-content">
+<!-- ================= KHÁM ================= -->
+<div class="tab-pane fade @TP("exam")" id="t-exam">
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between">Dấu hiệu sinh tồn
+        @if (lastVital != null) { <small class="text-muted fw-normal">Lần đo gần nhất @lastVital.MeasuredAt.ToDateTime()</small> }</div>
+        <div class="card-body">
+            @if (Model.Vitals.Any())
+            {
+                <table class="table table-sm small mb-2">
+                    <thead><tr><th>Thời gian</th><th>Mạch</th><th>Nhiệt độ</th><th>Huyết áp</th><th>Nhịp thở</th><th>SpO2</th><th>Cân nặng</th><th>Chiều cao</th><th>BMI</th><th>Người đo</th></tr></thead>
+                    @foreach (var v in Model.Vitals.Take(6))
+                    {
+                        <tr><td>@v.MeasuredAt.ToDateTime()</td><td>@v.Pulse</td><td class="@(v.Temperature >= 38 ? "bad" : "")">@v.Temperature.Raw()</td><td class="@(v.Systolic >= 140 ? "bad" : "")">@v.BloodPressure</td><td>@v.RespiratoryRate</td>
+                            <td class="@(v.SpO2 < 94 ? "bad" : "")">@v.SpO2</td><td>@v.Weight.Raw()</td><td>@v.Height.Raw()</td><td>@v.Bmi.Raw()</td><td>@v.MeasuredBy?.FullName</td></tr>
+                    }
+                </table>
+            }
+            @if (Model.CanEdit)
+            {
+                <form asp-action="Vitals" asp-route-id="@e.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col"><label class="form-label small">Mạch</label><input name="Pulse" type="number" class="form-control form-control-sm" min="20" max="250" /></div>
+                    <div class="col"><label class="form-label small">Nhiệt độ</label><input name="Temperature" type="number" step="0.1" class="form-control form-control-sm" min="30" max="45" /></div>
+                    <div class="col"><label class="form-label small">HA tâm thu</label><input name="Systolic" type="number" class="form-control form-control-sm" min="40" max="300" /></div>
+                    <div class="col"><label class="form-label small">HA tâm trương</label><input name="Diastolic" type="number" class="form-control form-control-sm" min="20" max="200" /></div>
+                    <div class="col"><label class="form-label small">Nhịp thở</label><input name="RespiratoryRate" type="number" class="form-control form-control-sm" min="5" max="80" /></div>
+                    <div class="col"><label class="form-label small">SpO2</label><input name="SpO2" type="number" class="form-control form-control-sm" min="50" max="100" /></div>
+                    <div class="col"><label class="form-label small">Cân nặng</label><input name="Weight" type="number" step="0.1" class="form-control form-control-sm" min="0.5" max="300" /></div>
+                    <div class="col"><label class="form-label small">Chiều cao</label><input name="Height" type="number" step="0.1" class="form-control form-control-sm" min="30" max="250" /></div>
+                    <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Ghi</button></div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header">Khám bệnh & chẩn đoán</div><div class="card-body">
+        <form asp-action="Exam" asp-route-id="@e.Id" method="post">
+            <fieldset disabled="@(!Model.CanEdit)">
+            <div class="row g-2">
+                <div class="col-12"><label class="form-label">Lý do vào viện / đến khám</label><input name="reason" value="@e.Reason" class="form-control" /></div>
+                <div class="col-md-6"><label class="form-label">Bệnh sử – tiền sử</label><textarea name="history" rows="4" class="form-control">@e.History</textarea></div>
+                <div class="col-md-6"><label class="form-label">Khám lâm sàng</label><textarea name="examination" rows="4" class="form-control">@e.Examination</textarea></div>
+                <div class="col-md-5"><label class="form-label">Chẩn đoán chính (ICD-10) <span class="text-danger">*</span></label>
+                    <input name="mainIcd" value="@(e.MainIcd == null ? "" : e.MainIcd.Code + " – " + e.MainIcd.Name)" class="form-control" list="icdList" data-icd autocomplete="off" placeholder="Gõ mã hoặc tên bệnh" /></div>
+                <div class="col-md-3"><label class="form-label">Bệnh kèm theo (mã, cách nhau ;)</label><input name="secondaryIcds" value="@e.SecondaryIcds" class="form-control text-uppercase" placeholder="VD: E11;E78.5" /></div>
+                <div class="col-md-4"><label class="form-label">Chẩn đoán (mô tả)</label><input name="diagnosisText" value="@e.DiagnosisText" class="form-control" /></div>
+            </div>
+            @if (Model.CanEdit) { <button class="btn btn-primary mt-3">Lưu khám & chẩn đoán</button> }
+            </fieldset>
+        </form>
+        <datalist id="icdList"></datalist>
+    </div></div>
+
+    @if (outpatientActive && isDoctor && Model.CanEdit)
+    {
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="card border-success"><div class="card-header text-success">Kết thúc khám (cấp toa về / chuyển tuyến)</div><div class="card-body">
+                    <form asp-action="Finish" asp-route-id="@e.Id" method="post" data-confirm="Kết thúc khám? Sau đó không chỉ định / kê đơn thêm được.">
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small">Kết quả</label><select name="result" class="form-select form-select-sm">@foreach (TreatmentResult r in Enum.GetValues<TreatmentResult>()) { <option value="@r" selected="@(r == TreatmentResult.Improved)">@r.GetDisplayName()</option> }</select></div>
+                            <div class="col-6"><label class="form-label small">Hình thức</label><select name="dischargeType" class="form-select form-select-sm" data-discharge>@foreach (DischargeType r in Enum.GetValues<DischargeType>()) { <option value="@r">@r.GetDisplayName()</option> }</select></div>
+                            <div class="col-12" data-transfer style="display:none"><label class="form-label small">Chuyển đến</label><input name="transferTo" class="form-control form-control-sm" /></div>
+                            <div class="col-12"><label class="form-label small">Kết luận</label><textarea name="conclusion" rows="2" class="form-control form-control-sm"></textarea></div>
+                            <div class="col-12"><label class="form-label small">Lời dặn</label><textarea name="advice" rows="2" class="form-control form-control-sm">Uống thuốc theo đơn. Tái khám sau khi hết thuốc hoặc khi có dấu hiệu bất thường.</textarea></div>
+                        </div>
+                        <button class="btn btn-success mt-2">Kết thúc khám</button>
+                    </form>
+                </div></div>
+            </div>
+            <div class="col-md-5">
+                <div class="card border-info"><div class="card-header text-info">Chỉ định nhập viện</div><div class="card-body">
+                    <form asp-action="Admit" asp-route-id="@e.Id" method="post" data-confirm="Chuyển người bệnh vào điều trị nội trú?">
+                        <label class="form-label small">Khoa điều trị</label>
+                        <select name="departmentId" class="form-select form-select-sm mb-2">@foreach (var d in Model.InpatientDepartments) { <option value="@d.Id">@d.Name</option> }</select>
+                        <label class="form-label small">Lý do nhập viện</label><input name="reason" class="form-control form-control-sm mb-2" />
+                        <button class="btn btn-info">Nhập viện</button>
+                    </form>
+                </div></div>
+            </div>
+        </div>
+    }
+    @if (e.EndedAt != null)
+    {
+        <div class="card"><div class="card-body small">
+            <b>Kết thúc:</b> @e.EndedAt.ToDateTime() · @e.Result?.GetDisplayName() · @e.DischargeType?.GetDisplayName() @e.TransferTo
+            <div class="pre"><b>Kết luận:</b> @e.Conclusion</div><div class="pre"><b>Lời dặn:</b> @e.Advice</div>
+        </div></div>
+    }
+</div>
+
+<!-- ================= CẬN LÂM SÀNG ================= -->
+<div class="tab-pane fade @TP("orders")" id="t-orders">
+    @foreach (var o in Model.Orders)
+    {
+        <div class="card mb-3"><div class="card-header d-flex justify-content-between">
+            <span>Phiếu chỉ định <b>@o.Number</b> · @o.OrderedAt.ToDateTime() · @o.Doctor?.DisplayName @if (!string.IsNullOrEmpty(o.Note)) { <small class="text-muted">– @o.Note</small> }</span>
+            <a class="small" asp-action="PrintOrder" asp-route-id="@o.Id">In phiếu</a></div>
+            <table class="table table-sm mb-0">
+                @foreach (var i in o.Items)
+                {
+                    <tr class="@(i.Status == OrderItemStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
+                        <td style="width:40%"><b>@i.ServiceItem!.Name</b><div class="small text-muted">@i.ServiceItem.Group.GetDisplayName()</div></td>
+                        <td><span class="badge @Badges.Css(i.Status)">@i.Status.GetDisplayName()</span> <small class="text-muted">@i.ResultAt.ToDateTime()</small></td>
+                        <td class="small">
+                            @if (i.Status == OrderItemStatus.Completed)
+                            {
+                                if (i.Results.Any())
+                                {
+                                    foreach (var r in i.Results.OrderBy(r => r.LabParameter!.SortOrder))
+                                    {
+                                        <div class="@(r.Flag != null ? "bad fw-semibold" : "")">@r.LabParameter!.Name: @r.Value @r.LabParameter.Unit @(r.Flag == "H" ? "↑" : r.Flag == "L" ? "↓" : r.Flag == "A" ? "(bất thường)" : "") <span class="text-muted fw-normal">[@r.LabParameter.RefDisplay]</span></div>
+                                    }
+                                }
+                                else { <div class="pre">@i.ResultText</div> }
+                                if (!string.IsNullOrEmpty(i.Conclusion)) { <div><b>Kết luận:</b> @i.Conclusion</div> }
+                                <a asp-controller="Paraclinical" asp-action="Print" asp-route-id="@i.Id">In kết quả</a>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (Model.CanEdit && i.Status == OrderItemStatus.Ordered)
+                            {
+                                <form asp-action="CancelOrderItem" asp-route-id="@e.Id" asp-route-itemId="@i.Id" method="post" data-confirm="Hủy chỉ định @i.ServiceItem.Name?"><button class="btn btn-sm btn-link text-danger">Hủy</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+    @if (!Model.Orders.Any()) { <p class="text-muted">Chưa có chỉ định cận lâm sàng.</p> }
+    @if (Model.CanEdit)
+    {
+        <div class="card"><div class="card-header">Chỉ định mới</div><div class="card-body">
+            <form asp-action="Order" asp-route-id="@e.Id" method="post">
+                <input class="form-control form-control-sm mb-2" placeholder="Lọc dịch vụ…" data-filter-list="svcList" />
+                <div id="svcList" class="svc-list">
+                    @foreach (var g in Model.Services.GroupBy(s => s.Group))
+                    {
+                        <div class="small fw-semibold text-muted mt-2">@g.Key.GetDisplayName()</div>
+                        @foreach (var s in g)
+                        {
+                            <label class="form-check d-flex gap-2 svc-item"><input class="form-check-input" type="checkbox" name="serviceIds" value="@s.Id" />
+                                <span class="flex-grow-1">@s.Name</span>
+                                <span class="text-muted small">@(e.IsBhyt && s.IsBhyt ? "BHYT " + s.BhytPrice.ToMoney() : (e.IsBhyt ? "Ngoài DM " : "") + s.FeePrice.ToMoney())</span></label>
+                        }
+                    }
+                </div>
+                <div class="d-flex gap-2 mt-2"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú / yêu cầu cho khoa CLS" /><button class="btn btn-primary btn-sm text-nowrap">Tạo phiếu chỉ định</button></div>
+            </form>
+        </div></div>
+    }
+</div>
+
+<!-- ================= THUỐC ================= -->
+<div class="tab-pane fade @TP("rx")" id="t-rx">
+    @foreach (var rx in Model.Prescriptions)
+    {
+        <div class="card mb-3 @(rx.Status == PrescriptionStatus.Cancelled ? "opacity-50" : "")"><div class="card-header d-flex justify-content-between">
+            <span>@rx.Type.GetDisplayName() <b>@rx.Number</b> · @rx.PrescribedAt.ToDateTime() · @rx.Doctor?.DisplayName @if (rx.Type == PrescriptionType.Outpatient) { <span>· @rx.Days ngày</span> }
+                <span class="badge @Badges.Css(rx.Status)">@rx.Status.GetDisplayName()</span></span>
+            <span>
+                <a class="small" asp-action="PrintRx" asp-route-id="@rx.Id">In</a>
+                @if (Model.CanEdit && rx.Status == PrescriptionStatus.Pending)
+                {
+                    <form asp-action="CancelPrescription" asp-route-id="@e.Id" asp-route-rxId="@rx.Id" method="post" class="d-inline" data-confirm="Hủy @rx.Number?"><button class="btn btn-sm btn-link text-danger p-0 ms-2">Hủy</button></form>
+                }
+            </span></div>
+            <table class="table table-sm mb-0">
+                @foreach (var it in rx.Items)
+                {
+                    <tr><td><b>@it.Drug!.Name</b> <small class="text-muted">(@it.Drug.ActiveIngredient)</small></td><td class="num">@it.Quantity.ToQty() @it.Drug.Unit</td><td class="small">@it.Dosage</td><td class="num small">@((it.Quantity * it.UnitPrice).ToMoney())</td></tr>
+                }
+            </table>
+            @if (!string.IsNullOrEmpty(rx.Note)) { <div class="card-body py-1 small text-muted">@rx.Note</div> }
+        </div>
+    }
+    @if (Model.CanEdit)
+    {
+        <div class="card"><div class="card-header">@(isInpatient ? "Y lệnh thuốc mới (kho nội trú)" : "Kê đơn ngoại trú (kho cấp phát ngoại trú)")</div><div class="card-body">
+            @if (Model.RxWarnings.Any())
+            {
+                <div class="alert alert-danger">
+                    <div class="fw-bold mb-1">Cảnh báo an toàn thuốc – kiểm tra trước khi kê:</div>
+                    <ul class="mb-1">@foreach (var w in Model.RxWarnings) { <li>@w</li> }</ul>
+                    <div class="small">Nếu vẫn kê, tích "Tôi đã xem cảnh báo" – thao tác được ghi nhật ký.</div>
+                </div>
+            }
+            <form asp-action="Prescribe" asp-route-id="@e.Id" method="post" id="rxForm">
+                <table class="table table-sm" id="rxTable">
+                    <thead><tr><th style="width:45%">Thuốc</th><th style="width:12%">Số lượng</th><th>Cách dùng</th><th></th></tr></thead>
+                    <tbody>
+                    @{ var rows = Model.PendingRx.Any() ? Model.PendingRx : new List<RxLine> { new() }; }
+                    @foreach (var line in rows)
+                    {
+                        <tr>
+                            <td><select name="DrugId" class="form-select form-select-sm">
+                                <option value="0">— chọn thuốc —</option>
+                                @foreach (var d in Model.Drugs)
+                                {
+                                    var st = Model.DrugStock.GetValueOrDefault(d.Id);
+                                    <option value="@d.Id" selected="@(d.Id == line.DrugId)" disabled="@(st <= 0)">@d.Name (@d.ActiveIngredient) – @d.Unit – còn @st.ToQty()@(e.IsBhyt && !d.IsBhyt ? " – ngoài DM BHYT" : "")</option>
+                                }
+                            </select></td>
+                            <td><input name="Quantity" type="number" step="0.5" min="0" value="@(line.Quantity > 0 ? line.Quantity.Raw() : "")" class="form-control form-control-sm" /></td>
+                            <td><input name="Dosage" value="@line.Dosage" class="form-control form-control-sm" placeholder="VD: Sáng 1 viên, tối 1 viên, uống sau ăn" /></td>
+                            <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>✕</button></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-2" data-add-row="rxTable">+ Thêm thuốc</button>
+                <div class="row g-2 align-items-end">
+                    @if (!isInpatient) { <div class="col-md-2"><label class="form-label small">Số ngày dùng</label><input name="days" type="number" min="1" max="90" value="@Model.PendingRxDays" class="form-control form-control-sm" /></div> }
+                    else { <input type="hidden" name="days" value="1" /> }
+                    <div class="col"><label class="form-label small">Ghi chú</label><input name="note" value="@Model.PendingRxNote" class="form-control form-control-sm" /></div>
+                    @if (Model.RxWarnings.Any()) { <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" name="acceptWarnings" value="true" id="acc" required /><label class="form-check-label text-danger" for="acc">Tôi đã xem cảnh báo</label></div></div> }
+                    <div class="col-auto"><button class="btn btn-primary">@(isInpatient ? "Ra y lệnh" : "Lưu đơn thuốc")</button></div>
+                </div>
+            </form>
+        </div></div>
+    }
+</div>
+
+<!-- ================= NỘI TRÚ ================= -->
+@if (isInpatient)
+{
+<div class="tab-pane fade @TP("treatment")" id="t-treatment">
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="card h-100"><div class="card-header">Giường bệnh & chuyển khoa</div><div class="card-body small">
+                <table class="table table-sm">
+                    @foreach (var b in Model.Beds) { <tr><td>@b.Bed!.Code</td><td>@b.Department?.Name</td><td>@b.FromAt.ToDateTime() → @(b.ToAt?.ToDateTime() ?? "nay")</td></tr> }
+                    @foreach (var t in Model.Transfers) { <tr class="text-muted"><td colspan="3">@t.At.ToDateTime(): chuyển @t.FromDepartment?.Name → @t.ToDepartment?.Name @t.Reason</td></tr> }
+                </table>
+                @if (Model.CanEdit)
+                {
+                    <form asp-action="AssignBed" asp-route-id="@e.Id" method="post" class="d-flex gap-2 mb-2">
+                        <select name="bedId" class="form-select form-select-sm">@foreach (var b in Model.FreeBeds) { <option value="@b.Id">@b.Code – @b.Room?.Name – @b.ServiceItem?.Name</option> }</select>
+                        <button class="btn btn-sm btn-outline-primary text-nowrap" disabled="@(!Model.FreeBeds.Any())">@(currentBed == null ? "Xếp giường" : "Đổi giường")</button>
+                    </form>
+                    @if (!Model.FreeBeds.Any()) { <div class="text-danger">Khoa hết giường trống.</div> }
+                    @if (isDoctor)
+                    {
+                        <form asp-action="Transfer" asp-route-id="@e.Id" method="post" class="d-flex gap-2" data-confirm="Chuyển người bệnh sang khoa khác?">
+                            <select name="departmentId" class="form-select form-select-sm">@foreach (var d in Model.InpatientDepartments.Where(d => d.Id != e.DepartmentId)) { <option value="@d.Id">@d.Name</option> }</select>
+                            <input name="reason" class="form-control form-control-sm" placeholder="Lý do" />
+                            <button class="btn btn-sm btn-outline-warning text-nowrap">Chuyển khoa</button>
+                        </form>
+                    }
+                }
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            @if (Model.CanEdit && isDoctor)
+            {
+                <div class="card border-success h-100"><div class="card-header text-success">Ra viện</div><div class="card-body">
+                    <form asp-action="Discharge" asp-route-id="@e.Id" method="post" data-confirm="Cho người bệnh ra viện? Hệ thống sẽ tính ngày giường và khóa chỉ định.">
+                        <div class="row g-2">
+                            <div class="col-6"><select name="result" class="form-select form-select-sm">@foreach (TreatmentResult r in Enum.GetValues<TreatmentResult>()) { <option value="@r" selected="@(r == TreatmentResult.Improved)">@r.GetDisplayName()</option> }</select></div>
+                            <div class="col-6"><select name="dischargeType" class="form-select form-select-sm" data-discharge>@foreach (DischargeType r in Enum.GetValues<DischargeType>()) { <option value="@r">@r.GetDisplayName()</option> }</select></div>
+                            <div class="col-12" data-transfer style="display:none"><input name="transferTo" class="form-control form-control-sm" placeholder="Chuyển đến cơ sở" /></div>
+                            <div class="col-12"><input name="treatmentMethod" class="form-control form-control-sm" placeholder="Phương pháp điều trị (bắt buộc)" value="Nội khoa" /></div>
+                            <div class="col-12"><input name="condition" class="form-control form-control-sm" placeholder="Tình trạng người bệnh khi ra viện" /></div>
+                            <div class="col-12"><textarea name="conclusion" rows="2" class="form-control form-control-sm" placeholder="Tóm tắt kết quả điều trị"></textarea></div>
+                            <div class="col-12"><input name="advice" class="form-control form-control-sm" placeholder="Lời dặn / hẹn tái khám" /></div>
+                        </div>
+                        <button class="btn btn-success btn-sm mt-2">Cho ra viện</button>
+                    </form>
+                </div></div>
+            }
+            else if (e.EndedAt != null)
+            {
+                <div class="card h-100"><div class="card-body small">
+                    <div><b>Ra viện:</b> @e.EndedAt.ToDateTime() · @e.Result?.GetDisplayName() · @e.DischargeType?.GetDisplayName() @e.TransferTo</div>
+                    <div><b>Số ngày điều trị:</b> @e.TreatmentDays</div><div><b>PP điều trị:</b> @e.TreatmentMethod</div>
+                    <div><b>Tình trạng ra viện:</b> @e.DischargeCondition</div><div class="pre"><b>Kết luận:</b> @e.Conclusion</div>
+                </div></div>
+            }
+        </div>
+    </div>
+    <div class="card"><div class="card-header">Phiếu điều trị (diễn biến – y lệnh)</div><div class="card-body">
+        @if (Model.CanEdit)
+        {
+            <form asp-action="Note" asp-route-id="@e.Id" method="post" class="row g-2 mb-3">
+                <div class="col-md-5"><textarea name="progress" rows="3" class="form-control form-control-sm" placeholder="Diễn biến bệnh" required></textarea></div>
+                <div class="col-md-4"><textarea name="orders" rows="3" class="form-control form-control-sm" placeholder="Y lệnh (ngoài thuốc / CLS)"></textarea></div>
+                <div class="col-md-3"><textarea name="care" rows="2" class="form-control form-control-sm" placeholder="Chăm sóc"></textarea><button class="btn btn-sm btn-primary mt-1 w-100">Ghi phiếu điều trị</button></div>
+            </form>
+        }
+        <table class="table table-sm small">
+            <thead><tr><th style="width:130px">Ngày giờ</th><th>Diễn biến</th><th>Y lệnh</th><th>Chăm sóc</th><th>Người ghi</th></tr></thead>
+            @foreach (var n in Model.Notes) { <tr><td>@n.NoteAt.ToDateTime()</td><td class="pre">@n.Progress</td><td class="pre">@n.Orders</td><td class="pre">@n.Care</td><td>@n.Doctor?.DisplayName</td></tr> }
+            @if (!Model.Notes.Any()) { <tr><td colspan="5" class="text-muted">Chưa có phiếu điều trị.</td></tr> }
+        </table>
+    </div></div>
+</div>
+}
+
+<!-- ================= TIỀN SỬ ================= -->
+<div class="tab-pane fade @TP("history")" id="t-history">
+    <div class="card"><table class="table table-sm mb-0">
+        <thead><tr><th>Mã LK</th><th>Ngày</th><th>Loại</th><th>Chẩn đoán</th><th>Kết luận</th></tr></thead>
+        @foreach (var h in Model.History) { <tr><td><a asp-action="Details" asp-route-id="@h.Id">@h.Number</a></td><td>@h.ReceivedAt.ToDate()</td><td>@h.Type.GetDisplayName()</td><td>@h.MainIcd?.Code @h.MainIcd?.Name</td><td class="small">@h.Conclusion</td></tr> }
+        @if (!Model.History.Any()) { <tr><td colspan="5" class="text-muted">Lần đầu đến khám.</td></tr> }
+    </table></div>
+</div>
+</div>
+</div>
+
+<div class="col-xl-3">
+    @if (Model.Bill != null)
+    {
+        <div class="card mb-3"><div class="card-header">Chi phí tạm tính</div><div class="card-body small">
+            <div class="d-flex justify-content-between"><span>Tổng chi phí</span><b>@Model.Bill.Total.ToMoney()</b></div>
+            <div class="d-flex justify-content-between"><span>BHYT chi trả</span><span>@Model.Bill.InsurancePays.ToMoney()</span></div>
+            <div class="d-flex justify-content-between"><span>Người bệnh trả</span><b>@Model.Bill.PatientPays.ToMoney()</b></div>
+            <div class="d-flex justify-content-between"><span>Đã nộp</span><span>@Model.Bill.Paid.ToMoney()</span></div>
+            <hr class="my-1" />
+            <div class="d-flex justify-content-between @(Model.Bill.Due > 0 ? "bad" : "good")"><span>@(Model.Bill.Due >= 0 ? "Còn phải nộp" : "Thừa")</span><b>@Math.Abs(Model.Bill.Due).ToMoney()</b></div>
+            @if (Model.Bill.LowCostRuleApplied) { <div class="text-muted mt-1">Áp dụng chi phí thấp hơn 15% lương cơ sở → BHYT trả 100%.</div> }
+        </div></div>
+    }
+    else if (e.Status == EncounterStatus.Settled)
+    {
+        <div class="card mb-3 border-success"><div class="card-body small">
+            <div class="text-success fw-semibold">Đã quyết toán @e.SettledAt.ToDateTime()</div>
+            <div>Tổng chi phí: <b>@e.TotalCost.ToMoney()</b></div><div>BHYT trả: @e.InsurancePays.ToMoney()</div><div>Người bệnh trả: @e.PatientPays.ToMoney()</div>
+        </div></div>
+    }
+    <div class="card"><div class="card-header">Hướng dẫn quy trình</div><div class="card-body small text-muted">
+        @if (e.Type == EncounterType.Outpatient)
+        {
+            <ol class="ps-3 mb-0">
+                <li>Ghi sinh hiệu, khám, nhập chẩn đoán ICD-10.</li>
+                <li>Chỉ định CLS – người bệnh thu phí đóng tiền trước khi thực hiện.</li>
+                <li>Xem kết quả, kê đơn (hệ thống kiểm tra dị ứng / tương tác).</li>
+                <li>Kết thúc khám hoặc chỉ định nhập viện.</li>
+                <li>Thu ngân thanh toán → khoa Dược cấp phát đơn.</li>
+            </ol>
+        }
+        else
+        {
+            <ol class="ps-3 mb-0">
+                <li>Xếp giường; thu ngân thu tạm ứng.</li>
+                <li>Ghi phiếu điều trị, ra y lệnh thuốc / CLS hằng ngày.</li>
+                <li>Ra viện: hệ thống tính ngày giường theo lịch sử nằm giường.</li>
+                <li>Thu ngân quyết toán, hoàn ứng phần thừa.</li>
+            </ol>
+        }
+    </div></div>
+</div>
+</div>

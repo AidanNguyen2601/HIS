@@ -1,0 +1,6 @@
+<form class="toolbar no-print" method="get">
+    <div><label class="form-label small mb-0">Từ ngày</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">Đến ngày</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
+    <button class="btn btn-outline-primary">Xem</button>
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">In</button>
+</form>

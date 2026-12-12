@@ -1,0 +1,41 @@
+@model ServiceItem
+@{ ViewData["Title"] = Model.Id == 0 ? "Thêm dịch vụ" : "Sửa dịch vụ"; }
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-body">
+<form asp-action="EditService" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <div class="row g-2">
+        <div class="col-md-5"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /></div>
+        <div class="col-md-7"><label asp-for="Group" class="form-label"></label><select asp-for="Group" asp-items="Html.GetEnumSelectList<ServiceGroup>()" class="form-select"></select></div>
+        <div class="col-12"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Unit" class="form-label"></label><input asp-for="Unit" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="BhytPrice" class="form-label"></label><input asp-for="BhytPrice" type="number" step="1" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="FeePrice" class="form-label"></label><input asp-for="FeePrice" type="number" step="1" class="form-control" /></div>
+        <div class="col-md-8"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select"><option value="">—</option></select></div>
+        <div class="col-md-4 pt-4"><div class="form-check"><input asp-for="IsBhyt" class="form-check-input" /><label asp-for="IsBhyt" class="form-check-label"></label></div>
+            <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+    </div>
+    <button class="btn btn-primary mt-3">Lưu</button> <a class="btn btn-link mt-3" asp-action="Services">Danh sách</a>
+</form></div></div></div>
+@if (Model.Id > 0 && Model.Group == ServiceGroup.Lab)
+{
+<div class="col-lg-6"><div class="card"><div class="card-header">Chỉ số xét nghiệm (MA_CHI_SO)</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Tham chiếu</th><th></th></tr></thead>
+        @foreach (var p in Model.Parameters.OrderBy(p => p.SortOrder)) { <tr><td>@p.Code</td><td>@p.Name</td><td>@p.Unit</td><td>@p.RefDisplay</td><td><form asp-action="DeleteParameter" asp-route-id="@p.Id" method="post" data-confirm="Xóa chỉ số @p.Name?"><button class="btn btn-sm btn-link text-danger p-0">Xóa</button></form></td></tr> }
+    </table>
+    <div class="card-body">
+        <form asp-action="AddParameter" method="post" class="row g-1">
+            <input type="hidden" name="serviceId" value="@Model.Id" />
+            <div class="col-3"><input name="code" class="form-control form-control-sm" placeholder="Mã" required /></div>
+            <div class="col-5"><input name="name" class="form-control form-control-sm" placeholder="Tên chỉ số" required /></div>
+            <div class="col-4"><input name="unit" class="form-control form-control-sm" placeholder="Đơn vị" /></div>
+            <div class="col-3"><input name="refLow" type="number" step="0.001" class="form-control form-control-sm" placeholder="Thấp" /></div>
+            <div class="col-3"><input name="refHigh" type="number" step="0.001" class="form-control form-control-sm" placeholder="Cao" /></div>
+            <div class="col-4"><input name="refText" class="form-control form-control-sm" placeholder="hoặc chữ: Âm tính" /></div>
+            <div class="col-2"><button class="btn btn-sm btn-outline-primary w-100">Thêm</button></div>
+        </form>
+    </div>
+</div></div>
+}
+</div>

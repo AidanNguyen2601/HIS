@@ -1,0 +1,15 @@
+@model List<DrugInteraction>
+@{ ViewData["Title"] = "Tương tác thuốc"; }
+<div class="card mb-3"><div class="card-body">
+    <form asp-action="AddInteraction" method="post" class="row g-2">
+        <div class="col-md-2"><input name="ingredientA" class="form-control" placeholder="Hoạt chất A" required /></div>
+        <div class="col-md-2"><input name="ingredientB" class="form-control" placeholder="Hoạt chất B" required /></div>
+        <div class="col-md-2"><select name="severity" class="form-select">@foreach (InteractionSeverity s in Enum.GetValues<InteractionSeverity>()) { <option value="@s">@s.GetDisplayName()</option> }</select></div>
+        <div class="col-md-5"><input name="description" class="form-control" placeholder="Hậu quả / khuyến cáo" /></div>
+        <div class="col-md-1"><button class="btn btn-primary w-100">Thêm</button></div>
+    </form>
+</div></div>
+<div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th>Hoạt chất A</th><th>Hoạt chất B</th><th>Mức độ</th><th>Mô tả</th><th></th></tr></thead>
+    @foreach (var i in Model) { <tr><td>@i.IngredientA</td><td>@i.IngredientB</td><td class="@(i.Severity == InteractionSeverity.Major ? "bad fw-semibold" : "")">@i.Severity.GetDisplayName()</td><td class="small">@i.Description</td><td><form asp-action="DeleteInteraction" asp-route-id="@i.Id" method="post" data-confirm="Xóa cặp tương tác?"><button class="btn btn-sm btn-link text-danger p-0">Xóa</button></form></td></tr> }
+</table></div>
