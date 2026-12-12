@@ -23,6 +23,7 @@ builder.Services.AddScoped<ParaclinicalService>();
 builder.Services.AddScoped<InpatientService>();
 builder.Services.AddScoped<BillingService>();
 builder.Services.AddScoped<BhytXmlService>();
+builder.Services.AddScoped<RecordService>();
 builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
 

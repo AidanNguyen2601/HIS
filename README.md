@@ -24,7 +24,7 @@ cd src/HIS.Web
 dotnet run
 ```
 Cần PostgreSQL tại `localhost:5432`, user `his_app` / `His@Local2026` có quyền tạo database (sửa `ConnectionStrings:HisConnection` trong `appsettings.json`).
-Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp dữ liệu mẫu (`Database:SeedOnStartup`).
+Khi khởi động, ứng dụng tự áp dụng EF Core Migrations và nạp dữ liệu mẫu nếu CSDL trống (`Database:SeedOnStartup`).
 
 ## Tài khoản mẫu (mật khẩu `Abc@123`)
 
@@ -66,6 +66,12 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 - **Báo cáo**: doanh thu theo nhóm / khoa / đối tượng, hoạt động KCB (lượt, ngày điều trị bình quân, bệnh thường gặp, CLS), **nhật ký truy cập hồ sơ bệnh án**.
 - **Danh mục**: khoa phòng, buồng, giường (gắn dịch vụ ngày giường), dịch vụ kỹ thuật + chỉ số xét nghiệm, thuốc, tương tác thuốc, nhà cung cấp, ICD-10, người dùng.
 
+## Ký xác nhận, lịch sử sửa đổi, dữ liệu cá nhân
+
+- **Ký xác nhận bệnh án:** bác sĩ / quản trị nhập lại mật khẩu để ký hồ sơ đã kết thúc khám hoặc ra viện. Nội dung chuyên môn bị khóa; thu ngân và cấp phát vẫn làm được. Hủy chữ ký cần lý do, chỉ người ký hoặc ban giám đốc / quản trị. Hệ thống cảnh báo nếu nội dung không còn khớp bản đã ký.
+- **Đây không phải chữ ký số** có chứng thư CA; mã kiểm tra giúp phát hiện sửa dữ liệu nhưng không chống được người có toàn quyền CSDL.
+- **Lịch sử sửa đổi:** mọi lần sửa / xóa dữ liệu bệnh án và thông tin bệnh nhân lưu giá trị cũ → mới.
+- **Dữ liệu cá nhân:** ghi nhận đồng ý / rút đồng ý trên trang bệnh nhân (không chặn khám chữa bệnh); CCCD, điện thoại được che trong danh sách.
 ## Cấu hình (`appsettings.json` → `His`)
 
 | Khóa | Ý nghĩa | Mặc định |
@@ -83,7 +89,7 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 - **XML 130**: danh sách trường là tập con thường dùng theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT). Một số mã (MA_DOITUONG_KCB, MA_DANTOC, MA_QUOCTICH, MA_KHUVUC…) đang để mặc định – **cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định** trước khi gửi.
 - **Giá dịch vụ, thuốc, danh mục ICD-10** trong dữ liệu mẫu chỉ để minh họa – nạp danh mục được phê duyệt của bệnh viện.
 - **Quy tắc tuyến / mức hưởng / ngày giường** đã tham số hóa ở mức cơ bản; cần rà soát lại theo Luật BHYT sửa đổi và thông tư hướng dẫn hiện hành.
-- CSDL tạo bằng `EnsureCreated` (chưa dùng migrations). Khi đưa vào vận hành nên chuyển sang EF Core Migrations để nâng cấp schema không mất dữ liệu.
+- CSDL quản lý bằng EF Core Migrations. CSDL do bản cũ tạo (`EnsureCreated`) được tự đánh dấu migration gốc rồi nâng cấp, giữ nguyên dữ liệu; nên sao lưu trước. Sau khi sửa entity: `dotnet ef migrations add <Tên> -o Data/Migrations`.
 - Mọi khóa ngoại RESTRICT – hồ sơ y tế không xóa cứng; mọi thao tác ghi chạy trong transaction.
 
 ## Kiểm thử

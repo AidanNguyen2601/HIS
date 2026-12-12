@@ -19,9 +19,10 @@ public class EncounterController : Controller
     private readonly InpatientService _inpatient;
     private readonly PharmacyService _pharmacy;
     private readonly AuditService _audit;
+    private readonly RecordService _records;
     private readonly HisSettings _cfg;
-    public EncounterController(HisDbContext db, ClinicalService clinical, InpatientService inpatient, PharmacyService pharmacy, AuditService audit, IOptions<HisSettings> cfg)
-    { _db = db; _clinical = clinical; _inpatient = inpatient; _pharmacy = pharmacy; _audit = audit; _cfg = cfg.Value; }
+    public EncounterController(HisDbContext db, ClinicalService clinical, InpatientService inpatient, PharmacyService pharmacy, AuditService audit, IOptions<HisSettings> cfg, RecordService records)
+    { _db = db; _clinical = clinical; _inpatient = inpatient; _pharmacy = pharmacy; _audit = audit; _cfg = cfg.Value; _records = records; }
 
     private async Task<Encounter> GetAsync(int id) =>
         await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
@@ -68,6 +69,10 @@ public class EncounterController : Controller
                     .Where(b => !occupied.ContainsKey(b.Id)).ToList();
             }
         }
+        ws.Signatures = await _records.SignaturesAsync(id);
+        var signature = ws.Signatures.FirstOrDefault(s => s.RevokedAt == null);
+        if (signature != null) { ws.CanEdit = false; ws.SignatureIntact = await _records.IsIntactAsync(signature); }
+        ws.CanSign = signature == null && RecordService.IsFinished(enc) && User.InAny(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Doctor);
         var charges = await _db.Charges.Where(c => c.EncounterId == id).ToListAsync();
         var payments = await _db.Payments.Where(p => p.EncounterId == id).ToListAsync();
         if (enc.Status != EncounterStatus.Settled) ws.Bill = BillingCalculator.Compute(enc, charges, payments, _cfg);

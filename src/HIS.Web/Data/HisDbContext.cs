@@ -3,9 +3,10 @@ using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Data;
 
-public class HisDbContext : DbContext
+public partial class HisDbContext : DbContext
 {
-    public HisDbContext(DbContextOptions<HisDbContext> options) : base(options) { }
+    private readonly HIS.Web.Services.CurrentUser? _me;
+    public HisDbContext(DbContextOptions<HisDbContext> options, HIS.Web.Services.CurrentUser? me = null) : base(options) => _me = me;
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Room> Rooms => Set<Room>();
@@ -36,6 +37,9 @@ public class HisDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<BhytBatch> BhytBatches => Set<BhytBatch>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EncounterSignature> EncounterSignatures => Set<EncounterSignature>();
+    public DbSet<RecordChange> RecordChanges => Set<RecordChange>();
+    public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -73,6 +77,13 @@ public class HisDbContext : DbContext
         mb.Entity<DrugLot>().HasIndex(x => new { x.WarehouseId, x.DrugId, x.LotNo, x.ExpiryDate }).IsUnique();
         mb.Entity<AuditLog>().HasIndex(x => x.At);
         mb.Entity<AuditLog>().HasIndex(x => x.PatientId);
+        // Mỗi hồ sơ chỉ có một chữ ký còn hiệu lực
+        mb.Entity<EncounterSignature>().HasIndex(x => x.EncounterId).IsUnique().HasFilter("\"RevokedAt\" IS NULL");
+        mb.Entity<EncounterSignature>().HasOne(s => s.SignedBy).WithMany().HasForeignKey(s => s.SignedById);
+        mb.Entity<EncounterSignature>().HasOne(s => s.RevokedBy).WithMany().HasForeignKey(s => s.RevokedById);
+        mb.Entity<RecordChange>().HasIndex(x => x.EncounterId);
+        mb.Entity<RecordChange>().HasIndex(x => x.PatientId);
+        mb.Entity<PatientConsent>().HasIndex(x => x.PatientId);
 
         mb.Entity<Charge>().HasOne(c => c.Prepayment).WithMany().HasForeignKey(c => c.PrepaymentId);
         mb.Entity<StockTransaction>().HasOne(t => t.Warehouse).WithMany().HasForeignKey(t => t.WarehouseId);

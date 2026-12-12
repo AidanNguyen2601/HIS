@@ -93,6 +93,10 @@ public class EncounterWorkspace
     public int PendingRxDays { get; set; } = 5;
     public string? PendingRxNote { get; set; }
     public bool CanEdit { get; set; }
+    public List<EncounterSignature> Signatures { get; set; } = new();
+    /// <summary>null = chưa ký; false = nội dung khác bản đã ký</summary>
+    public bool? SignatureIntact { get; set; }
+    public bool CanSign { get; set; }
 }
 
 public class DashboardViewModel

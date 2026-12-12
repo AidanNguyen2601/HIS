@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Storage;
 using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Data;
@@ -21,7 +24,7 @@ public static class DbSeeder
             {
                 using var scope = services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<HisDbContext>();
-                await db.Database.EnsureCreatedAsync();
+                await MigrateAsync(db, logger);
                 if (config.GetValue("Database:SeedOnStartup", true)) await SeedAsync(db);
                 logger.LogInformation("Cơ sở dữ liệu HIS sẵn sàng.");
                 return;
@@ -32,6 +35,26 @@ public static class DbSeeder
                 await Task.Delay(TimeSpan.FromSeconds(3));
             }
         }
+    }
+
+    /// <summary>
+    /// Áp dụng migrations. CSDL do bản cũ tạo bằng EnsureCreated đã có bảng nhưng chưa có lịch sử migration:
+    /// đánh dấu migration đầu tiên là đã áp dụng để chỉ chạy phần thay đổi về sau, giữ nguyên dữ liệu.
+    /// </summary>
+    private static async Task MigrateAsync(HisDbContext db, ILogger logger)
+    {
+        var creator = db.GetService<IRelationalDatabaseCreator>();
+        var history = db.GetService<IHistoryRepository>();
+        if (await creator.ExistsAsync() && await creator.HasTablesAsync() && !await history.ExistsAsync())
+        {
+            var baseline = db.Database.GetMigrations().First();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlRawAsync(history.GetCreateScript());
+            await db.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(baseline, ProductInfo.GetVersion())));
+            await tx.CommitAsync();
+            logger.LogInformation("CSDL có sẵn: đã đánh dấu migration gốc {Migration}.", baseline);
+        }
+        await db.Database.MigrateAsync();
     }
 
     private static async Task SeedAsync(HisDbContext db)

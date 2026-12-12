@@ -15,7 +15,7 @@
         <table class="table table-sm table-hover mt-2 mb-0">
             @foreach (var p in matches)
             {
-                <tr><td>@p.Code</td><td class="fw-semibold">@p.FullName</td><td>@p.DateOfBirth.ToDate()</td><td>@p.Gender.GetDisplayName()</td><td>@p.Phone</td><td>@p.InsuranceCardNo</td>
+                <tr><td>@p.Code</td><td class="fw-semibold">@p.FullName</td><td>@p.DateOfBirth.ToDate()</td><td>@p.Gender.GetDisplayName()</td><td>@p.Phone.Mask(3)</td><td>@p.InsuranceCardNo</td>
                     <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Create" asp-route-patientId="@p.Id">Chọn</a></td></tr>
             }
             @if (!matches.Any()) { <tr><td class="text-muted">Không tìm thấy – nhập thông tin bệnh nhân mới bên dưới.</td></tr> }

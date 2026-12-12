@@ -39,6 +39,11 @@
     @if (!string.IsNullOrEmpty(p.Allergies)) { <div class="allergy">⚠ DỊ ỨNG: @p.Allergies</div> }
 </div>
 
+@if (Model.Signatures.Any() || RecordService.IsFinished(e))
+{
+    <partial name="_Signature" model="Model" />
+}
+
 <div class="row g-3">
 <div class="col-xl-9">
 <ul class="nav nav-tabs mb-3" role="tablist">

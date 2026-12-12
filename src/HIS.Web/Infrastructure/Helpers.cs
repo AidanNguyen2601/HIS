@@ -10,6 +10,9 @@ public static class FormatExtensions
 {
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
     public static string ToMoney(this decimal v) => v.ToString("N0", Vi);
+    /// <summary>Che dữ liệu định danh trong danh sách, chỉ giữ vài ký tự cuối</summary>
+    public static string Mask(this string? v, int visible = 4) =>
+        string.IsNullOrEmpty(v) ? "" : v.Length <= visible ? v : new string('•', 4) + v[^visible..];
     public static string ToQty(this decimal v) => v.ToString("#,##0.###", Vi);
     public static string ToPct(this decimal v) => v.ToString("0.#", Vi) + "%";
     public static string ToShortMoney(this decimal v) =>
