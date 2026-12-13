@@ -155,4 +155,11 @@ app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Inde
 // Khởi tạo CSDL (chờ PostgreSQL sẵn sàng khi chạy cùng docker compose)
 await DbSeeder.InitializeAsync(app.Services, app.Configuration, app.Logger);
 
+// Lệnh nạp dữ liệu mẫu cho mọi nghiệp vụ, chạy xong thì thoát
+if (args.Contains("seed-demo"))
+{
+    Environment.ExitCode = await DemoData.RunAsync(app.Services, app.Logger) ? 0 : 1;
+    return;
+}
+
 app.Run();
