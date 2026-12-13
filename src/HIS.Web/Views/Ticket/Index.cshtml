@@ -1,0 +1,25 @@
+@model List<QueueTicket>
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{
+    ViewData["Title"] = L("Số chờ tiếp đón");
+    var waiting = Model.Where(t => t.CalledAt == null).OrderByDescending(t => t.Priority).ThenBy(t => t.Number).ToList();
+}
+<form asp-action="Next" method="post" class="toolbar">
+    <div><label class="form-label small mb-0" for="counter">@L("Quầy")</label><input class="form-control" id="counter" name="counter" maxlength="30" value="1" /></div>
+    <button class="btn btn-primary">@L("Gọi số tiếp theo")</button>
+    <div class="ms-auto">@L("Đang chờ: {0}", waiting.Count)</div>
+</form>
+@if (!Cfg.Value.KioskEnabled) { <div class="alert alert-info">@L("Kiosk đang tắt. Bật bằng cấu hình His:KioskEnabled.")</div> }
+<div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th class="num">@L("Số")</th><th>@L("Ưu tiên")</th><th>@L("Lịch hẹn")</th><th>@L("Lấy lúc")</th><th>@L("Gọi lúc")</th><th>@L("Người gọi")</th></tr></thead>
+    <tbody>
+    @foreach (var t in waiting.Concat(Model.Where(t => t.CalledAt != null).OrderByDescending(t => t.CalledAt)))
+    {
+        <tr class="@(t.CalledAt != null ? "text-muted" : "")">
+            <td class="num fw-bold">@t.Number</td><td>@(t.Priority ? "★" : "")</td><td>@t.Appointment?.Number @t.Appointment?.FullName</td>
+            <td>@t.CreatedAt.ToString("HH:mm")</td><td>@t.CalledAt?.ToString("HH:mm")</td><td>@t.CalledBy?.DisplayName</td>
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+    </tbody>
+</table></div>

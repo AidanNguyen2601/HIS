@@ -1,0 +1,40 @@
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{
+    ViewData["Title"] = L("Biểu 14: bệnh tật và tử vong theo ICD-10");
+    var rows = (List<HIS.Web.Services.Bieu14Row>)ViewBag.Rows;
+    var total = (HIS.Web.Services.Bieu14Row)ViewBag.Total;
+    var other = (HIS.Web.Services.Bieu14Row)ViewBag.Unclassified;
+    var all = (bool)ViewBag.All;
+    var shown = rows.Where(r => all || !r.IsEmpty).ToList();
+    if (!other.IsEmpty) { shown.Add(other); }
+    shown.Add(total);
+}
+<partial name="_DateRange" />
+<div class="small text-muted mb-2 no-print">
+    @L("Theo {0}. Số liệu lấy từ chẩn đoán chính của hồ sơ kết thúc trong kỳ; hãy đối chiếu mẫu đơn vị đang dùng trước khi nộp.", HIS.Web.Services.Bieu14.Source)
+    <a asp-action="Bieu14" asp-route-from="@(((DateTime)ViewBag.From).Iso())" asp-route-to="@(((DateTime)ViewBag.To).Iso())" asp-route-all="@(!all)">@(all ? L("Chỉ hiện dòng có số liệu") : L("Hiện đủ mọi nhóm bệnh"))</a>
+</div>
+<div class="small mb-1">Biểu 14/BCT · Tên cơ sở y tế: <b>@Cfg.Value.HospitalName</b></div>
+<h5 class="text-center fw-bold">TÌNH HÌNH BỆNH TẬT VÀ TỬ VONG TẠI BỆNH VIỆN THEO ICD 10</h5>
+<div class="text-center small mb-2">Từ ngày @(((DateTime)ViewBag.From).ToDate()) đến ngày @(((DateTime)ViewBag.To).ToDate())</div>
+<div class="table-responsive">
+<table class="table table-sm table-bordered small align-middle">
+    <thead class="text-center">
+        <tr><th rowspan="4">TT</th><th rowspan="4">Tên bệnh/nhóm bệnh</th><th rowspan="4">Mã ICD 10</th><th colspan="6">Tại khoa khám bệnh</th><th colspan="11">Điều trị nội trú</th></tr>
+        <tr><th rowspan="3">Tổng số</th><th rowspan="2" colspan="2">Trong đó</th><th rowspan="3">BN nặng xin về</th><th rowspan="3">Tử vong trước viện</th><th rowspan="3">Tử vong tại viện</th>
+            <th colspan="6">Tổng số</th><th colspan="4">Trong đó TE &lt;15 tuổi</th><th rowspan="3">Tử vong được cấp giấy báo tử</th></tr>
+        <tr><th colspan="2">Mắc</th><th colspan="2">BN nặng xin về</th><th colspan="2">Số tử vong</th><th colspan="2">Mắc</th><th colspan="2">Số tử vong</th></tr>
+        <tr><th>Nữ</th><th>TE &lt;15</th><th>TS</th><th>Nữ</th><th>TS</th><th>Nữ</th><th>TS</th><th>Nữ</th><th>TS</th><th>&lt;5 tuổi</th><th>TS</th><th>&lt;5 tuổi</th></tr>
+        <tr>@for (var i = 1; i <= HIS.Web.Services.Bieu14Row.LastColumn; i++) { <th class="fw-normal">@i</th> }</tr>
+    </thead>
+    <tbody>
+    @foreach (var r in shown)
+    {
+        <tr class="@(r.Group.IsChapter || r.Group.Code == "" ? "fw-bold" : "")">
+            <td>@r.Group.Code</td><td style="min-width:16rem">@r.Group.Name</td><td style="max-width:9rem" class="text-break">@r.Group.Ranges.Replace(",", ", ")</td>
+            @for (var i = HIS.Web.Services.Bieu14Row.FirstColumn; i <= HIS.Web.Services.Bieu14Row.LastColumn; i++) { <td class="num">@(r[i] == 0 ? "" : r[i].ToString())</td> }
+        </tr>
+    }
+    </tbody>
+</table>
+</div>

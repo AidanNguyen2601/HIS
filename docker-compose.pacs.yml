@@ -1,0 +1,33 @@
+# Tùy chọn: PACS Orthanc + DICOM Modality Worklist.
+#   docker compose -f docker-compose.yml -f docker-compose.pacs.yml up -d
+# Cần HIS_PACS_PASSWORD trong .env. Ảnh chụp là dữ liệu người bệnh: sao lưu volume his_pacs riêng.
+services:
+  his-web:
+    environment:
+      His__WorklistPath: /app/worklists
+      His__PacsViewerUrl: "http://127.0.0.1:8042/ui/app/#/filtered-studies?AccessionNumber={accession}"
+    volumes:
+      - his_worklists:/app/worklists
+
+  his-pacs:
+    image: orthancteam/orthanc@sha256:25738bcd515926ac8d33cacf09729a410a32c0a65d6cb8e61bd86fce81a4cd30
+    container_name: his-pacs
+    restart: unless-stopped
+    environment:
+      ORTHANC__NAME: HIS PACS
+      ORTHANC__DEFAULT_ENCODING: Utf8
+      ORTHANC__AUTHENTICATION_ENABLED: "true"
+      ORTHANC__REGISTERED_USERS: '{"his": "${HIS_PACS_PASSWORD:?Đặt HIS_PACS_PASSWORD trong .env}"}'
+      ORTHANC__WORKLISTS__ENABLE: "true"
+      ORTHANC__WORKLISTS__DATABASE: /worklists
+    volumes:
+      - his_worklists:/worklists:ro
+      - his_pacs:/var/lib/orthanc/db
+    ports:
+      # Mặc định chỉ máy chủ này; đặt HIS_PACS_BIND=0.0.0.0 để máy chụp trong mạng nội bộ kết nối được
+      - "127.0.0.1:8042:8042"
+      - "${HIS_PACS_BIND:-127.0.0.1}:4242:4242"
+
+volumes:
+  his_worklists:
+  his_pacs:

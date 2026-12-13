@@ -283,6 +283,14 @@ public class EncounterController : Controller
         return View(ws);
     }
 
+    /// <summary>Bản tóm tắt hồ sơ bệnh án (Mẫu số 03, Phụ lục II, Thông tư 25/2025/TT-BYT)</summary>
+    public async Task<IActionResult> PrintRecordSummary(int id)
+    {
+        var ws = await BuildAsync(id);
+        await _audit.LogAsync("In tóm tắt bệnh án", "Encounter", id, ws.Encounter.PatientId, ws.Encounter.Number);
+        return View(ws);
+    }
+
     /// <summary>Tìm ICD-10 (gợi ý nhập liệu)</summary>
     public async Task<IActionResult> Icd(string? q)
     {

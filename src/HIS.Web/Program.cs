@@ -40,6 +40,20 @@ builder.Services.AddScoped<PatientMergeService>();
 builder.Services.Configure<SigningSettings>(builder.Configuration.GetSection("Signing"));
 builder.Services.AddScoped<SigningService>();
 builder.Services.AddHostedService<PriceScheduleWorker>();
+builder.Services.Configure<AlertSettings>(builder.Configuration.GetSection("Alerts"));
+builder.Services.AddSingleton<MessageSender>();
+builder.Services.AddScoped<VaccinationService>();
+builder.Services.AddScoped<BloodService>();
+builder.Services.AddScoped<AntibioticService>();
+builder.Services.AddScoped<EquipmentService>();
+builder.Services.AddScoped<AlertService>();
+builder.Services.AddHostedService<AlertWorker>();
+builder.Services.Configure<AnalyzerSettings>(builder.Configuration.GetSection("Analyzers"));
+builder.Services.AddScoped<AnalyzerService>();
+builder.Services.AddScoped<ReminderService>();
+builder.Services.AddHostedService<AnalyzerListener>();
+builder.Services.AddHostedService<WorklistWorker>();
+builder.Services.AddHostedService<ReminderWorker>();
 builder.Services.Configure<AiSettings>(builder.Configuration.GetSection("Ai"));
 builder.Services.AddScoped<AiSummaryService>();
 builder.Services.AddScoped<HIS.Web.Controllers.FhirKeyFilter>();
@@ -48,6 +62,7 @@ builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
 builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
 var security = builder.Configuration.GetSection("Security").Get<SecuritySettings>() ?? new SecuritySettings();
+builder.Services.AddSingleton<SecretProtector>();
 builder.Services.AddScoped<StaffLoginService>();
 builder.Services.AddScoped<EncounterAccessService>();
 builder.Services.AddScoped<EncounterAccessFilter>();
@@ -101,6 +116,9 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy(HIS.Web.Controllers.AccountController.LoginRateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(HIS.Web.Controllers.PublicPages.RateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(HIS.Web.Controllers.PortalAuth.RateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
@@ -166,12 +184,28 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Vai trò bắt buộc xác thực 2 lớp mà chưa bật thì chỉ được vào trang bật
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (context.User.HasClaim(c => c.Type == SecurityClaims.MustSetUpTwoFactor) && !context.User.HasClaim(c => c.Type == SecurityClaims.MustChangePassword)
+        && !path.StartsWithSegments("/Account/TwoFactor") && !path.StartsWithSegments("/Account/ChangePassword")
+        && !path.StartsWithSegments("/Account/Logout") && !path.StartsWithSegments("/Language"))
+    {
+        context.Response.Redirect("/Account/TwoFactor");
+        return;
+    }
+    await next();
+});
+
 // Cho Docker / công cụ giám sát: chỉ trả "Healthy" hoặc "Unhealthy"
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // Khởi tạo CSDL (chờ PostgreSQL sẵn sàng khi chạy cùng docker compose)
 await DbSeeder.InitializeAsync(app.Services, app.Configuration, app.Logger);
+
+await SecretMigration.ProtectPlainSecretsAsync(app.Services);
 
 // Lệnh nạp dữ liệu mẫu cho mọi nghiệp vụ, chạy xong thì thoát
 if (args.Contains("seed-demo"))

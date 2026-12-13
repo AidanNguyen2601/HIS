@@ -13,7 +13,6 @@ using HIS.Web.Services;
 
 namespace HIS.Web.Controllers;
 
-public record LabValue(string Code, string? Value);
 public record IntegrationResult(int OrderItemId, List<LabValue>? Results, string? ResultText, string? Conclusion, string? StudyUrl);
 
 /// <summary>Xác thực bằng khóa ở tiêu đề X-Api-Key (cấu hình His:IntegrationApiKey; để trống = tắt API)</summary>

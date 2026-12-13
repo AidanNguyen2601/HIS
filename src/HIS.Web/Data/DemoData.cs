@@ -25,7 +25,9 @@ public partial class DemoData
         var empty = !await db.Encounters.AnyAsync();
         // CSDL đã có hồ sơ thì chỉ được bổ sung khi chính trình nạp này tạo ra chúng, và mỗi phần chỉ một lần
         var hasExtras = !empty && await db.AuditLogs.AnyAsync(a => a.Action == ExtrasMarker);
-        if (!empty && (!await db.AuditLogs.AnyAsync(a => a.Action == Marker) || (hasExtras && await db.AuditLogs.AnyAsync(a => a.Action == WavesMarker))))
+        var hasWaves = !empty && await db.AuditLogs.AnyAsync(a => a.Action == WavesMarker);
+        var hasWave4 = !empty && await db.AuditLogs.AnyAsync(a => a.Action == Wave4Marker);
+        if (!empty && (!await db.AuditLogs.AnyAsync(a => a.Action == Marker) || (hasExtras && hasWaves && hasWave4)))
         {
             logger.LogError("CSDL đã có hồ sơ khám và không còn phần dữ liệu mẫu nào để nạp.");
             return false;
@@ -33,7 +35,8 @@ public partial class DemoData
         await using var tx = await db.Database.BeginTransactionAsync();
         if (empty) await demo.LoadAsync();
         if (!hasExtras) await demo.ExtrasAsync();
-        await demo.WavesAsync();
+        if (!hasWaves) await demo.WavesAsync();
+        if (!hasWave4) await demo.Wave4Async();
         await tx.CommitAsync();
         logger.LogInformation("Đã nạp dữ liệu mẫu: {Encounters} hồ sơ khám, {Patients} người bệnh.",
             await db.Encounters.CountAsync(), await db.Patients.CountAsync());

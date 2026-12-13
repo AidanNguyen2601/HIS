@@ -1,0 +1,37 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{
+    var p = Model.Patient; var e = Model.Encounter;
+    var kinds = new[] { "Phẫu thuật mở", "Phẫu thuật nội soi", "Thủ thuật" };
+    var methods = new[] { "Mê nội khí quản", "Mê mask thanh quản", "Mê tĩnh mạch", "Tê tủy sống", "Tê ngoài màng cứng", "Tê đám rối thần kinh", "Tiền mê + tê tại chỗ", "Khác" };
+    var agreed = Model.V("decision") == "Đồng ý thực hiện";
+    var self = Model.V("relation") == "Người bệnh";
+}
+<div class="text-end small">Mẫu 01/BV2</div>
+<partial name="_PrintHeader" model='"GIẤY CAM KẾT CHẤP THUẬN PHẪU THUẬT, THỦ THUẬT VÀ GÂY MÊ HỒI SỨC"' />
+<div class="fw-bold">I. BÁC SỸ:</div>
+<div>Tôi tên là: @Model.V("surgeon") · Khoa: @e.Department?.Name</div>
+<div>và Bác sỹ: @Model.V("anesthetist") (Khoa phẫu thuật Gây mê hồi sức)</div>
+<div>Được phân công thực hiện phẫu thuật/thủ thuật/gây mê cho người bệnh: <b>@p.FullName</b></div>
+<div>Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</div>
+<div>Phẫu thuật, thủ thuật: <b>@Model.V("procedure")</b></div>
+<div>Chúng tôi đã tư vấn, giải thích đầy đủ, rõ ràng cho người bệnh/thân nhân người bệnh về chẩn đoán, lý do phẫu thuật/thủ thuật, rủi ro nếu không thực hiện và kết quả dự kiến.</div>
+<div class="mt-1">Phương pháp phẫu thuật/thủ thuật dự kiến: @foreach (var k in kinds) { <span class="me-3">@FormPrint.Box(Model.V("kind") == k) @k</span> }</div>
+<div>Phương pháp gây mê hồi sức dự kiến: @foreach (var m in methods) { <span class="me-3">@FormPrint.Box(Model.V("anesthesia") == m) @m</span> }</div>
+<div class="pre">Các phương pháp điều trị khác ngoài phẫu thuật/thủ thuật: @(Model.Is("alternatives") ? Model.V("alternatives") : "Không")</div>
+<div class="pre">Nguy cơ, tai biến trong và sau phẫu thuật/thủ thuật có thể xảy ra: @Model.V("risks")</div>
+<div class="fw-bold mt-2">II. NGƯỜI BỆNH/THÂN NHÂN:</div>
+<div>Họ và tên người bệnh: @p.FullName · Năm sinh: @p.DateOfBirth.Year</div>
+<div>Họ và tên thân nhân: @(self ? "" : Model.V("signer")) · Quan hệ với người bệnh: @(self ? "" : Model.V("relation"))</div>
+<p class="mt-1">Tôi đã được nghe các Bác sỹ giải thích và đã trao đổi về tất cả các thông tin của cuộc phẫu thuật/thủ thuật/gây mê, những nguy cơ thường gặp có thể xảy ra và mức độ thành công. Tôi đã được tư vấn về chi phí và cam kết chi trả chi phí khám bệnh, chữa bệnh ngoài phạm vi được hưởng theo quy định của pháp luật về bảo hiểm y tế. Tôi đồng ý để các Bác sỹ thực hiện các phẫu thuật/thủ thuật/gây mê/kiểm tra/điều trị nếu việc đó là cần thiết để cứu tính mạng hoặc ngăn ngừa tác hại nghiêm trọng cho sức khỏe. Tôi hiểu rằng không thể đảm bảo hoàn toàn rằng phẫu thuật/thủ thuật sẽ cải thiện tình trạng hoặc không làm tình trạng xấu đi.</p>
+<p>Sau khi nghe các Bác sỹ cho biết tình trạng bệnh và những rủi ro, tôi tự nguyện viết giấy cam đoan này:</p>
+<div>@FormPrint.Box(agreed) 1. Đồng ý xin phẫu thuật, thủ thuật, gây mê hồi sức và để giấy này làm bằng chứng.</div>
+<div>@FormPrint.Box(!agreed) 2. Không đồng ý phẫu thuật, thủ thuật, gây mê hồi sức và để giấy này làm bằng chứng.</div>
+<div class="small fst-italic">(Người bệnh, thân nhân của người bệnh tự viết dưới đây)</div>
+<div class="mb-4">……………………………………………………………………………………………………………</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><b>PHẪU THUẬT VIÊN/BÁC SỸ THỰC HIỆN</b><div class="mt-5">@Model.V("surgeon")</div></div>
+    <div><b>BÁC SỸ GÂY MÊ</b><div class="mt-5">@Model.V("anesthetist")</div></div>
+    <div><b>NGƯỜI BỆNH/THÂN NHÂN</b><div class="mt-5">@Model.V("signer")</div></div>
+</div>

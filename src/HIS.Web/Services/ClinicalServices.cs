@@ -253,6 +253,11 @@ public class ClinicalService
             if (da != null && db2 != null && da.Id != db2.Id && (drugs.Contains(da) || drugs.Contains(db2)))
                 warnings.Add(L("Tương tác {0}: {1} + {2} – {3}", r.Severity.GetDisplayName().ToLower(), da.Name, db2.Name, r.Description));
         }
+        if (patient != null)
+        {
+            var pregnant = await new ClinicalAlertService(_db).IsPregnantAsync(enc, patient);
+            warnings.AddRange(ClinicalDecision.Population(drugs, patient.Age, pregnant).Select(a => $"{a.Title}: {a.Detail}"));
+        }
         if (patient != null && await new ClinicalAlertService(_db).LatestEgfrAsync(patient) is { } kidney)
             warnings.AddRange(ClinicalDecision.Renal(drugs, kidney.Egfr).Select(a => $"{a.Title}: {a.Detail}"));
         return warnings.Distinct().ToList();
@@ -275,6 +280,10 @@ public class ClinicalService
         var ids = items.Select(i => i.DrugId).ToList();
         var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsActive && !d.IsSupply).ToDictionaryAsync(d => d.Id);
         if (drugs.Count != ids.Count) throw new BusinessException(L("Có thuốc không hợp lệ hoặc đã ngừng sử dụng."));
+        var restricted = drugs.Values.Where(d => d.AntibioticTier == AntibioticService.Restricted).ToList();
+        if (restricted.Count > 0 && string.IsNullOrWhiteSpace(note))
+            throw new BusinessException(L("Kháng sinh cần duyệt ({0}): ghi chỉ định vào ô ghi chú của đơn.", string.Join(", ", restricted.Select(d => d.Name))));
+        if (restricted.Count > 0 && note!.Length > 1000) throw new BusinessException(L("Chỉ định dùng kháng sinh dài quá 1000 ký tự."));
         await _db.LockAsync($"stock:{wh.Id}");
         // Tồn khả dụng = tồn lô còn hạn − đơn đã kê chưa cấp phát
         var lack = new List<string>();
@@ -299,6 +308,11 @@ public class ClinicalService
         foreach (var i in items) rx.Items.Add(new PrescriptionItem { DrugId = i.DrugId, Quantity = i.Quantity, Dosage = i.Dosage!.Trim(), UnitPrice = drugs[i.DrugId].Price });
         _db.Prescriptions.Add(rx);
         await _db.SaveChangesAsync();
+        // Đợt dùng đã được duyệt trong 7 ngày thì y lệnh tiếp theo không phải xin duyệt lại
+        var since = now.AddDays(-7);
+        foreach (var d in restricted)
+            if (!await _db.AntibioticRequests.AnyAsync(r => r.DrugId == d.Id && r.Prescription!.EncounterId == enc.Id && r.Status == AntibioticStatus.Approved && r.ReviewedAt >= since))
+                _db.AntibioticRequests.Add(new AntibioticRequest { PrescriptionId = rx.Id, DrugId = d.Id, Indication = note!.Trim(), RequestedAt = now });
         foreach (var it in rx.Items) _charges.AddDrug(enc, drugs[it.DrugId], it.Quantity, enc.DepartmentId, _me.Id, it.Id, now);
         await _db.SaveChangesAsync();
         if (acceptWarnings) await _audit.LogAsync("Kê đơn bỏ qua cảnh báo", "Prescription", rx.Id, enc.PatientId, rx.Number);

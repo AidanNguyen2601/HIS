@@ -15,6 +15,12 @@
         <div class="col-md-3"><label asp-for="Price" class="form-label"></label><input asp-for="Price" type="number" step="1" class="form-control" /></div>
         <div class="col-md-3"><label asp-for="BhytRatePct" class="form-label"></label><input asp-for="BhytRatePct" type="number" step="1" class="form-control" /></div>
         <div class="col-md-3"><label asp-for="MinStock" class="form-label"></label><input asp-for="MinStock" type="number" step="1" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="AntibioticTier" class="form-label"></label>
+            <select asp-for="AntibioticTier" class="form-select">
+                <option value="0">@L("Không phải kháng sinh cần theo dõi")</option>
+                <option value="1">@L("Kháng sinh cần duyệt trước khi cấp")</option>
+                <option value="2">@L("Kháng sinh theo dõi sử dụng")</option>
+            </select></div>
         <div class="col-md-3 pt-4"><div class="form-check"><input asp-for="IsBhyt" class="form-check-input" /><label asp-for="IsBhyt" class="form-check-label"></label></div>
             <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
             <div class="form-check"><input asp-for="IsControlled" class="form-check-input" /><label asp-for="IsControlled" class="form-check-label"></label></div>

@@ -1,0 +1,42 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{
+    var p = Model.Patient; var e = Model.Encounter;
+    var byCondition = Model.V("reason") == "Đủ điều kiện chuyển tuyến";
+    var basis = Model.V("basis");
+    var from = e.AdmittedAt ?? e.ReceivedAt;
+}
+<partial name="_PrintHeader" model='"PHIẾU CHUYỂN CƠ SỞ KHÁM BỆNH, CHỮA BỆNH BẢO HIỂM Y TẾ"' />
+<div class="d-flex justify-content-between small"><div>Số: @Model.Form.Number/PCCSKBCB</div><div>Số hồ sơ: @e.Number · Vào sổ chuyển cơ sở KCB số: ……</div></div>
+<div class="mt-2">Kính gửi: <b>@Model.V("to")</b></div>
+<div>Cơ sở khám bệnh, chữa bệnh: <b>@Cfg.Value.HospitalName</b> trân trọng giới thiệu:</div>
+<div>- Họ và tên người bệnh: <b class="text-uppercase">@p.FullName</b></div>
+<div>- Nam/Nữ: @p.Gender.GetDisplayName() · Năm sinh: @p.DateOfBirth.Year</div>
+<div>- Địa chỉ: @p.Address</div>
+<div>- Dân tộc: @p.Ethnicity · Quốc tịch: @(p.Nationality == "000" ? "Việt Nam" : p.Nationality)</div>
+<div>- Nghề nghiệp: @p.Occupation · Nơi làm việc: ……………………</div>
+<div>- Số thẻ bảo hiểm y tế: @(e.CardNo ?? "……………………")</div>
+<div>- Thời hạn sử dụng của thẻ bảo hiểm y tế đến @FormPrint.LongDate(e.CardTo)</div>
+<div>- Đã được khám bệnh, điều trị:</div>
+<div>+ Tại: @Cfg.Value.HospitalName từ @FormPrint.LongDate(from) đến @FormPrint.LongDate(e.EndedAt ?? Model.SignedOn)</div>
+<div class="fw-bold text-center mt-2">TÓM TẮT BỆNH ÁN</div>
+<div class="pre">- Tóm tắt dấu hiệu lâm sàng: @Model.V("clinical")</div>
+<div class="pre">- Tóm tắt kết quả xét nghiệm, cận lâm sàng chính: @Model.V("results")</div>
+<div>- Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</div>
+<div class="pre">- Phương pháp, thủ thuật, kỹ thuật, thuốc điều trị chính đã sử dụng: @Model.V("treatment")</div>
+<div class="pre">- Tình trạng người bệnh lúc chuyển cơ sở khám bệnh, chữa bệnh: @Model.V("state")</div>
+<div>- Lí do chuyển cơ sở khám bệnh, chữa bệnh:</div>
+<div>@FormPrint.Box(byCondition) (1) Đủ điều kiện chuyển cơ sở khám bệnh, chữa bệnh:</div>
+<div class="ms-4">a) Phù hợp với quy định chuyển cấp chuyên môn kỹ thuật @FormPrint.Box(byCondition && basis == "Phù hợp quy định chuyển cấp chuyên môn kỹ thuật")</div>
+<div class="ms-4">b) Không phù hợp với khả năng đáp ứng của cơ sở khám bệnh, chữa bệnh @FormPrint.Box(byCondition && basis == "Không phù hợp khả năng đáp ứng của cơ sở")</div>
+<div>@FormPrint.Box(!byCondition) (2) Theo yêu cầu của người bệnh hoặc người đại diện hợp pháp của người bệnh.</div>
+<div class="pre">- Hướng điều trị: @Model.V("direction")</div>
+<div>- Chuyển cơ sở khám bệnh, chữa bệnh hồi: @FormPrint.LongTime(Model.D("movedAt"))</div>
+<div>- Trường hợp chuyển cơ sở khám bệnh, chữa bệnh có giá trị trong 01 năm: @(Model.Is("year") ? "Có" : "Không")</div>
+<div>- Phương tiện vận chuyển: @Model.V("transport")</div>
+<div>- Họ tên, chức danh, trình độ chuyên môn của người hộ tống (nếu có): @Model.V("escort")</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><i>&nbsp;</i></div>
+    <div><b>ĐẠI DIỆN CƠ SỞ KCB/BS ĐIỀU TRỊ</b><i>(Ký tên, đóng dấu)</i><div class="mt-5">&nbsp;</div></div>
+</div>

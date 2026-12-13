@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213043638_AddWaveOneTwo";
+    public override string LastMigrationId => "20261213055421_AddWaveFour";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,53 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.AntibioticRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("DrugId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Indication")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<int>("PrescriptionId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("RequestedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("ReviewedById")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DrugId");
+
+                b.HasIndex("ReviewedById");
+
+                b.HasIndex("PrescriptionId", "DrugId")
+                    .IsUnique();
+
+                b.ToTable("AntibioticRequests");
+            });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.AppUser", b =>
             {
@@ -91,8 +138,8 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint");
 
                 b.Property<string>("TotpSecret")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)");
 
                 b.Property<string>("Username")
                     .IsRequired()
@@ -151,6 +198,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Reason")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("RemindedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("ReminderAttempts")
+                    .HasColumnType("integer");
 
                 b.Property<int>("RoomId")
                     .HasColumnType("integer");
@@ -435,6 +488,59 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RecordedById");
 
                 b.ToTable("BhytRejections");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.BloodUnit", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<int>("Component")
+                    .HasColumnType("integer");
+
+                b.Property<string>("DiscardReason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<DateTime>("ExpiryDate")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Group")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<int>("VolumeMl")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.ToTable("BloodUnits");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.CashShift", b =>
@@ -763,6 +869,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
+
+                b.Property<int>("AntibioticTier")
+                    .HasColumnType("integer");
 
                 b.Property<decimal>("BhytRatePct")
                     .HasPrecision(18, 2)
@@ -1286,6 +1395,104 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("EncounterSignatures");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.Equipment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CalibrationMonths")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<decimal>("Cost")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<int?>("DepartmentId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MaintenanceMonths")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Model")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("NextCalibration")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("NextMaintenance")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("PurchasedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Serial")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.HasIndex("DepartmentId");
+
+                b.ToTable("Equipments");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.EquipmentLog", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Cost")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<int>("CreatedById")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("Date")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("EquipmentId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedById");
+
+                b.HasIndex("EquipmentId");
+
+                b.ToTable("EquipmentLogs");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.Icd10", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1492,6 +1699,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Allergies")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
+
+                b.Property<int?>("BloodGroup")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Code")
                     .IsRequired()
@@ -1946,6 +2156,51 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RoomId");
 
                 b.ToTable("QueueCalls");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.QueueTicket", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int?>("AppointmentId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("CalledAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("CalledById")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Counter")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("Date")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("Priority")
+                    .HasColumnType("boolean");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AppointmentId");
+
+                b.HasIndex("CalledById");
+
+                b.HasIndex("Date", "Number")
+                    .IsUnique();
+
+                b.ToTable("QueueTickets");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.RecordChange", b =>
@@ -2456,6 +2711,47 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("SurgeryMembers");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.SystemEvent", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("NotifiedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Id");
+
+                b.ToTable("SystemEvents");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.TenderContract", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2526,6 +2822,71 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TenderItems");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.Transfusion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("BloodUnitId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("CheckerId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Crossmatch")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<bool>("CrossmatchCompatible")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("EncounterId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("IssuedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("IssuedById")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("NurseId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reaction")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BloodUnitId")
+                    .IsUnique();
+
+                b.HasIndex("CheckerId");
+
+                b.HasIndex("EncounterId");
+
+                b.HasIndex("IssuedById");
+
+                b.HasIndex("NurseId");
+
+                b.ToTable("Transfusions");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.TreatmentNote", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2563,6 +2924,90 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EncounterId");
 
                 b.ToTable("TreatmentNotes");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.Vaccination", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("CancelReason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<int>("DoseNo")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("Eligible")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("ExpiryDate")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("GivenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("GivenById")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsCancelled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LotNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<DateTime?>("NextDueDate")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("PatientId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reaction")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime>("ScreenedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("ScreenedById")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ScreeningNote")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("Site")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Vaccine")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GivenById");
+
+                b.HasIndex("NextDueDate");
+
+                b.HasIndex("PatientId");
+
+                b.HasIndex("ScreenedById");
+
+                b.ToTable("Vaccinations");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.VitalSign", b =>
@@ -2654,6 +3099,32 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Warehouses");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.AntibioticRequest", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.Drug", "Drug")
+                    .WithMany()
+                    .HasForeignKey("DrugId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.Prescription", "Prescription")
+                    .WithMany()
+                    .HasForeignKey("PrescriptionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "ReviewedBy")
+                    .WithMany()
+                    .HasForeignKey("ReviewedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Drug");
+
+                b.Navigation("Prescription");
+
+                b.Navigation("ReviewedBy");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.AppUser", b =>
@@ -3067,6 +3538,35 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("SignedBy");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.Equipment", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.Department", "Department")
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Department");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.EquipmentLog", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "CreatedBy")
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.Equipment", "Equipment")
+                    .WithMany()
+                    .HasForeignKey("EquipmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreatedBy");
+
+                b.Navigation("Equipment");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.LabParameter", b =>
             {
                 b.HasOne("HIS.Web.Models.Entities.ServiceItem", "ServiceItem")
@@ -3312,6 +3812,23 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Room");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.QueueTicket", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.Appointment", "Appointment")
+                    .WithMany()
+                    .HasForeignKey("AppointmentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "CalledBy")
+                    .WithMany()
+                    .HasForeignKey("CalledById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Appointment");
+
+                b.Navigation("CalledBy");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.Room", b =>
             {
                 b.HasOne("HIS.Web.Models.Entities.Department", "Department")
@@ -3553,6 +4070,47 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("TenderContract");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.Transfusion", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.BloodUnit", "BloodUnit")
+                    .WithMany()
+                    .HasForeignKey("BloodUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "Checker")
+                    .WithMany()
+                    .HasForeignKey("CheckerId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HIS.Web.Models.Entities.Encounter", "Encounter")
+                    .WithMany()
+                    .HasForeignKey("EncounterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "IssuedBy")
+                    .WithMany()
+                    .HasForeignKey("IssuedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "Nurse")
+                    .WithMany()
+                    .HasForeignKey("NurseId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("BloodUnit");
+
+                b.Navigation("Checker");
+
+                b.Navigation("Encounter");
+
+                b.Navigation("IssuedBy");
+
+                b.Navigation("Nurse");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.TreatmentNote", b =>
             {
                 b.HasOne("HIS.Web.Models.Entities.AppUser", "Doctor")
@@ -3569,6 +4127,32 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Doctor");
 
                 b.Navigation("Encounter");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.Vaccination", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "GivenBy")
+                    .WithMany()
+                    .HasForeignKey("GivenById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HIS.Web.Models.Entities.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "ScreenedBy")
+                    .WithMany()
+                    .HasForeignKey("ScreenedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("GivenBy");
+
+                b.Navigation("Patient");
+
+                b.Navigation("ScreenedBy");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.VitalSign", b =>

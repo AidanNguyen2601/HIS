@@ -1,0 +1,45 @@
+@model EncounterWorkspace
+@{ Lang.UseVietnamese(); }
+@{
+    var e = Model.Encounter; var p = e.Patient!;
+    ViewData["Title"] = "Bản tóm tắt hồ sơ bệnh án " + e.Number;
+    var done = Model.Orders.SelectMany(o => o.Items).Where(i => i.Status == OrderItemStatus.Completed).ToList();
+    var surgery = done.Where(i => i.ServiceItem!.Group == ServiceGroup.Procedure).Select(i => i.ServiceItem!.Name).ToList();
+    var results = new[] { TreatmentResult.Cured, TreatmentResult.Improved, TreatmentResult.Unchanged, TreatmentResult.Worse, TreatmentResult.Died };
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id">Quay lại bệnh án</a></div>
+<div class="card paper form-sheet"><div class="card-body">
+    <div class="text-end small">Mẫu số 03 · Số hồ sơ: @e.Number</div>
+    <partial name="_PrintHeader" model='"BẢN TÓM TẮT HỒ SƠ BỆNH ÁN"' />
+    <div class="fw-bold">I. HÀNH CHÍNH</div>
+    <div>Họ và tên: <b class="text-uppercase">@p.FullName</b> · Ngày sinh: @p.DateOfBirth.ToDate() · Tuổi: @p.Age · Giới tính: @p.Gender.GetDisplayName()</div>
+    <div>Dân tộc: @p.Ethnicity</div>
+    <div>Địa chỉ: @p.Address</div>
+    <div>Số thẻ BHYT: @e.CardNo</div>
+    <div>Số Căn cước/Hộ chiếu/Mã định danh cá nhân: @p.IdentityNo</div>
+    <div>Vào viện ngày @((e.AdmittedAt ?? e.ReceivedAt).ToDate()) · Ra viện ngày @e.EndedAt.ToDate()</div>
+    <div class="fw-bold mt-2">II. CHẨN ĐOÁN</div>
+    <div>Chẩn đoán vào viện: ……………………………………………</div>
+    <div>Chẩn đoán ra viện: <b>@e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</b> @if (!string.IsNullOrEmpty(e.SecondaryIcds)) { <span>; bệnh kèm theo: @e.SecondaryIcds</span> }</div>
+    <div class="fw-bold mt-2">III. TÓM TẮT QUÁ TRÌNH ĐIỀU TRỊ</div>
+    <div class="pre">Lý do vào viện: @e.Reason</div>
+    <div class="pre">Tóm tắt quá trình bệnh lý và diễn biến lâm sàng: @e.History</div>
+    <div class="pre">Tiền sử bệnh, dị ứng: @p.Allergies</div>
+    <div class="pre">Những dấu hiệu lâm sàng chính được ghi nhận: @e.Examination</div>
+    <div>Tóm tắt kết quả xét nghiệm, cận lâm sàng có giá trị chẩn đoán:</div>
+    <ul class="mb-1">
+        @foreach (var i in done)
+        {
+            var abn = string.Join("; ", i.Results.Where(r => r.Flag != null).Select(r => $"{r.LabParameter!.Name} {r.Value} {r.LabParameter.Unit}"));
+            var text = !string.IsNullOrEmpty(i.Conclusion) ? i.Conclusion : abn.Length > 0 ? abn : "trong giới hạn bình thường";
+            <li>@i.ServiceItem!.Name: @text</li>
+        }
+    </ul>
+    <div class="pre">Phương pháp điều trị: @e.TreatmentMethod</div>
+    <div>Phẫu thuật, thủ thuật: @(surgery.Count == 0 ? "Không" : "Có: " + string.Join("; ", surgery))</div>
+    <div>Tình trạng ra viện: @foreach (var r in results) { <span class="me-3">@FormPrint.Box(e.Result == r) @r.GetDisplayName()</span> }</div>
+    <div class="pre">@e.DischargeCondition</div>
+    <div class="pre">Hướng điều trị và các chế độ tiếp theo: @e.Advice</div>
+    <div class="text-end fst-italic mt-3">@FormPrint.LongDate(e.EndedAt ?? DateTime.Now)</div>
+    <div class="sign"><div><i>&nbsp;</i></div><div><b>Đại diện đơn vị</b><i>(Ký, đóng dấu)</i><div class="mt-5">&nbsp;</div></div></div>
+</div></div>

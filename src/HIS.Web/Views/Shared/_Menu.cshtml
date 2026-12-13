@@ -34,6 +34,7 @@
                 <a class="@A("Reception", "Index")" asp-controller="Reception" asp-action="Index">@L("Danh sách tiếp đón")</a>
                 <a class="@A("Patients")" asp-controller="Patients" asp-action="Index">@L("Hồ sơ bệnh nhân")</a>
                 <a class="@A("Appointment")" asp-controller="Appointment" asp-action="Index">@L("Lịch hẹn khám")</a>
+                <a class="@A("Ticket")" asp-controller="Ticket" asp-action="Index">@L("Số chờ tiếp đón")</a>
                 <a asp-controller="Queue" asp-action="Display" target="_blank">@L("Màn hình gọi số")</a>
             </div>
         </div>
@@ -98,6 +99,31 @@
             </div>
         </div>
     }
+    @if (In(AppRoles.Clinical + "," + AppRoles.LabTech + "," + AppRoles.Pharmacist))
+    {
+        <div class="menu-group" data-group="specialty">
+            <button type="button" class="menu-group-toggle" title="@L("Chuyên khoa")"><svg class="menu-ico"><use href="#i-clinical" /></svg><span class="menu-label">@L("Chuyên khoa")</span><span class="menu-caret"></span></button>
+            <div class="menu-items">
+                <div class="menu-items-title">@L("Chuyên khoa")</div>
+                @if (In(AppRoles.Clinical))
+                {
+                    <a class="@A("Vaccination")" asp-controller="Vaccination" asp-action="Index">@L("Tiêm chủng")</a>
+                }
+                @if (In(AppRoles.Clinical + "," + AppRoles.LabTech))
+                {
+                    <a class="@A("Blood")" asp-controller="Blood" asp-action="Index">@L("Kho máu")</a>
+                }
+                @if (In(HIS.Web.Controllers.AntibioticController.Reviewers))
+                {
+                    <a class="@A("Antibiotic")" asp-controller="Antibiotic" asp-action="Index">@L("Duyệt kháng sinh")</a>
+                }
+                @if (In(AppRoles.Managers))
+                {
+                    <a class="@A("Equipment")" asp-controller="Equipment" asp-action="Index">@L("Thiết bị, tài sản")</a>
+                }
+            </div>
+        </div>
+    }
     @if (In(AppRoles.Managers + "," + AppRoles.Cashier + "," + AppRoles.Insurance))
     {
         <div class="menu-group" data-group="reports">
@@ -117,7 +143,9 @@
                 @if (In(AppRoles.Managers))
                 {
                     <a class="@A("Reports", "Planning")" asp-controller="Reports" asp-action="Planning">@L("Tổng hợp kế hoạch")</a>
+                    <a class="@A("Reports", "Bieu14")" asp-controller="Reports" asp-action="Bieu14">@L("Biểu 14 (ICD-10)")</a>
                     <a class="@A("Reports", "Audit")" asp-controller="Reports" asp-action="Audit">@L("Nhật ký truy cập")</a>
+                    <a class="@A("Alerts")" asp-controller="Alerts" asp-action="Index">@L("Cảnh báo hệ thống")</a>
                 }
             </div>
         </div>

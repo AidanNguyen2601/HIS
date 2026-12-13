@@ -210,6 +210,18 @@ public class PharmacyService
         if (rx.Type == PrescriptionType.Inpatient && enc.Status != EncounterStatus.Admitted)
             throw new BusinessException(L("Người bệnh không còn điều trị nội trú."));
         var now = DateTime.Now;
+        // Cấp cứu không chờ duyệt: yêu cầu vẫn nằm trong danh sách để duyệt hồi cứu
+        if (!enc.IsEmergency)
+            foreach (var it in rx.Items)
+            {
+                var item = it.Drug ?? await _db.Drugs.FindAsync(it.DrugId);
+                if (item!.AntibioticTier != AntibioticService.Restricted) continue;
+                var own = await _db.AntibioticRequests.FirstOrDefaultAsync(r => r.PrescriptionId == rx.Id && r.DrugId == it.DrugId);
+                var since = rx.PrescribedAt.AddDays(-7);
+                var approved = own != null ? own.Status == AntibioticStatus.Approved
+                    : await _db.AntibioticRequests.AnyAsync(r => r.DrugId == it.DrugId && r.Prescription!.EncounterId == rx.EncounterId && r.Status == AntibioticStatus.Approved && r.ReviewedAt >= since);
+                if (!approved) throw new BusinessException(L("Kháng sinh {0} chưa được duyệt, chưa cấp phát được.", item.Name));
+            }
         var type = rx.Type == PrescriptionType.Outpatient ? StockTxType.DispenseOutpatient : StockTxType.DispenseInpatient;
         var tx = new StockTransaction { Number = await NextNumberAsync(type, now), Date = now, Type = type, WarehouseId = rx.WarehouseId, PrescriptionId = rx.Id, Note = $"Cấp phát {rx.Number}", CreatedById = _me.Id };
         foreach (var it in rx.Items)

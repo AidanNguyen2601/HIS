@@ -15,8 +15,15 @@
         return v;
     }
 }
-<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Index" asp-route-id="@e.Id">Quay lại</a></div>
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Index" asp-route-id="@e.Id">Quay lại</a>
+    <span class="small text-muted ms-2">@(def.Source == null ? "Mẫu nội bộ của hệ thống, chưa đối chiếu mẫu chính thức." : "Theo " + def.Source + ". Hãy đối chiếu với mẫu đơn vị đang dùng.")</span></div>
 <div class="card paper form-sheet" style="max-width:800px"><div class="card-body">
+@if (def.Source != null)
+{
+    <partial name="@("_Print" + def.Code)" model="new FormPrint(Model, e, values)" />
+}
+else
+{
     <partial name="_PrintHeader" model="def.Title" />
     <div class="text-center mb-3">Số: <b>@Model.Number</b></div>
     <div>Họ tên người bệnh: <b>@p.FullName</b> · Mã BN: @p.Code · Ngày sinh: @p.DateOfBirth.ToDate() · Giới tính: @p.Gender.GetDisplayName()</div>
@@ -33,4 +40,5 @@
     <div class="sign">
         @foreach (var signer in (def.Signers ?? "Người lập").Split(';')) { <div><i>&nbsp;</i><b>@signer</b><div class="mt-5">&nbsp;</div></div> }
     </div>
+}
 </div></div>

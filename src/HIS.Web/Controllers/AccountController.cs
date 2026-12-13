@@ -23,8 +23,9 @@ public class AccountController : Controller
     private readonly StaffLoginService _login;
     private readonly SecuritySettings _cfg;
     private readonly PasswordHasher<AppUser> _hasher = new();
-    public AccountController(HisDbContext db, AuditService audit, StaffLoginService login, IOptions<SecuritySettings> cfg)
-    { _db = db; _audit = audit; _login = login; _cfg = cfg.Value; }
+    private readonly SecretProtector _secrets;
+    public AccountController(HisDbContext db, AuditService audit, StaffLoginService login, IOptions<SecuritySettings> cfg, SecretProtector secrets)
+    { _db = db; _audit = audit; _login = login; _cfg = cfg.Value; _secrets = secrets; }
 
     public const string LoginRateLimit = "staff-login";
 
@@ -92,6 +93,7 @@ public class AccountController : Controller
         var user = await _db.Users.FindAsync(User.GetUserId());
         if (user == null) return NotFound();
         ViewBag.Enabled = user.TotpSecret != null;
+        ViewBag.Required = _cfg.RequiresTwoFactor(user.Role);
         if (user.TotpSecret == null) ShowSecret(user.Username, Totp.NewSecret());
         return View();
     }
@@ -111,19 +113,24 @@ public class AccountController : Controller
         if (result == PasswordConfirmation.JustLocked) return await this.SignOutLockedAsync(_audit);
         if (user == null) throw new BusinessException(result == PasswordConfirmation.Locked
             ? L("Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần.") : L("Mật khẩu hiện tại không đúng."));
-        var key = disable ? user.TotpSecret : secret;
+        var required = _cfg.RequiresTwoFactor(user.Role);
+        if (disable && required) throw new BusinessException(L("Vai trò của bạn bắt buộc dùng xác thực 2 lớp nên không tắt được."));
+        var key = disable ? (user.TotpSecret == null ? null : _secrets.Unprotect(user.TotpSecret)) : secret;
         if (key == null || (!disable && (user.TotpSecret != null || Totp.FromBase32(key).Length < 16))) return RedirectToAction(nameof(TwoFactor));
         var step = Totp.Verify(key, code, disable ? user.TotpLastStep : 0, DateTime.UtcNow);
         if (step == null)
         {
             ViewBag.Enabled = disable;
+            ViewBag.Required = required;
             if (!disable) ShowSecret(user.Username, key);
             ModelState.AddModelError(string.Empty, L("Mã xác thực không đúng. Kiểm tra đồng hồ trên điện thoại."));
             return View();
         }
-        user.TotpSecret = disable ? null : key;
+        user.TotpSecret = disable ? null : _secrets.Protect(key);
         user.TotpLastStep = step.Value;
         await _db.SaveChangesAsync();
+        // Cấp lại cookie để bỏ yêu cầu bật xác thực 2 lớp
+        await StaffCookie.SignInAsync(HttpContext, user, false);
         await _audit.LogAsync(disable ? "Tắt xác thực 2 lớp" : "Bật xác thực 2 lớp", "AppUser", user.Id);
         TempData["Success"] = disable ? L("Đã tắt xác thực 2 lớp.") : L("Đã bật xác thực 2 lớp. Lần đăng nhập sau cần nhập mã.");
         return RedirectToAction(nameof(TwoFactor));

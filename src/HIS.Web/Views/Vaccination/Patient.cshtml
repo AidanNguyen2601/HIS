@@ -1,0 +1,67 @@
+@model Patient
+@{
+    ViewData["Title"] = L("Tiêm chủng – {0}", Model.FullName);
+    var rows = (List<Vaccination>)ViewBag.Rows;
+}
+<div class="mb-2 d-flex gap-3"><a asp-action="Index">← @L("Tiêm chủng")</a><a asp-action="Certificate" asp-route-id="@Model.Id">@L("In xác nhận tiêm chủng")</a></div>
+<div class="mb-2"><b>@Model.Code · @Model.FullName</b> · @Model.DateOfBirth.ToDate() · @Model.AgeText</div>
+@if (!string.IsNullOrEmpty(Model.Allergies)) { <div class="alert alert-danger py-2">@L("Tiền sử dị ứng"): @Model.Allergies</div> }
+<form asp-action="Screen" asp-route-id="@Model.Id" method="post" class="card mb-3">
+    <div class="card-header">@L("Khám sàng lọc trước tiêm")</div>
+    <div class="card-body row g-2">
+        <div class="col-md-4"><label class="form-label" for="vaccine">@L("Vắc xin")</label><input class="form-control" id="vaccine" name="Vaccine" maxlength="150" required /></div>
+        <div class="col-md-2"><label class="form-label" for="dose">@L("Mũi số")</label><input class="form-control" id="dose" name="DoseNo" type="number" min="1" max="20" value="1" required /></div>
+        <div class="col-md-3"><label class="form-label" for="lot">@L("Số lô")</label><input class="form-control" id="lot" name="LotNo" maxlength="50" required /></div>
+        <div class="col-md-3"><label class="form-label" for="expiry">@L("Hạn dùng")</label><input class="form-control" id="expiry" name="ExpiryDate" type="date" required /></div>
+        <div class="col-12"><label class="form-label" for="screen">@L("Kết quả khám sàng lọc (thân nhiệt, tim phổi, tiền sử phản ứng…)")</label><textarea class="form-control" id="screen" name="ScreeningNote" rows="2" maxlength="1000" required></textarea></div>
+        <div class="col-md-4"><select class="form-select" name="Eligible" aria-label="@L("Kết luận")"><option value="true">@L("Đủ điều kiện tiêm")</option><option value="false">@L("Hoãn tiêm")</option></select></div>
+        <div class="col-md-3"><button class="btn btn-primary">@L("Lưu khám sàng lọc")</button></div>
+    </div>
+</form>
+<div class="card"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>@L("Ngày")</th><th>@L("Vắc xin")</th><th>@L("Mũi")</th><th>@L("Số lô")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var v in rows)
+    {
+        <tr class="@(v.IsCancelled ? "text-muted" : "")">
+            <td>@((v.GivenAt ?? v.ScreenedAt).ToDateTime())</td><td>@v.Vaccine<div class="small text-muted">@v.ScreeningNote</div></td><td>@v.DoseNo</td><td>@v.LotNo</td>
+            <td>
+                @if (v.IsCancelled) { <span>@L("Đã hủy"): @v.CancelReason</span> }
+                else if (!v.Eligible) { <span class="badge bg-warning text-dark">@L("Hoãn tiêm")</span> }
+                else if (v.GivenAt == null) { <span class="badge bg-info text-dark">@L("Chờ tiêm")</span> }
+                else
+                {
+                    <span>@L("Đã tiêm: {0}, {1}", v.Site, v.GivenBy?.DisplayName)</span>
+                    if (v.NextDueDate != null) { <div class="small">@L("Hẹn mũi sau: {0}", v.NextDueDate.ToDate())</div> }
+                    if (v.Reaction != null) { <div class="small text-danger">@L("Phản ứng: {0}", v.Reaction)</div> }
+                }
+            </td>
+            <td class="text-end">
+                @if (!v.IsCancelled && v.Eligible && v.GivenAt == null)
+                {
+                    <form asp-action="Give" asp-route-id="@v.Id" method="post" class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                        <input class="form-control form-control-sm" name="site" placeholder="@L("Vị trí tiêm")" style="width:140px" required />
+                        <input class="form-control form-control-sm" name="nextDue" type="date" aria-label="@L("Ngày hẹn mũi sau")" style="width:150px" />
+                        <button class="btn btn-sm btn-primary">@L("Ghi đã tiêm")</button>
+                    </form>
+                }
+                @if (v.GivenAt != null && !v.IsCancelled)
+                {
+                    <form asp-action="Reaction" asp-route-id="@v.Id" method="post" class="d-inline-flex gap-1">
+                        <input class="form-control form-control-sm" name="reaction" value="@v.Reaction" placeholder="@L("Phản ứng sau tiêm")" required />
+                        <button class="btn btn-sm btn-outline-secondary">@L("Lưu")</button>
+                    </form>
+                }
+                @if (!v.IsCancelled)
+                {
+                    <form asp-action="Cancel" asp-route-id="@v.Id" method="post" class="d-inline-flex gap-1 mt-1">
+                        <input class="form-control form-control-sm" name="reason" placeholder="@L("Lý do hủy")" style="width:140px" required />
+                        <button class="btn btn-sm btn-outline-danger">@L("Hủy")</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (rows.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Chưa có mũi tiêm nào.")</td></tr> }
+    </tbody>
+</table></div>

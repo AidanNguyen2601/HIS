@@ -1,0 +1,24 @@
+@model ServiceOrder
+@{ Lang.UseVietnamese(); }
+@{
+    var p = Model.Encounter!.Patient!;
+    var tests = Model.Items.Where(i => i.ServiceItem!.Group == ServiceGroup.Lab && i.Status != OrderItemStatus.Cancelled).Select(i => i.ServiceItem!.Name).ToList();
+    var count = (int)ViewBag.Count;
+    ViewData["Title"] = "Nhãn ống mẫu " + Model.Number;
+}
+<div class="no-print mb-3 d-flex gap-2 align-items-end">
+    <button class="btn btn-primary" onclick="window.print()">In</button>
+    <form method="get" class="d-flex gap-2 align-items-end"><div><label class="small" for="count">Số nhãn</label><input type="number" class="form-control" id="count" name="count" min="1" max="10" value="@count" /></div><button class="btn btn-outline-secondary">Đổi</button></form>
+</div>
+<div class="d-flex flex-wrap gap-2">
+    @for (var n = 0; n < count; n++)
+    {
+        <div class="border p-1 bg-white text-dark" style="width:50mm;min-height:30mm;font-size:8pt;page-break-inside:avoid">
+            <div class="fw-bold text-truncate">@p.FullName</div>
+            <div>@p.Code · @p.DateOfBirth.Year · @p.Gender.GetDisplayName()</div>
+            @Html.Raw(HIS.Web.Services.Code128.Svg(Model.Number, 34))
+            <div class="text-center fw-bold">@Model.Number</div>
+            <div class="text-truncate">@string.Join(", ", tests)</div>
+        </div>
+    }
+</div>

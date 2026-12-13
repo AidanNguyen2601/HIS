@@ -4,7 +4,7 @@
     var chapters = Model.GroupBy(e => e.MainIcd?.Chapter ?? L("(chưa phân chương)")).OrderByDescending(g => g.Count()).ToList();
 }
 <partial name="_DateRange" />
-<div class="small text-muted mb-2">@L("Số liệu nội bộ theo hồ sơ kết thúc trong kỳ; không phải biểu mẫu báo cáo của Bộ Y tế.")</div>
+<div class="small text-muted mb-2">@L("Số liệu nội bộ theo hồ sơ kết thúc trong kỳ; không phải biểu mẫu báo cáo của Bộ Y tế.") <a asp-action="Bieu14" class="no-print">@L("Xem Biểu 14/BCT")</a></div>
 <div class="row g-3">
     <div class="col-lg-8"><div class="card"><div class="card-header">@L("Theo chương ICD-10")</div>
         <table class="table table-sm mb-0">

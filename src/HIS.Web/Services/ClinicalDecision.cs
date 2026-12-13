@@ -44,6 +44,49 @@ public static class ClinicalDecision
         return (int)Math.Round(value);
     }
 
+    private record PopulationRule(string[] Ingredients, string Level, string Message, Func<int, bool, bool> Applies);
+
+    private static bool Pregnant(int age, bool pregnant) => pregnant;
+
+    // Danh sách tối thiểu cho các nhóm nguy cơ hay gặp; dược lâm sàng của bệnh viện cần duyệt và bổ sung
+    private static readonly PopulationRule[] PopulationRules =
+    {
+        new(new[] { "warfarin", "acenocoumarol", "isotretinoin", "methotrexat", "misoprostol", "valpro" }, "danger", "Chống chỉ định hoặc rất nguy hại cho thai.", Pregnant),
+        new(new[] { "enalapril", "captopril", "perindopril", "lisinopril", "losartan", "valsartan", "telmisartan", "irbesartan" }, "danger", "Thuốc ức chế men chuyển / chẹn thụ thể angiotensin: chống chỉ định khi mang thai.", Pregnant),
+        new(new[] { "atorvastatin", "simvastatin", "rosuvastatin", "doxycyclin", "tetracyclin", "ciprofloxacin", "levofloxacin" }, "danger", "Không dùng cho phụ nữ mang thai.", Pregnant),
+        new(new[] { "ibuprofen", "diclofenac", "meloxicam", "naproxen" }, "warning", "Thuốc kháng viêm không steroid: tránh dùng khi mang thai, nhất là 3 tháng cuối.", Pregnant),
+        new(new[] { "acetylsalicylic", "aspirin" }, "danger", "Trẻ dưới 16 tuổi: nguy cơ hội chứng Reye.", (age, _) => age < 16),
+        new(new[] { "tetracyclin", "doxycyclin" }, "warning", "Trẻ dưới 8 tuổi: ảnh hưởng men răng và xương.", (age, _) => age < 8),
+        new(new[] { "ciprofloxacin", "levofloxacin", "moxifloxacin", "ofloxacin" }, "warning", "Người dưới 18 tuổi: chỉ dùng fluoroquinolon khi không có lựa chọn khác.", (age, _) => age < 18),
+        new(new[] { "codein", "tramadol" }, "danger", "Trẻ dưới 12 tuổi: nguy cơ suy hô hấp.", (age, _) => age < 12),
+        new(new[] { "diazepam", "amitriptylin", "clorpheniramin", "chlorpheniramin" }, "warning", "Từ 65 tuổi: tăng nguy cơ lú lẫn, té ngã.", (age, _) => age >= 65),
+        new(new[] { "ibuprofen", "diclofenac", "meloxicam", "naproxen" }, "warning", "Từ 65 tuổi: thuốc kháng viêm không steroid tăng nguy cơ xuất huyết tiêu hóa, suy thận.", (age, _) => age >= 65),
+        new(new[] { "glibenclamid" }, "warning", "Từ 65 tuổi: nguy cơ hạ đường huyết kéo dài.", (age, _) => age >= 65),
+    };
+
+    /// <summary>Cảnh báo thuốc theo đối tượng: thai kỳ, trẻ em, người cao tuổi</summary>
+    public static IEnumerable<ClinicalAlert> Population(IEnumerable<Drug> drugs, int age, bool pregnant)
+    {
+        foreach (var d in drugs)
+        {
+            var ingredients = d.ActiveIngredient.ToLowerInvariant();
+            foreach (var rule in PopulationRules.Where(r => r.Applies(age, pregnant) && r.Ingredients.Any(ingredients.Contains)))
+                yield return new ClinicalAlert(rule.Level, L("{0} – đối tượng cần lưu ý", d.Name), L(rule.Message));
+        }
+    }
+
+    // Ngưỡng báo động theo mã chỉ số, cùng đơn vị với danh mục mẫu (mmol/L, g/L, G/L)
+    private static readonly Dictionary<string, (decimal? Low, decimal? High)> CriticalRanges = new()
+    {
+        ["GLU"] = (2.8m, 22.2m), ["K"] = (2.8m, 6.2m), ["NA"] = (120, 160), ["HGB"] = (70, 200), ["PLT"] = (20, 1000), ["WBC"] = (1, 50)
+    };
+
+    /// <summary>Kết quả xét nghiệm vượt ngưỡng báo động, cần báo ngay cho bác sĩ</summary>
+    public static bool IsCritical(string parameterCode, string value) =>
+        CriticalRanges.TryGetValue(parameterCode.ToUpperInvariant(), out var range)
+        && decimal.TryParse(value.Replace(',', '.'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n)
+        && (n < range.Low || n > range.High);
+
     private record RenalRule(string Ingredient, int Below, string Level, string Message);
 
     private static readonly RenalRule[] RenalRules =

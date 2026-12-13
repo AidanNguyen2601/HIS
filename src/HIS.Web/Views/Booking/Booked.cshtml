@@ -1,0 +1,14 @@
+@model Appointment
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ Layout = "_AuthLayout"; ViewData["Title"] = L("Đã đặt lịch"); }
+<div class="container text-center" style="max-width:480px">
+    <div class="card"><div class="card-body">
+        <h5>@L("Đã đặt lịch")</h5>
+        <div>@Cfg.Value.HospitalName</div>
+        <div class="mt-3">@L("Mã lịch hẹn")</div>
+        <div class="fs-2 fw-bold">@Model.Number</div>
+        <div>@Model.ScheduledAt.ToDateTime()</div>
+        <div class="small text-muted mt-2">@L("Giữ mã này và số điện thoại để lấy số tại kiosk. Muốn đổi hoặc hủy lịch hãy liên hệ quầy tiếp đón.") @Cfg.Value.Phone</div>
+    </div></div>
+    <a class="btn btn-link link-light" asp-action="Index">@L("Đặt lịch khác")</a>
+</div>

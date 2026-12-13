@@ -1,0 +1,18 @@
+@model QueueTicket
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ Layout = "_AuthLayout"; ViewData["Title"] = L("Số của bạn"); }
+<div class="container text-center" style="max-width:420px">
+    <div class="card"><div class="card-body">
+        <div class="fw-bold">@Cfg.Value.HospitalName</div>
+        <div class="mt-2">@L("Số thứ tự tiếp đón")</div>
+        <div style="font-size:6rem;font-weight:800;line-height:1.1">@Model.Number</div>
+        @if (Model.Priority) { <div class="fw-bold">@L("ƯU TIÊN")</div> }
+        <div class="small text-muted">@Model.CreatedAt.ToDateTime()</div>
+        <div class="mt-2">@L("Vui lòng chờ gọi số trên màn hình.")</div>
+    </div></div>
+    <div class="no-print mt-3 d-flex gap-2 justify-content-center">
+        <button type="button" class="btn btn-primary" onclick="window.print()">@L("In phiếu")</button>
+        <a class="btn btn-outline-light" asp-action="Index">@L("Xong")</a>
+    </div>
+</div>
+@section Scripts { <script>setTimeout(() => location.href = '/Kiosk', 20000);</script> }

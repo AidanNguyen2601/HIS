@@ -77,6 +77,10 @@ services:
       His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
       His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
       His__IntegrationApiKey: "${HIS_API_KEY:-}"
+      # Kiosk lấy số, đặt lịch trực tuyến (trang không cần đăng nhập) và nhắc lịch qua tin nhắn: mặc định tắt
+      His__KioskEnabled: "${HIS_KIOSK_ENABLED:-false}"
+      His__OnlineBookingEnabled: "${HIS_BOOKING_ENABLED:-false}"
+      His__SmsReminders: "${HIS_SMS_REMINDERS:-false}"
       # Cổng người bệnh, FHIR, trợ lý AI: mặc định tắt (xem README trước khi bật)
       His__PortalEnabled: "${HIS_PORTAL_ENABLED:-false}"
       His__FhirApiKey: "${HIS_FHIR_API_KEY:-}"
@@ -86,6 +90,19 @@ services:
       Security__ShowDemoAccounts: "${HIS_SHOW_DEMO_ACCOUNTS:-false}"
       Security__RequirePasswordChange: "${HIS_REQUIRE_PASSWORD_CHANGE:-true}"
       Security__DepartmentAccess: "${HIS_DEPARTMENT_ACCESS:-true}"
+      # Vai trò bắt buộc xác thực 2 lớp, ví dụ "Admin,Director"; "*" = mọi vai trò
+      Security__TwoFactorRoles: "${HIS_2FA_ROLES:-}"
+      # Cảnh báo sự cố qua email / SMS (để trống = tắt, xem README)
+      Alerts__SmtpHost: "${HIS_SMTP_HOST:-}"
+      Alerts__SmtpPort: "${HIS_SMTP_PORT:-587}"
+      Alerts__SmtpTls: "${HIS_SMTP_TLS:-true}"
+      Alerts__SmtpUser: "${HIS_SMTP_USER:-}"
+      Alerts__SmtpPassword: "${HIS_SMTP_PASSWORD:-}"
+      Alerts__EmailFrom: "${HIS_SMTP_FROM:-}"
+      Alerts__EmailTo: "${HIS_ALERT_EMAILS:-}"
+      Alerts__SmsWebhookUrl: "${HIS_SMS_WEBHOOK_URL:-}"
+      Alerts__SmsApiKey: "${HIS_SMS_API_KEY:-}"
+      Alerts__SmsTo: "${HIS_ALERT_PHONES:-}"
       Security__TrustForwardedHeaders: "${HIS_TRUST_PROXY:-false}"
       Security__IdleTimeoutMinutes: "${HIS_IDLE_TIMEOUT_MINUTES:-30}"
       # Ký số bằng tệp chứng thư đặt trong ./certs (để trống = tắt)

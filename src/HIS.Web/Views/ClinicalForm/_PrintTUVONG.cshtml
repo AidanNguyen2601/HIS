@@ -1,0 +1,28 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ var p = Model.Patient; var e = Model.Encounter; }
+<div class="d-flex justify-content-between small mb-2">
+    <div style="width:55%"><div class="fw-bold text-uppercase">@Cfg.Value.HospitalName</div><div>Số: @Model.Form.Number</div><div>Quyển số: @Model.V("book")</div></div>
+    <div class="text-end">Mẫu số 05 · Mẫu BYT/BT</div>
+</div>
+<h4 class="text-center fw-bold my-2">GIẤY BÁO TỬ</h4>
+<div>Cơ sở khám bệnh, chữa bệnh báo tử: <b>@Cfg.Value.HospitalName</b></div>
+<div>Địa chỉ: @Cfg.Value.Address</div>
+<div>Xin thông báo như sau:</div>
+<div>Họ và tên người tử vong: <b class="text-uppercase">@p.FullName</b></div>
+<div>Ngày, tháng, năm sinh: @p.DateOfBirth.ToDate()</div>
+<div>Giới tính: @p.Gender.GetDisplayName() · Dân tộc: @p.Ethnicity · Quốc tịch: @(p.Nationality == "000" ? "Việt Nam" : p.Nationality)</div>
+<div>Nơi thường trú, tạm trú: @p.Address</div>
+<div>Mã số định danh cá nhân (nếu có): @p.IdentityNo</div>
+<div>Giấy tờ tùy thân số: @p.IdentityNo · Ngày cấp: @Model.D("idDate").ToDate() · Nơi cấp: @Model.V("idPlace")</div>
+<div>Vào cơ sở KBCB lúc: @FormPrint.LongTime(e.ReceivedAt)</div>
+<div>Đã tử vong vào lúc: @FormPrint.LongTime(Model.D("at"))</div>
+<div class="pre">Nguyên nhân tử vong: @Model.V("cause") (@Model.V("icd"))</div>
+<div class="small mt-2">Giấy báo tử cấp lần đầu: @FormPrint.Box(!Model.Is("reissue")) · Cấp lại: @FormPrint.Box(Model.Is("reissue"))</div>
+<div class="small">Tử vong khi đang trên đường đi cấp cứu: Có @FormPrint.Box(Model.Is("onway")) Không @FormPrint.Box(!Model.Is("onway"))</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><b>Người thân thích</b><i>(Ký, ghi rõ họ tên)</i><div class="mt-5">@Model.V("relative")</div></div>
+    <div><b>Người ghi giấy</b><i>(Ký, ghi rõ chức danh)</i><div class="mt-5">&nbsp;</div></div>
+    <div><b>Thủ trưởng cơ sở KBCB</b><i>(Ký, ghi rõ họ tên và đóng dấu)</i><div class="mt-5">&nbsp;</div></div>
+</div>

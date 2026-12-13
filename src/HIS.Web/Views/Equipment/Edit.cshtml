@@ -1,0 +1,22 @@
+@model Equipment
+@{
+    ViewData["Title"] = Model.Id == 0 ? L("Thêm thiết bị") : L("Sửa thiết bị");
+    var departments = (List<Department>)ViewBag.Departments;
+}
+<div class="mb-2"><a asp-action="Index">← @L("Thiết bị, tài sản")</a></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card"><div class="card-body row g-3">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="col-md-3"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="DepartmentId" class="form-label"></label>
+        <select asp-for="DepartmentId" class="form-select"><option value="">—</option>@foreach (var d in departments) { <option value="@d.Id">@d.Name</option> }</select></div>
+    <div class="col-md-3"><label asp-for="Model" class="form-label"></label><input asp-for="Model" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="Serial" class="form-label"></label><input asp-for="Serial" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="PurchasedAt" class="form-label"></label><input asp-for="PurchasedAt" type="date" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="Cost" class="form-label"></label><input asp-for="Cost" type="number" step="1" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="MaintenanceMonths" class="form-label"></label><input asp-for="MaintenanceMonths" type="number" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="NextMaintenance" class="form-label"></label><input asp-for="NextMaintenance" type="date" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="CalibrationMonths" class="form-label"></label><input asp-for="CalibrationMonths" type="number" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="NextCalibration" class="form-label"></label><input asp-for="NextCalibration" type="date" class="form-control" /></div>
+    <div class="col-12"><button class="btn btn-primary">@L("Lưu")</button></div>
+</div></form>

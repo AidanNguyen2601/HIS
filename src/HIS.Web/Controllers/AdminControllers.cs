@@ -86,6 +86,31 @@ public class ReportsController : Controller
             .Where(e => e.Status != EncounterStatus.Cancelled && e.EndedAt >= f && e.EndedAt < t).AsNoTracking().ToListAsync());
     }
 
+    /// <summary>Biểu 14/BCT: bệnh tật và tử vong tại bệnh viện theo nhóm bệnh ICD-10</summary>
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Bieu14(DateTime? from, DateTime? to, bool all = false)
+    {
+        var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        var encounters = await _db.Encounters.AsNoTracking()
+            .Where(e => e.Status != EncounterStatus.Cancelled && e.EndedAt >= f && e.EndedAt < t)
+            .Select(e => new { e.Id, Icd = e.MainIcd != null ? e.MainIcd.Code : null, e.Type, e.Patient!.Gender, e.Patient.DateOfBirth, e.EndedAt, e.Result, e.DischargeType })
+            .ToListAsync();
+        var died = encounters.Where(e => e.Result == TreatmentResult.Died).Select(e => e.Id).ToList();
+        var notices = (await _db.ClinicalForms.AsNoTracking().Where(x => x.Type == "TUVONG" && !x.IsCancelled && died.Contains(x.EncounterId)).ToListAsync())
+            .ToLookup(x => x.EncounterId);
+        var (rows, total, unclassified) = Services.Bieu14.Build(encounters.Select(e =>
+        {
+            var age = e.EndedAt!.Value.Year - e.DateOfBirth.Year;
+            if (e.EndedAt.Value.Date < e.DateOfBirth.Date.AddYears(age)) age--;
+            return new Bieu14Case(e.Icd, e.Type == EncounterType.Inpatient, e.Gender == Gender.Female, age, e.Result == TreatmentResult.Died,
+                e.DischargeType == DischargeType.Requested && e.Result is TreatmentResult.Worse,
+                notices[e.Id].Any(x => ClinicalFormService.Values(x).GetValueOrDefault("onway") == "Có"), notices[e.Id].Any());
+        }));
+        ViewBag.From = f; ViewBag.To = t.AddDays(-1); ViewBag.All = all;
+        ViewBag.Rows = rows; ViewBag.Total = total; ViewBag.Unclassified = unclassified;
+        return View();
+    }
+
     /// <summary>Doanh thu viện phí theo nhóm chi phí, khoa, đối tượng (theo ngày quyết toán)</summary>
     public async Task<IActionResult> Revenue(DateTime? from, DateTime? to)
     {

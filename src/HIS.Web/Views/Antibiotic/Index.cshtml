@@ -1,0 +1,37 @@
+@model List<AntibioticRequest>
+@{
+    ViewData["Title"] = L("Duyệt kháng sinh");
+    var done = (List<AntibioticRequest>)ViewBag.Done;
+}
+<div class="mb-2"><a asp-action="Usage">@L("Báo cáo sử dụng kháng sinh")</a></div>
+<div class="card mb-3"><div class="card-header">@L("Chờ duyệt")</div>
+    <table class="table table-sm mb-0 align-middle"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Chỉ định")</th><th></th></tr></thead><tbody>
+    @foreach (var r in Model)
+    {
+        var rx = r.Prescription!;
+        <tr>
+            <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@rx.EncounterId">@rx.Number</a><div class="small text-muted">@r.RequestedAt.ToDateTime() · @rx.Doctor?.DisplayName</div></td>
+            <td>@rx.Encounter!.Patient!.FullName @if (rx.Encounter.IsEmergency) { <span class="badge bg-danger">@L("Cấp cứu")</span> }</td>
+            <td>@r.Drug!.Name</td><td style="white-space:pre-line">@r.Indication</td>
+            <td class="text-end">
+                <form asp-action="Review" asp-route-id="@r.Id" method="post" class="d-inline-flex gap-1">
+                    <input class="form-control form-control-sm" name="note" maxlength="500" placeholder="@L("Ý kiến (bắt buộc khi từ chối)")" />
+                    <button class="btn btn-sm btn-success" name="approve" value="true">@L("Duyệt")</button>
+                    <button class="btn btn-sm btn-outline-danger text-nowrap" name="approve" value="false">@L("Từ chối")</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Không có yêu cầu chờ duyệt.")</td></tr> }
+    </tbody></table>
+</div>
+<div class="card"><div class="card-header">@L("Đã xử lý gần đây")</div>
+    <table class="table table-sm mb-0"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Trạng thái")</th><th>@L("Người duyệt")</th></tr></thead><tbody>
+    @foreach (var r in done)
+    {
+        <tr><td>@r.Prescription!.Number</td><td>@r.Prescription.Encounter!.Patient!.FullName</td><td>@r.Drug!.Name</td>
+            <td>@r.Status.GetDisplayName() <span class="small text-muted">@r.ReviewNote</span></td><td>@r.ReviewedBy?.DisplayName, @r.ReviewedAt.ToDateTime()</td></tr>
+    }
+    @if (done.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+    </tbody></table>
+</div>

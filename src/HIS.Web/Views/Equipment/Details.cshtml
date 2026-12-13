@@ -1,0 +1,31 @@
+@model Equipment
+@{
+    ViewData["Title"] = L("Thiết bị {0}", Model.Code);
+    var logs = (List<EquipmentLog>)ViewBag.Logs;
+}
+<div class="mb-2 d-flex gap-3"><a asp-action="Index">← @L("Thiết bị, tài sản")</a><a asp-action="Edit" asp-route-id="@Model.Id">@L("Sửa thiết bị")</a></div>
+<div class="card mb-3"><div class="card-body">
+    <b>@Model.Name</b> · @Model.Status.GetDisplayName()
+    <div>@L("Khoa sử dụng"): @Model.Department?.Name · @L("Model"): @Model.Model · @L("Số máy (serial)"): @Model.Serial</div>
+    <div>@L("Hạn bảo dưỡng"): @Model.NextMaintenance.ToDate() · @L("Hạn hiệu chuẩn"): @Model.NextCalibration.ToDate()</div>
+</div></div>
+@if (Model.Status != EquipmentStatus.Retired)
+{
+    <form asp-action="Log" asp-route-id="@Model.Id" method="post" class="card mb-3">
+        <div class="card-header">@L("Ghi nhật ký")</div>
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="kind">@L("Loại")</label><select class="form-select" id="kind" name="kind">@foreach (var k in Enum.GetValues<EquipmentEventKind>()) { <option value="@k">@k.GetDisplayName()</option> }</select></div>
+            <div class="col-md-2"><label class="form-label" for="date">@L("Ngày")</label><input class="form-control" type="date" id="date" name="date" value="@DateTime.Today.Iso()" /></div>
+            <div class="col-md-4"><label class="form-label" for="note">@L("Nội dung")</label><input class="form-control" id="note" name="note" maxlength="1000" /></div>
+            <div class="col-md-2"><label class="form-label" for="cost">@L("Chi phí")</label><input class="form-control" type="number" min="0" step="1" id="cost" name="cost" value="0" /></div>
+            <div class="col-md-1"><button class="btn btn-primary">@L("Ghi")</button></div>
+        </div>
+    </form>
+}
+<div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Nội dung")</th><th class="num">@L("Chi phí")</th><th>@L("Người ghi")</th></tr></thead>
+    <tbody>
+    @foreach (var l in logs) { <tr><td>@l.Date.ToDate()</td><td>@l.Kind.GetDisplayName()</td><td>@l.Note</td><td class="num">@l.Cost.ToMoney()</td><td>@l.CreatedBy?.DisplayName</td></tr> }
+    @if (logs.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Chưa có nhật ký.")</td></tr> }
+    </tbody>
+</table></div>

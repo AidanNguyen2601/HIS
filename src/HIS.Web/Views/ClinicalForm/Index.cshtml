@@ -7,8 +7,14 @@
 <div class="mb-2"><a asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← @L("Về bệnh án")</a></div>
 @if (canWrite)
 {
-    <div class="card mb-3"><div class="card-header">@L("Lập biểu mẫu mới")</div><div class="card-body d-flex flex-wrap gap-2">
-        @foreach (var d in FormCatalog.All) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id" asp-route-type="@d.Code">+ @L(d.Title)</a> }
+    <div class="card mb-3"><div class="card-header">@L("Lập biểu mẫu mới")</div><div class="card-body">
+        @foreach (var group in FormCatalog.All.GroupBy(f => f.Specialty ?? "Hồ sơ chung"))
+        {
+            <div class="small text-muted mb-1">@L(group.Key)</div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @foreach (var d in group) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id" asp-route-type="@d.Code">+ @L(d.Title)</a> }
+            </div>
+        }
     </div></div>
 }
 <div class="card">

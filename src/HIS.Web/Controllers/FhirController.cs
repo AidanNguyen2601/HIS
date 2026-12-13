@@ -102,16 +102,31 @@ public class FhirController : Controller
             format = new[] { "application/fhir+json" }, software = new { name = "HIS" }, implementation = new { description = _cfg.HospitalName },
             rest = new[] { new { mode = "server", resource = new[] {
                 R("Patient", "_id", "identifier"), R("Encounter", "patient"), R("Condition", "patient"), R("Observation", "patient", "category"),
-                R("MedicationRequest", "patient"), R("DiagnosticReport", "patient") } } }
+                R("MedicationRequest", "patient"), R("DiagnosticReport", "patient"), R("Immunization", "patient"), R("AllergyIntolerance", "patient") } } }
         })!);
     }
 
     // ------------------------------------------------------------ Patient
+    private const string VnCccd = "http://fhir.hl7.org.vn/core/sid/cccd";
+    private const string VnBhyt = "http://fhir.hl7.org.vn/core/sid/bhyt";
+    private const string VnIdentifierTypes = "http://fhir.hl7.org.vn/core/CodeSystem/vn-identifier-type-cs";
+
+    /// <summary>Mã bệnh án (MR) dùng bảng mã quốc tế v2-0203; CCCD, BHYT dùng bảng mã của VN Core</summary>
+    private static object Identifier(string code, string system, string value) => new
+    {
+        type = new { coding = new[] { new { system = code == "MR" ? "http://terminology.hl7.org/CodeSystem/v2-0203" : VnIdentifierTypes, code } } },
+        system, value
+    };
+
     private JsonObject ToPatient(Patient p)
     {
-        var identifiers = new List<object> { new { system = "urn:his:patient-code", value = p.Code } };
-        if (!string.IsNullOrEmpty(p.IdentityNo)) identifiers.Add(new { system = "urn:vn:national-id", value = p.IdentityNo });
-        if (!string.IsNullOrEmpty(p.InsuranceCardNo)) identifiers.Add(new { system = "urn:vn:bhyt-card", value = p.InsuranceCardNo });
+        // Loại và hệ định danh theo dự thảo VN Core (IG 0.10.0); chưa đối chiếu toàn bộ hồ sơ nên không khai meta.profile
+        var identifiers = new List<object> { Identifier("MR", "urn:his:patient-code", p.Code) };
+        if (!string.IsNullOrEmpty(p.IdentityNo))
+            identifiers.Add(p.IdentityNo.Length == 12 && p.IdentityNo.All(char.IsAsciiDigit)
+                ? Identifier("CCCD", VnCccd, p.IdentityNo)
+                : new { system = "urn:vn:national-id", value = p.IdentityNo });
+        if (!string.IsNullOrEmpty(p.InsuranceCardNo)) identifiers.Add(Identifier("BHYT", VnBhyt, p.InsuranceCardNo));
         return Resource("Patient", p.Id.ToString(),
             ("identifier", Node(identifiers)),
             ("name", Node(new[] { new { text = p.FullName } })),
@@ -270,6 +285,38 @@ public class FhirController : Controller
             ("authoredOn", When(i.Prescription.PrescribedAt)),
             ("dosageInstruction", string.IsNullOrEmpty(i.Dosage) ? null : Node(new[] { new { text = i.Dosage } })),
             ("dispenseRequest", Node(new { quantity = new { value = i.Quantity, unit = i.Drug.Unit } })))));
+    }
+
+    // ------------------------------------------------------------ Immunization, AllergyIntolerance
+    [HttpGet("Immunization")]
+    public async Task<IActionResult> SearchImmunization(string? patient)
+    {
+        if (PatientId(patient) is not { } pid) return NeedPatient();
+        var list = await _db.Vaccinations.Where(v => v.PatientId == pid && !v.IsCancelled && v.GivenAt != null).OrderByDescending(v => v.GivenAt).Take(Limit).ToListAsync();
+        await LogAsync("Immunization", pid);
+        return Bundle(list.Select(v => Resource("Immunization", v.Id.ToString(),
+            ("status", "completed"),
+            ("vaccineCode", Node(new { text = v.Vaccine })),
+            ("patient", Ref("Patient", pid)),
+            ("occurrenceDateTime", When(v.GivenAt!.Value)),
+            ("lotNumber", v.LotNo),
+            ("expirationDate", v.ExpiryDate.Iso()),
+            ("site", string.IsNullOrEmpty(v.Site) ? null : Node(new { text = v.Site })),
+            ("protocolApplied", Node(new[] { new { doseNumberPositiveInt = v.DoseNo } })),
+            ("note", string.IsNullOrEmpty(v.Reaction) ? null : Node(new[] { new { text = v.Reaction } })))));
+    }
+
+    /// <summary>Tiền sử dị ứng đang lưu dạng chữ tự do nên chỉ trả một bản ghi dạng văn bản</summary>
+    [HttpGet("AllergyIntolerance")]
+    public async Task<IActionResult> SearchAllergy(string? patient)
+    {
+        if (PatientId(patient) is not { } pid) return NeedPatient();
+        var p = await _db.Patients.FindAsync(pid);
+        await LogAsync("AllergyIntolerance", pid);
+        return Bundle(string.IsNullOrWhiteSpace(p?.Allergies) ? Array.Empty<JsonObject>() : new[] { Resource("AllergyIntolerance", $"patient{pid}",
+            ("clinicalStatus", Node(new { coding = new[] { new { system = "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code = "active" } } })),
+            ("code", Node(new { text = p.Allergies })),
+            ("patient", Ref("Patient", pid))) });
     }
 
     // ------------------------------------------------------------ DiagnosticReport

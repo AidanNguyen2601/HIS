@@ -38,6 +38,14 @@ public partial class HisDbContext : DbContext
     public DbSet<BhytBatch> BhytBatches => Set<BhytBatch>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<EncounterSignature> EncounterSignatures => Set<EncounterSignature>();
+    public DbSet<QueueTicket> QueueTickets => Set<QueueTicket>();
+    public DbSet<Vaccination> Vaccinations => Set<Vaccination>();
+    public DbSet<BloodUnit> BloodUnits => Set<BloodUnit>();
+    public DbSet<Transfusion> Transfusions => Set<Transfusion>();
+    public DbSet<AntibioticRequest> AntibioticRequests => Set<AntibioticRequest>();
+    public DbSet<Equipment> Equipments => Set<Equipment>();
+    public DbSet<EquipmentLog> EquipmentLogs => Set<EquipmentLog>();
+    public DbSet<SystemEvent> SystemEvents => Set<SystemEvent>();
     public DbSet<RecordChange> RecordChanges => Set<RecordChange>();
     public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
@@ -74,7 +82,21 @@ public partial class HisDbContext : DbContext
         mb.Entity<Room>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<PortalAccount>().HasIndex(x => x.PatientId).IsUnique();
         mb.Entity<Bed>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<QueueTicket>().HasIndex(x => new { x.Date, x.Number }).IsUnique();
         mb.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        mb.Entity<Vaccination>().HasIndex(x => x.PatientId);
+        mb.Entity<Vaccination>().HasIndex(x => x.NextDueDate);
+        mb.Entity<Vaccination>().HasOne(v => v.ScreenedBy).WithMany().HasForeignKey(v => v.ScreenedById);
+        mb.Entity<Vaccination>().HasOne(v => v.GivenBy).WithMany().HasForeignKey(v => v.GivenById);
+        mb.Entity<BloodUnit>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<Transfusion>().HasIndex(x => x.EncounterId);
+        mb.Entity<Transfusion>().HasIndex(x => x.BloodUnitId).IsUnique();
+        mb.Entity<Transfusion>().HasOne(t => t.IssuedBy).WithMany().HasForeignKey(t => t.IssuedById);
+        mb.Entity<Transfusion>().HasOne(t => t.Nurse).WithMany().HasForeignKey(t => t.NurseId);
+        mb.Entity<Transfusion>().HasOne(t => t.Checker).WithMany().HasForeignKey(t => t.CheckerId);
+        mb.Entity<AntibioticRequest>().HasIndex(x => new { x.PrescriptionId, x.DrugId }).IsUnique();
+        mb.Entity<AntibioticRequest>().HasOne(r => r.ReviewedBy).WithMany().HasForeignKey(r => r.ReviewedById);
+        mb.Entity<Equipment>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<Icd10>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<ServiceItem>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<Drug>().HasIndex(x => x.Code).IsUnique();
@@ -138,7 +160,7 @@ public partial class HisDbContext : DbContext
         mb.Entity<Patient>().HasOne<Patient>().WithMany().HasForeignKey(p => p.MergedIntoId);
 
         // Hai người cùng sửa một dòng: lần lưu sau bị từ chối (cột hệ thống xmin của PostgreSQL), không ghi đè âm thầm
-        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery), typeof(DrugRequisition), typeof(ClinicalForm) })
+        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery), typeof(DrugRequisition), typeof(ClinicalForm), typeof(Vaccination), typeof(BloodUnit), typeof(Transfusion) })
             mb.Entity(type).Property<uint>("Version").IsRowVersion();
 
         // Hồ sơ y tế không xóa cứng: mọi khóa ngoại RESTRICT
