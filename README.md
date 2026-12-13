@@ -45,6 +45,20 @@ Dữ liệu mẫu chỉ để dùng thử. Trước khi dùng thật: đổi m�
 | thungan | Thu ngân | Thu trước, tạm ứng, quyết toán, hoàn ứng |
 | giamdinh | Giám định BHYT | Lập lô XML 130 |
 
+## Dữ liệu phát sinh mẫu
+
+Sau khi hệ thống đã chạy, nạp hồ sơ giả cho mọi nghiệp vụ (ngoại trú, cận lâm sàng, nội trú, phẫu thuật, dược, viện phí, BHYT, lịch hẹn, gọi số, ký bệnh án):
+
+```
+docker exec his-web dotnet HIS.Web.dll seed-demo
+```
+
+- Chỉ chạy khi CSDL **chưa có hồ sơ khám nào** (hoặc để bổ sung một lần cho dữ liệu mẫu đã nạp); hỏng giữa chừng thì không lưu gì.
+- Cổng người bệnh: thêm `HIS_PORTAL_ENABLED=true` vào `.env`; lệnh in ra mã bệnh nhân, mật khẩu mẫu và một mã kích hoạt để thử.
+- **Không dùng trên hệ thống thật**: hồ sơ bệnh án không xóa được. Muốn bỏ phải khôi phục bản sao lưu hoặc `run-his.cmd -Reset`.
+- Người bệnh, số thẻ BHYT, số điện thoại, hợp đồng thầu đều là giả; chữ ký bệnh án do trình nạp tạo, không qua nhập mật khẩu.
+- Ngày tháng tính lùi từ ngày nạp; màn hình chờ, lịch mổ, lịch hẹn chỉ "đúng hôm nay" trong ngày nạp.
+
 ## Giao diện
 
 Nút ☰ trên thanh tiêu đề (hoặc **Ctrl+B**) ẩn / hiện menu. Nút cấu hình cạnh tên người dùng cho phép:
