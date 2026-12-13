@@ -29,6 +29,7 @@ public class AppointmentService
         if (!await _db.Rooms.AnyAsync(r => r.Id == roomId && r.Type == RoomType.Clinic && r.IsActive)) throw new BusinessException("Chọn phòng khám.");
         phone = phone.Trim();
         var day = at.Date;
+        await _db.LockAsync($"slot:{roomId}");
         if (await _db.Appointments.AnyAsync(a => a.Phone == phone && a.FullName == fullName.Trim().ToUpper() && a.Status == AppointmentStatus.Booked && a.ScheduledAt >= day && a.ScheduledAt < day.AddDays(1)))
             throw new BusinessException("Người bệnh đã có lịch hẹn trong ngày này.");
         var minutes = Math.Max(5, _cfg.AppointmentSlotMinutes);
@@ -38,7 +39,7 @@ public class AppointmentService
             throw new BusinessException($"Khung {slot:HH:mm}–{slot.AddMinutes(minutes):HH:mm} đã đủ {_cfg.AppointmentSlotCapacity} lịch hẹn, chọn giờ khác.");
         var a = new Appointment
         {
-            Number = await DocNumbers.NextAsync(_db.Appointments.Select(x => x.Number), "LH", DateTime.Now), PatientId = patientId,
+            Number = await DocNumbers.NextAsync(_db, _db.Appointments.Select(x => x.Number), "LH", DateTime.Now), PatientId = patientId,
             FullName = fullName.Trim().ToUpper(), Phone = phone, RoomId = roomId, ScheduledAt = at, Reason = reason, CreatedById = _me.Id, CreatedAt = DateTime.Now
         };
         _db.Appointments.Add(a);
@@ -96,6 +97,7 @@ public class SurgeryService
         if (team.Select(m => m.UserId).Distinct().Count() != team.Count) throw new BusinessException("Một người không thể giữ hai vai trò trong cùng ca.");
 
         // Trùng phòng hoặc trùng người trong khoảng thời gian giao nhau
+        await _db.LockAsync("surgery");
         var end = at.AddMinutes(minutes);
         var near = await _db.Surgeries.Include(s => s.Members).ThenInclude(m => m.User)
             .Where(s => (s.Status == SurgeryStatus.Scheduled || s.Status == SurgeryStatus.InProgress) && s.ScheduledAt > at.AddDays(-1) && s.ScheduledAt < end).ToListAsync();

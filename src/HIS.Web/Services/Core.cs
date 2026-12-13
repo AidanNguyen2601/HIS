@@ -71,12 +71,23 @@ public static class BhytCard
     };
 }
 
+public static class DbLocks
+{
+    /// <summary>
+    /// Xếp hàng các giao dịch cùng khóa (pg advisory lock), tự nhả khi commit / rollback.
+    /// Dùng trước bước "đọc để kiểm tra rồi mới thêm dòng" mà ràng buộc trong CSDL không bảo vệ được.
+    /// </summary>
+    public static Task LockAsync(this HisDbContext db, string key) =>
+        db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
+}
+
 /// <summary>Sinh số chứng từ dạng PREFIX + yyMM + "-" + 4 chữ số, tăng dần theo tháng</summary>
 public static class DocNumbers
 {
-    public static async Task<string> NextAsync(IQueryable<string> existing, string prefix, DateTime date)
+    public static async Task<string> NextAsync(HisDbContext db, IQueryable<string> existing, string prefix, DateTime date)
     {
         var head = $"{prefix}{date:yyMM}-";
+        await db.LockAsync("number:" + head);
         var numbers = await existing.Where(n => n.StartsWith(head)).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:0000}";
@@ -86,6 +97,7 @@ public static class DocNumbers
     public static async Task<string> NextEncounterAsync(HisDbContext db, DateTime date)
     {
         var head = date.ToString("yyMMdd");
+        await db.LockAsync("number:encounter");
         var numbers = await db.Encounters.Where(e => e.Number.StartsWith(head)).Select(e => e.Number).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:0000}";
@@ -95,6 +107,7 @@ public static class DocNumbers
     public static async Task<string> NextPatientAsync(HisDbContext db, DateTime date)
     {
         var head = $"BN{date:yy}";
+        await db.LockAsync("number:patient");
         var numbers = await db.Patients.Where(p => p.Code.StartsWith(head)).Select(p => p.Code).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:000000}";

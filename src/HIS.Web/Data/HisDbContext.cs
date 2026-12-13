@@ -47,6 +47,7 @@ public partial class HisDbContext : DbContext
     public DbSet<TenderContract> TenderContracts => Set<TenderContract>();
     public DbSet<TenderItem> TenderItems => Set<TenderItem>();
     public DbSet<PortalAccount> PortalAccounts => Set<PortalAccount>();
+    public DbSet<EmergencyAccess> EmergencyAccesses => Set<EmergencyAccess>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -110,6 +111,12 @@ public partial class HisDbContext : DbContext
         mb.Entity<Encounter>().HasOne(e => e.SettledBy).WithMany().HasForeignKey(e => e.SettledById);
         mb.Entity<Prescription>().HasOne(p => p.Doctor).WithMany().HasForeignKey(p => p.DoctorId);
         mb.Entity<Prescription>().HasOne(p => p.DispensedBy).WithMany().HasForeignKey(p => p.DispensedById);
+
+        mb.Entity<EmergencyAccess>().HasIndex(x => new { x.UserId, x.EncounterId });
+
+        // Hai người cùng sửa một dòng: lần lưu sau bị từ chối (cột hệ thống xmin của PostgreSQL), không ghi đè âm thầm
+        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery) })
+            mb.Entity(type).Property<uint>("Version").IsRowVersion();
 
         // Hồ sơ y tế không xóa cứng: mọi khóa ngoại RESTRICT
         foreach (var fk in mb.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

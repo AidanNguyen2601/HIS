@@ -10,7 +10,7 @@ ASP.NET Core MVC **.NET 11** + **PostgreSQL 19** (EF Core 11 / Npgsql 11), chạ
    - chọn cổng trống: web **8150**, PostgreSQL **5433** (nếu bị chiếm thì tăng dần),
    - `docker compose up -d --build`, chờ web sẵn sàng rồi mở trình duyệt,
    - ghi nhật ký vào `deploy.log`.
-3. Đăng nhập `admin` / `Abc@123` rồi đổi mật khẩu.
+3. Đăng nhập `admin` / `Abc@123`; hệ thống **bắt đổi mật khẩu ngay** (tối thiểu 8 ký tự, có chữ và số). Làm việc này trước khi cho người khác truy cập: ai biết mật khẩu mẫu đều chiếm được tài khoản chưa đổi.
 
 Tham số: `run-his.cmd -Rebuild` (build lại không cache), `run-his.cmd -Reset` (xóa dữ liệu, tạo lại dữ liệu mẫu), `-NoBrowser`.
 
@@ -27,6 +27,8 @@ Cần PostgreSQL tại `localhost:5432`, user `his_app` / `His@Local2026` có qu
 Khi khởi động, ứng dụng tự áp dụng EF Core Migrations và nạp dữ liệu mẫu nếu CSDL trống (`Database:SeedOnStartup`).
 
 ## Tài khoản mẫu (mật khẩu `Abc@123`)
+
+Dữ liệu mẫu chỉ để dùng thử. Trước khi dùng thật: đổi mật khẩu hoặc khóa **mọi** tài khoản mẫu. Khi trình diễn muốn giữ nguyên mật khẩu mẫu, thêm vào `.env`: `HIS_REQUIRE_PASSWORD_CHANGE=false`, `HIS_SHOW_DEMO_ACCOUNTS=true`.
 
 | Tài khoản | Vai trò | Dùng để |
 |---|---|---|
@@ -91,6 +93,51 @@ Dành cho phần mềm trung gian; đây là API JSON, **không phải HL7 hay D
 
 Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS.
 
+## An toàn dữ liệu và vận hành
+
+### Đăng nhập
+
+- Sai 5 lần liên tiếp thì khóa tạm 15 phút; giới hạn 30 lần đăng nhập mỗi phút theo địa chỉ IP. Quản trị mở khóa sớm bằng cách mở tài khoản và bấm Lưu.
+- Mật khẩu yếu, mật khẩu mẫu hoặc do quản trị đặt phải đổi ngay sau khi đăng nhập.
+- Khóa tài khoản, đổi vai trò / khoa / mật khẩu thì phiên đang mở hết hiệu lực ngay.
+
+### Phân quyền theo khoa
+
+Bác sĩ, điều dưỡng chỉ mở được bệnh án khi: là bác sĩ điều trị, hồ sơ thuộc khoa hoặc phòng khám của khoa mình, khoa mình thực hiện dịch vụ được chỉ định, hoặc có tên trong ekip mổ. Ngoài phạm vi đó có **truy cập khẩn cấp** (ghi lý do, hiệu lực 12 giờ, vào nhật ký – cần người rà soát định kỳ). Người chưa được gán khoa bị coi là ngoài phạm vi.
+
+Giới hạn: các **danh sách** (phòng khám, nội trú, hồ sơ bệnh nhân) vẫn hiện tên và chẩn đoán chính của khoa khác; tiếp đón, thu ngân, dược sĩ, kỹ thuật viên, giám định và ban giám đốc không bị giới hạn theo khoa. Tắt bằng `HIS_DEPARTMENT_ACCESS=false`.
+
+### Nhiều người cùng thao tác
+
+Lưu đè lên dòng vừa bị người khác sửa thì bị từ chối (tồn kho, hồ sơ, đơn thuốc, chi phí, phiếu thu…); cấp số chứng từ và số thứ tự được xếp hàng. Phần khám bệnh: nếu người khác vừa lưu, hệ thống giữ nội dung đang nhập và hiện bản đang lưu để gộp. Các màn hình nhập liệu khác (danh mục, thông tin bệnh nhân) vẫn theo nguyên tắc người lưu sau ghi đè.
+
+### Sao lưu và khôi phục
+
+Container `his-backup` sao lưu mỗi ngày vào thư mục `backups/`, giữ 14 ngày (`HIS_BACKUP_KEEP_DAYS`).
+
+```
+docker exec his-backup bash /backup.sh once                  # sao lưu ngay
+.\restore-his.ps1 -File backups\his_....dump                 # khôi phục thử vào CSDL tạm, không đụng dữ liệu thật
+.\restore-his.ps1 -File backups\his_....dump -Apply          # thay CSDL đang dùng (hỏi xác nhận, tự sao lưu trước)
+```
+
+- Bản sao lưu **chứa toàn bộ bệnh án, không mã hóa**: hạn chế quyền đọc thư mục.
+- Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: phải chép định kỳ sang thiết bị khác.
+- Nên khôi phục thử định kỳ. `run-his.cmd -Reset` xóa CSDL nhưng không xóa `backups/`.
+
+### HTTPS
+
+Thêm vào `.env` rồi chạy `run-his.cmd`:
+
+```
+COMPOSE_PROFILES=https
+HIS_DOMAIN=his.benhvien.vn
+HIS_TRUST_PROXY=true
+HIS_WEB_BIND=127.0.0.1
+```
+
+`his-https` (Caddy) nhận cổng 443 / 80. Tên miền công khai được cấp chứng thư tự động; tên nội bộ dùng CA riêng của Caddy, phải cài chứng thư gốc (`docker cp his-https:/data/caddy/pki/authorities/local/root.crt .`) lên các máy trạm. `HIS_TRUST_PROXY=true` **chỉ an toàn khi đi kèm** `HIS_WEB_BIND=127.0.0.1`, nếu không người dùng có thể giả địa chỉ IP trong nhật ký và né giới hạn đăng nhập.
+
 ## Phân tích, hỗ trợ lâm sàng, cổng người bệnh, FHIR, AI
 
 **Cổng người bệnh, FHIR và AI mặc định tắt.** Trong Docker, bật bằng cách thêm khóa vào `.env` rồi chạy lại `run-his.cmd`.
@@ -154,12 +201,18 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 
 ## Kiểm thử
 
+`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, kho, cấp số song song, khóa đăng nhập, phân quyền khoa) trên một PostgreSQL tạm trong Docker:
+
+```
+powershell -ExecutionPolicy Bypass -File test-his.ps1
+```
+
 `tests/smoke.py` (Python 3 + `requests`, `beautifulsoup4`) chạy toàn bộ luồng: thu phí ngoại trú → CLS (chặn khi chưa đóng tiền) → kê đơn → quyết toán → cấp phát; cảnh báo dị ứng / tương tác; BHYT nhập viện → xếp giường → tạm ứng → y lệnh → ra viện → hoàn ứng → mở khóa; lập lô XML; nhập / chuyển kho; duyệt 50+ trang và phân quyền.
 
 ```
 python tests/smoke.py http://localhost:8150
 ```
-Chạy trên CSDL mới (sau `run-his.cmd -Reset`).
+Chạy trên CSDL mới (sau `run-his.cmd -Reset`), với `HIS_REQUIRE_PASSWORD_CHANGE=false` và `HIS_DEPARTMENT_ACCESS=false` trong `.env` vì kịch bản viết trước khi có hai quy định này (chưa chạy lại).
 
 ## Cấu trúc
 
@@ -172,6 +225,7 @@ HIS/
 │  ├─ Controllers/, Views/, ViewModels/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml
-├─ deploy-his.ps1, run-his.cmd
-└─ tests/smoke.py
+├─ deploy-his.ps1, run-his.cmd, restore-his.ps1, test-his.ps1
+├─ ops/                               – backup.sh, Caddyfile
+└─ tests/                             – HIS.Tests (xUnit), smoke.py
 ```

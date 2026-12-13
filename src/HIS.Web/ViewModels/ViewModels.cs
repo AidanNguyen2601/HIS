@@ -16,7 +16,7 @@ public class LoginViewModel
 public class ChangePasswordViewModel
 {
     [Required(ErrorMessage = "Nhập mật khẩu hiện tại")][DataType(DataType.Password)][Display(Name = "Mật khẩu hiện tại")] public string CurrentPassword { get; set; } = string.Empty;
-    [Required(ErrorMessage = "Nhập mật khẩu mới")][StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu mới")] public string NewPassword { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập mật khẩu mới")][StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu tối thiểu 8 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu mới")] public string NewPassword { get; set; } = string.Empty;
     [Required(ErrorMessage = "Nhập lại mật khẩu mới")][Compare(nameof(NewPassword), ErrorMessage = "Mật khẩu nhập lại không khớp")][DataType(DataType.Password)][Display(Name = "Nhập lại mật khẩu mới")] public string ConfirmPassword { get; set; } = string.Empty;
 }
 
@@ -31,7 +31,7 @@ public class UserFormViewModel
     [Display(Name = "Khoa / phòng")] public int? DepartmentId { get; set; }
     [StringLength(20)][Display(Name = "Điện thoại")] public string? Phone { get; set; }
     [Display(Name = "Đang hoạt động")] public bool IsActive { get; set; } = true;
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu (để trống nếu không đổi)")] public string? Password { get; set; }
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu tối thiểu 8 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu (để trống nếu không đổi)")] public string? Password { get; set; }
 }
 
 /// <summary>Form tiếp đón: thông tin hành chính + đăng ký khám</summary>

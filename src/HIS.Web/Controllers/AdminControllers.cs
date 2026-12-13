@@ -45,13 +45,21 @@ public class UsersController : Controller
         var username = vm.Username.Trim().ToLower();
         if (await _db.Users.AnyAsync(u => u.Username == username && u.Id != id)) ModelState.AddModelError(nameof(vm.Username), "Tên đăng nhập đã tồn tại");
         if (id == User.GetUserId() && (!vm.IsActive || vm.Role != AppRoles.Admin)) ModelState.AddModelError(string.Empty, "Không tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
+        if (!string.IsNullOrWhiteSpace(vm.Password) && PasswordPolicy.Check(vm.Password, username) is { } weak) ModelState.AddModelError(nameof(vm.Password), weak);
         if (!ModelState.IsValid) { await ListsAsync(); return View(vm); }
         var u = id == 0 ? new AppUser { CreatedAt = DateTime.Now } : await _db.Users.FindAsync(id) ?? throw new BusinessException("Không tìm thấy người dùng.");
+        var self = id == User.GetUserId();
+        var reset = !string.IsNullOrWhiteSpace(vm.Password);
+        var revoke = reset || u.Role != vm.Role || u.DepartmentId != vm.DepartmentId || u.IsActive != vm.IsActive || u.Username != username;
         u.Username = username; u.FullName = vm.FullName.Trim(); u.Role = vm.Role; u.Title = vm.Title; u.PractitionerCode = vm.PractitionerCode;
         u.DepartmentId = vm.DepartmentId; u.Phone = vm.Phone; u.IsActive = vm.IsActive;
-        if (!string.IsNullOrWhiteSpace(vm.Password)) u.PasswordHash = _hasher.HashPassword(u, vm.Password);
+        if (reset) { u.PasswordHash = _hasher.HashPassword(u, vm.Password!); u.MustChangePassword = !self; }
+        // Lưu tài khoản cũng là mở khóa tạm do nhập sai
+        u.FailedCount = 0; u.LockedUntil = null;
+        if (revoke) u.SecurityStamp = Guid.NewGuid().ToString("N");
         if (id == 0) _db.Users.Add(u);
         await _db.SaveChangesAsync();
+        if (self && revoke) await StaffCookie.SignInAsync(HttpContext, u, false, false);
         await _audit.LogAsync(id == 0 ? "Tạo người dùng" : "Sửa người dùng", "AppUser", u.Id, null, $"{u.Username} – {AppRoles.DisplayName(u.Role)}");
         TempData["Success"] = $"Đã lưu tài khoản {u.Username}.";
         return RedirectToAction(nameof(Index));

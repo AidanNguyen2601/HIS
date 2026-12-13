@@ -1,0 +1,15 @@
+@model Encounter
+@{ ViewData["Title"] = "Ngoài phạm vi khoa"; }
+<div class="card" style="max-width:640px">
+    <div class="card-body">
+        <p>Hồ sơ <b>@Model.Number</b> của <b>@Model.Patient!.FullName</b>@(Model.Department == null ? "" : " (" + Model.Department.Name + ")") không thuộc phạm vi khoa của bạn.</p>
+        <p class="text-muted small">Chỉ truy cập khi cần cho việc khám chữa bệnh. Lý do, thời điểm và tên bạn được ghi vào nhật ký để ban giám đốc rà soát.</p>
+        <form asp-action="Emergency" asp-route-id="@Model.Id" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <label class="form-label" for="reason">Lý do truy cập khẩn cấp</label>
+            <textarea id="reason" name="reason" rows="3" class="form-control mb-3" required minlength="10" maxlength="500"></textarea>
+            <button class="btn btn-warning">Truy cập khẩn cấp</button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>

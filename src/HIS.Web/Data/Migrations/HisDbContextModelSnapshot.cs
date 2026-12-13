@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213000356_AddPortalAndCds";
+    public override string LastMigrationId => "20261213002647_AddSecurityAndConcurrency";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,6 +41,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("DepartmentId")
                     .HasColumnType("integer");
 
+                b.Property<int>("FailedCount")
+                    .HasColumnType("integer");
+
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(150)
@@ -51,6 +54,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("LastLoginAt")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("LockedUntil")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<bool>("MustChangePassword")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
@@ -68,6 +77,11 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)");
+
+                b.Property<string>("SecurityStamp")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
 
                 b.Property<string>("Title")
                     .HasMaxLength(30)
@@ -139,6 +153,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 
@@ -427,6 +447,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("numeric(18,2)");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.Property<int>("XmlGroup")
                     .HasColumnType("integer");
 
@@ -654,6 +680,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("numeric(18,2)");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.Property<int>("WarehouseId")
                     .HasColumnType("integer");
 
@@ -665,6 +697,40 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("DrugLots");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.EmergencyAccess", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("EncounterId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EncounterId");
+
+                b.HasIndex("UserId", "EncounterId");
+
+                b.ToTable("EmergencyAccesses");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.Encounter", b =>
@@ -828,6 +894,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Type")
                     .HasColumnType("integer");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 
@@ -1189,6 +1261,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("PaidAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CashierId");
@@ -1297,6 +1375,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Type")
                     .HasColumnType("integer");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.Property<int>("WarehouseId")
                     .HasColumnType("integer");
@@ -1620,6 +1704,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ApprovedById");
@@ -1839,6 +1929,12 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 
@@ -2276,6 +2372,25 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Drug");
 
                 b.Navigation("Warehouse");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.EmergencyAccess", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.Encounter", "Encounter")
+                    .WithMany()
+                    .HasForeignKey("EncounterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Encounter");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.Encounter", b =>

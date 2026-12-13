@@ -1,4 +1,5 @@
 @model LoginViewModel
+@inject Microsoft.Extensions.Options.IOptions<HIS.Web.Services.SecuritySettings> Security
 @{
     ViewData["Title"] = "Đăng nhập";
     Layout = "_AuthLayout";
@@ -25,8 +26,11 @@
         </div>
         <button class="btn btn-primary w-100">Đăng nhập</button>
     </form>
-    <div class="mt-4 small text-muted">
-        Tài khoản demo (mật khẩu <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> (bác sĩ) · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
-    </div>
+    @if (Security.Value.ShowDemoAccounts)
+    {
+        <div class="mt-4 small text-muted">
+            Tài khoản demo (mật khẩu <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> (bác sĩ) · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
+        </div>
+    }
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

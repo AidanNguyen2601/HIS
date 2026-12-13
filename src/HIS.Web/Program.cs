@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
@@ -36,6 +37,11 @@ builder.Services.AddScoped<HIS.Web.Controllers.FhirKeyFilter>();
 builder.Services.AddScoped<HIS.Web.Controllers.PortalEnabledFilter>();
 builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+var security = builder.Configuration.GetSection("Security").Get<SecuritySettings>() ?? new SecuritySettings();
+builder.Services.AddScoped<StaffLoginService>();
+builder.Services.AddScoped<EncounterAccessService>();
+builder.Services.AddScoped<EncounterAccessFilter>();
 
 // Không mã hóa ký tự tiếng Việt thành &#x...; trong HTML
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
@@ -45,6 +51,7 @@ builder.Services.AddControllersWithViews(o =>
 {
     o.Filters.AddService<BusinessExceptionFilter>();
     o.Filters.AddService<TransactionFilter>();
+    o.Filters.AddService<EncounterAccessFilter>();
     o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
 });
 
@@ -62,6 +69,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.SlidingExpiration = true;
         o.Cookie.Name = "HIS.Auth";
         o.Cookie.HttpOnly = true;
+        o.Events.OnValidatePrincipal = StaffCookie.ValidateAsync;
     })
     // Cổng người bệnh dùng cookie riêng, tách hẳn khỏi đăng nhập nội bộ
     .AddCookie(HIS.Web.Controllers.PortalAuth.Scheme, o =>
@@ -77,6 +85,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(HIS.Web.Controllers.AccountController.LoginRateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(HIS.Web.Controllers.PortalAuth.RateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
@@ -105,6 +116,14 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     RequestCultureProviders = new List<IRequestCultureProvider>()
 });
 
+// Sau reverse proxy HTTPS: lấy địa chỉ người dùng và giao thức thật từ tiêu đề do proxy gửi
+if (security.TrustForwardedHeaders)
+{
+    var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+    forwarded.KnownIPNetworks.Clear(); forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -115,6 +134,17 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Còn phải đổi mật khẩu thì chỉ được đổi mật khẩu hoặc đăng xuất
+app.Use(async (context, next) =>
+{
+    if (context.User.HasClaim(c => c.Type == SecurityClaims.MustChangePassword)
+        && !context.Request.Path.StartsWithSegments("/Account/ChangePassword") && !context.Request.Path.StartsWithSegments("/Account/Logout"))
+    {
+        context.Response.Redirect("/Account/ChangePassword");
+        return;
+    }
+    await next();
+});
 
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 

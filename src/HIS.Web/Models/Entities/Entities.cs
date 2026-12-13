@@ -256,7 +256,26 @@ public class AppUser
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? LastLoginAt { get; set; }
+    /// <summary>Số lần nhập sai liên tiếp; đủ ngưỡng thì khóa tạm đến LockedUntil</summary>
+    public int FailedCount { get; set; }
+    public DateTime? LockedUntil { get; set; }
+    public bool MustChangePassword { get; set; }
+    /// <summary>Đổi giá trị này thì mọi phiên đăng nhập cũ hết hiệu lực</summary>
+    [StringLength(40)] public string SecurityStamp { get; set; } = string.Empty;
     [NotMapped] public string DisplayName => string.IsNullOrEmpty(Title) ? FullName : $"{Title} {FullName}";
+}
+
+/// <summary>Truy cập khẩn cấp: bác sĩ / điều dưỡng mở bệnh án ngoài phạm vi khoa, có lý do và thời hạn</summary>
+public class EmergencyAccess
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public AppUser? User { get; set; }
+    public int EncounterId { get; set; }
+    public Encounter? Encounter { get; set; }
+    [Required, StringLength(500)] public string Reason { get; set; } = string.Empty;
+    public DateTime At { get; set; } = DateTime.Now;
+    public DateTime ExpiresAt { get; set; }
 }
 
 /// <summary>Danh mục bệnh tật ICD-10</summary>

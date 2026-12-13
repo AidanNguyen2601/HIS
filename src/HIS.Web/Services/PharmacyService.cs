@@ -49,7 +49,7 @@ public class PharmacyService
             StockTxType.Receipt => "PN", StockTxType.TransferOut => "XC", StockTxType.TransferIn => "NC",
             StockTxType.DispenseOutpatient => "CPN", StockTxType.DispenseInpatient => "CPT", StockTxType.Adjust => "KK", StockTxType.Consume => "XVT", StockTxType.ConsumeReturn => "HVT", _ => "XH"
         };
-        return await DocNumbers.NextAsync(_db.StockTransactions.Select(t => t.Number), prefix, date);
+        return await DocNumbers.NextAsync(_db, _db.StockTransactions.Select(t => t.Number), prefix, date);
     }
 
     private async Task<DrugLot> GetOrCreateLotAsync(int warehouseId, int drugId, string lotNo, DateTime expiry, decimal unitCost)
@@ -120,6 +120,7 @@ public class PharmacyService
     private async Task<Dictionary<ReceiptLineInput, int?>> MatchTenderAsync(int supplierId, IReadOnlyCollection<ReceiptLineInput> lines)
     {
         var today = DateTime.Today;
+        await _db.LockAsync($"tender:{supplierId}");
         var contracts = await _db.TenderItems.Where(i => i.TenderContract!.SupplierId == supplierId && i.TenderContract.IsActive
                 && i.TenderContract.ValidFrom <= today && i.TenderContract.ValidTo >= today).OrderBy(i => i.TenderContract!.ValidTo).ToListAsync();
         var ids = contracts.Select(c => (int?)c.Id).ToList();

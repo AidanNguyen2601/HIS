@@ -44,7 +44,7 @@ public class BhytXmlService
         var now = DateTime.Now;
         var batch = new BhytBatch
         {
-            Number = await DocNumbers.NextAsync(_db.BhytBatches.Select(b => b.Number), "GD", now), Year = year, Month = month, CreatedAt = now, CreatedById = _me.Id
+            Number = await DocNumbers.NextAsync(_db, _db.BhytBatches.Select(b => b.Number), "GD", now), Year = year, Month = month, CreatedAt = now, CreatedById = _me.Id
         };
         var hoSo = new List<XElement>();
         foreach (var id in ids)

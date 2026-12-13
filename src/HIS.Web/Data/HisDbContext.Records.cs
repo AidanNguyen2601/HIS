@@ -85,7 +85,7 @@ public partial class HisDbContext
 
             if (entry.State == EntityState.Added) continue;
             var fields = entry.State == EntityState.Deleted
-                ? entry.Properties.Where(p => !p.Metadata.IsPrimaryKey() && p.OriginalValue != null).Select(p => new FieldChange(Label(p), Format(p.OriginalValue), "")).ToList()
+                ? entry.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsConcurrencyToken && p.OriginalValue != null).Select(p => new FieldChange(Label(p), Format(p.OriginalValue), "")).ToList()
                 : modified.Select(p => new FieldChange(Label(p), Format(p.OriginalValue), Format(p.CurrentValue))).ToList();
             RecordChanges.Add(new RecordChange
             {

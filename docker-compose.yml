@@ -44,11 +44,54 @@ services:
       His__FhirApiKey: "${HIS_FHIR_API_KEY:-}"
       Ai__Enabled: "${HIS_AI_ENABLED:-false}"
       Ai__ApiKey: "${HIS_AI_API_KEY:-}"
+      # An toàn (xem README)
+      Security__ShowDemoAccounts: "${HIS_SHOW_DEMO_ACCOUNTS:-false}"
+      Security__RequirePasswordChange: "${HIS_REQUIRE_PASSWORD_CHANGE:-true}"
+      Security__DepartmentAccess: "${HIS_DEPARTMENT_ACCESS:-true}"
+      Security__TrustForwardedHeaders: "${HIS_TRUST_PROXY:-false}"
     ports:
-      - "${HIS_WEB_PORT:-8150}:8080"
+      - "${HIS_WEB_BIND:-0.0.0.0}:${HIS_WEB_PORT:-8150}:8080"
     volumes:
       - his_keys:/app/keys
+
+  # Sao lưu hằng ngày vào thư mục ./backups (chứa toàn bộ dữ liệu người bệnh, không mã hóa)
+  his-backup:
+    image: postgres:19
+    container_name: his-backup
+    restart: unless-stopped
+    depends_on:
+      his-db:
+        condition: service_healthy
+    environment:
+      PGHOST: his-db
+      PGUSER: his_app
+      PGPASSWORD: ${HIS_DB_PASSWORD}
+      PGDATABASE: his_db
+      KEEP_DAYS: ${HIS_BACKUP_KEEP_DAYS:-14}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./backups:/backups
+      - ./ops/backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
+
+  # HTTPS, chỉ chạy khi .env có COMPOSE_PROFILES=https
+  his-https:
+    image: caddy:2
+    container_name: his-https
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - his-web
+    environment:
+      HIS_DOMAIN: ${HIS_DOMAIN:-localhost}
+    ports:
+      - "${HIS_HTTPS_PORT:-443}:443"
+      - "${HIS_HTTP_PORT:-80}:80"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - his_caddy:/data
 
 volumes:
   his_pgdata:
   his_keys:
+  his_caddy:

@@ -152,6 +152,7 @@ public class PortalController : Controller
         try
         {
             if (scheduledAt > DateTime.Now.AddDays(60)) throw new BusinessException("Chỉ đặt lịch trong 60 ngày tới.");
+            await _db.LockAsync($"portal:{me.Id}");
             if (await _db.Appointments.CountAsync(a => a.PatientId == me.Id && a.Status == AppointmentStatus.Booked && a.ScheduledAt >= DateTime.Today) >= 3)
                 throw new BusinessException("Bạn đang có 3 lịch hẹn chờ khám.");
             var a = await _appointments.BookAsync(me.Id, null, phone, roomId, scheduledAt, reason?.Trim());

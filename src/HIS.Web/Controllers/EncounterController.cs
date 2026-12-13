@@ -90,6 +90,10 @@ public class EncounterController : Controller
         return View(ws);
     }
 
+    /// <summary>Dấu vân tay của phần khám – chẩn đoán tại thời điểm mở trang</summary>
+    public static string ExamStamp(Encounter e) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+        string.Join('\u001f', e.Reason, e.History, e.Examination, e.MainIcdId, e.SecondaryIcds, e.DiagnosisText))));
+
     // ------------------------------------------------------------ KHÁM
     [HttpPost, Authorize(Roles = AppRoles.Clinical)]
     public async Task<IActionResult> Start(int id)
@@ -114,10 +118,29 @@ public class EncounterController : Controller
     }
 
     [HttpPost, Authorize(Roles = AppRoles.Clinical)]
-    public async Task<IActionResult> Exam(int id, string? reason, string? history, string? examination, string? mainIcd, string? secondaryIcds, string? diagnosisText)
+    public async Task<IActionResult> Exam(int id, string? reason, string? history, string? examination, string? mainIcd, string? secondaryIcds, string? diagnosisText, string? stamp)
     {
         var enc = await GetAsync(id);
         ClinicalService.EnsureActive(enc);
+        // Phần khám đã đổi kể từ lúc người này mở trang: không ghi đè, giữ lại nội dung đang nhập
+        if (stamp != null && stamp != ExamStamp(enc))
+        {
+            this.Rollback(_db);
+            var ws = await BuildAsync(id);
+            var saved = ws.Encounter;
+            ViewBag.ExamStamp = ExamStamp(saved);
+            ViewBag.ExamConflict = new Dictionary<string, string?>
+            {
+                ["Lý do"] = saved.Reason, ["Bệnh sử"] = saved.History, ["Khám lâm sàng"] = saved.Examination,
+                ["Chẩn đoán chính"] = saved.MainIcd == null ? null : saved.MainIcd.Code + " " + saved.MainIcd.Name,
+                ["Bệnh kèm"] = saved.SecondaryIcds, ["Chẩn đoán mô tả"] = saved.DiagnosisText,
+            };
+            saved.Reason = reason; saved.History = history; saved.Examination = examination;
+            saved.SecondaryIcds = secondaryIcds; saved.DiagnosisText = diagnosisText;
+            ViewBag.MainIcdText = mainIcd;
+            ViewBag.Tab = "exam";
+            return View(nameof(Details), ws);
+        }
         await _clinical.StartExamAsync(enc);
         enc.Reason = reason; enc.History = history; enc.Examination = examination;
         int? icdId = null;
