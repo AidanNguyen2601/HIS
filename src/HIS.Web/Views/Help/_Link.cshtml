@@ -1,0 +1,14 @@
+@using HIS.Web.Services.Help
+@model PageLink
+@if (HelpAccess.CanOpen(User, Model.Url))
+{
+    <a class="btn btn-sm btn-outline-primary" href="@Model.Url">@Model.Label →</a>
+}
+else if (Model.Url.StartsWith("/Portal"))
+{
+    <span class="btn btn-sm btn-outline-secondary disabled">@Model.Label · @L("đăng nhập riêng")</span>
+}
+else
+{
+    <span class="btn btn-sm btn-outline-secondary disabled">@Model.Label · @L("vai trò của bạn không mở được")</span>
+}

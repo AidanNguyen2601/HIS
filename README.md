@@ -69,6 +69,13 @@ Bấm lá cờ trên thanh trên cùng, ở trang đăng nhập hoặc cổng ng
 - Thêm chuỗi mới: trong view hoặc mã dùng `L("Câu tiếng Việt")` (có chỗ điền: `L("Đã lưu {0}.", tên)`), rồi thêm bản tiếng Anh vào `src/HIS.Web/Localization/en.json`. Kiểm thử sẽ báo chuỗi còn thiếu.
 - Không bọc `L(...)` quanh giá trị gửi lên máy chủ (`value="..."`) hoặc ghi xuống CSDL.
 
+## Trang hướng dẫn
+
+Mục **Hướng dẫn** ở cuối menu (`/Help`) gồm kịch bản nghiệp vụ theo luồng (mỗi bước có link tới trang liên quan, theo quyền của người xem) và sổ tay kèm ảnh chụp màn hình, cả tiếng Việt và tiếng Anh.
+
+- Nội dung: `src/HIS.Web/Services/Help/`. Đổi quy tắc nghiệp vụ thì sửa cả ở đây.
+- Ảnh: `src/HIS.Web/wwwroot/help/{vi,en}/`, chụp từ dữ liệu giả; giao diện đổi nhiều thì chụp lại. Ảnh là tệp tĩnh nên **xem được mà không cần đăng nhập**: không bao giờ chụp từ dữ liệu người bệnh thật.
+
 ## Giao diện
 
 Nút ☰ trên thanh tiêu đề (hoặc **Ctrl+B**) ẩn / hiện menu. Nút cấu hình cạnh tên người dùng cho phép:
