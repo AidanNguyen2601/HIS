@@ -1,17 +1,17 @@
 @model List<Prescription>
 @{
-    ViewData["Title"] = "Cấp phát thuốc";
+    ViewData["Title"] = L("Cấp phát thuốc");
     var type = ViewBag.Type as string; var status = ViewBag.Status as string;
 }
 <div class="toolbar">
     <div class="btn-group">
-        <a class="btn btn-sm @(type == null ? "btn-primary" : "btn-outline-primary")" asp-route-status="@status">Tất cả</a>
-        <a class="btn btn-sm @(type == "out" ? "btn-primary" : "btn-outline-primary")" asp-route-type="out" asp-route-status="@status">Đơn ngoại trú</a>
-        <a class="btn btn-sm @(type == "in" ? "btn-primary" : "btn-outline-primary")" asp-route-type="in" asp-route-status="@status">Y lệnh nội trú</a>
+        <a class="btn btn-sm @(type == null ? "btn-primary" : "btn-outline-primary")" asp-route-status="@status">@L("Tất cả")</a>
+        <a class="btn btn-sm @(type == "out" ? "btn-primary" : "btn-outline-primary")" asp-route-type="out" asp-route-status="@status">@L("Đơn ngoại trú")</a>
+        <a class="btn btn-sm @(type == "in" ? "btn-primary" : "btn-outline-primary")" asp-route-type="in" asp-route-status="@status">@L("Y lệnh nội trú")</a>
     </div>
     <div class="btn-group">
-        <a class="btn btn-sm @(status != "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type">Chờ cấp phát</a>
-        <a class="btn btn-sm @(status == "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type" asp-route-status="done">Đã cấp hôm nay</a>
+        <a class="btn btn-sm @(status != "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type">@L("Chờ cấp phát")</a>
+        <a class="btn btn-sm @(status == "done" ? "btn-secondary" : "btn-outline-secondary")" asp-route-type="@type" asp-route-status="done">@L("Đã cấp hôm nay")</a>
     </div>
 </div>
 @foreach (var rx in Model)
@@ -26,15 +26,15 @@
         <span class="ms-auto">
             @if (rx.Status == PrescriptionStatus.Pending)
             {
-                if (!ready) { <span class="badge text-bg-warning">@(rx.Type == PrescriptionType.Outpatient ? "Chờ người bệnh thanh toán" : "Người bệnh không còn nội trú")</span> }
-                <form asp-action="Dispense" asp-route-id="@rx.Id" method="post" class="d-inline" data-confirm="Cấp phát @rx.Number (xuất kho theo FEFO)?"><button class="btn btn-sm btn-success" disabled="@(!ready)">Cấp phát</button></form>
+                if (!ready) { <span class="badge text-bg-warning">@(rx.Type == PrescriptionType.Outpatient ? L("Chờ người bệnh thanh toán") : L("Người bệnh không còn nội trú"))</span> }
+                <form asp-action="Dispense" asp-route-id="@rx.Id" method="post" class="d-inline" data-confirm="@L("Cấp phát") @rx.Number @L("(xuất kho theo FEFO)?")"><button class="btn btn-sm btn-success" disabled="@(!ready)">@L("Cấp phát")</button></form>
             }
-            else { <span class="badge text-bg-success">Đã cấp @rx.DispensedAt.ToDateTime()</span> }
-            <a class="btn btn-sm btn-outline-secondary" asp-controller="Encounter" asp-action="PrintRx" asp-route-id="@rx.Id">In đơn</a>
+            else { <span class="badge text-bg-success">@L("Đã cấp") @rx.DispensedAt.ToDateTime()</span> }
+            <a class="btn btn-sm btn-outline-secondary" asp-controller="Encounter" asp-action="PrintRx" asp-route-id="@rx.Id">@L("In đơn")</a>
         </span>
     </div>
     <table class="table table-sm mb-0">
         @foreach (var it in rx.Items) { <tr><td style="width:40%">@it.Drug!.Name <small class="text-muted">@it.Drug.ActiveIngredient</small></td><td class="num" style="width:120px"><b>@it.Quantity.ToQty()</b> @it.Drug.Unit</td><td class="small">@it.Dosage</td></tr> }
     </table></div>
 }
-@if (!Model.Any()) { <div class="card"><div class="card-body text-muted text-center py-4">Không có đơn.</div></div> }
+@if (!Model.Any()) { <div class="card"><div class="card-body text-muted text-center py-4">@L("Không có đơn.")</div></div> }

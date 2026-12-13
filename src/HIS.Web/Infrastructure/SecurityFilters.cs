@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -73,7 +74,7 @@ public static class StaffCookie
     {
         await audit.LogAsync("Khóa tạm do sai mật khẩu xác nhận", "AppUser", c.User.GetUserId());
         await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        c.TempData["Error"] = "Nhập sai mật khẩu quá nhiều lần: tài khoản bị khóa tạm và đã đăng xuất.";
+        c.TempData["Error"] = Lang.L("Nhập sai mật khẩu quá nhiều lần: tài khoản bị khóa tạm và đã đăng xuất.");
         return c.RedirectToAction("Login", "Account");
     }
 

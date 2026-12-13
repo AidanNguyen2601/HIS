@@ -1,4 +1,5 @@
 @model EncounterWorkspace
+@{ Lang.UseVietnamese(); }
 @{
     var e = Model.Encounter; var p = e.Patient!;
     var inpatient = e.Type == EncounterType.Inpatient;

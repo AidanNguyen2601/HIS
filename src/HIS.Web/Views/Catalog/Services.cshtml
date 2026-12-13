@@ -1,12 +1,12 @@
 @model List<ServiceItem>
-@{ ViewData["Title"] = "Dịch vụ kỹ thuật"; }
+@{ ViewData["Title"] = L("Dịch vụ kỹ thuật"); }
 <form class="toolbar" method="get">
-    <select name="group" class="form-select" style="max-width:220px"><option value="">Tất cả nhóm</option>@foreach (ServiceGroup g in Enum.GetValues<ServiceGroup>()) { <option value="@g" selected="@(ViewBag.Group == g)">@g.GetDisplayName()</option> }</select>
-    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="Tên / mã dịch vụ" />
-    <button class="btn btn-outline-primary">Lọc</button>
-    <a class="btn btn-primary ms-auto" asp-action="EditService" asp-route-id="0">+ Thêm dịch vụ</a>
+    <select name="group" class="form-select" style="max-width:220px"><option value="">@L("Tất cả nhóm")</option>@foreach (ServiceGroup g in Enum.GetValues<ServiceGroup>()) { <option value="@g" selected="@(ViewBag.Group == g)">@g.GetDisplayName()</option> }</select>
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="@L("Tên / mã dịch vụ")" />
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
+    <a class="btn btn-primary ms-auto" asp-action="EditService" asp-route-id="0">+ @L("Thêm dịch vụ")</a>
 </form>
 <div class="card"><table class="table table-sm table-hover mb-0">
-    <thead><tr><th>Mã</th><th>Tên dịch vụ</th><th>Nhóm (MA_NHOM)</th><th>ĐVT</th><th class="num">Giá BHYT</th><th class="num">Giá thu phí</th><th>DM BHYT</th><th>Khoa thực hiện</th><th>Chỉ số</th><th></th></tr></thead>
-    @foreach (var s in Model) { <tr class="@(s.IsActive ? "" : "text-muted")"><td class="small">@s.Code</td><td>@s.Name</td><td>@s.Group.GetDisplayName() (@((int)s.Group))</td><td>@s.Unit</td><td class="num">@s.BhytPrice.ToMoney()</td><td class="num">@s.FeePrice.ToMoney()</td><td>@(s.IsBhyt ? "✓" : "")</td><td>@s.Department?.Name</td><td>@(s.Parameters.Count > 0 ? s.Parameters.Count : "")</td><td><a asp-action="EditService" asp-route-id="@s.Id">Sửa</a></td></tr> }
+    <thead><tr><th>@L("Mã")</th><th>@L("Tên dịch vụ")</th><th>@L("Nhóm (MA_NHOM)")</th><th>@L("ĐVT")</th><th class="num">@L("Giá BHYT")</th><th class="num">@L("Giá thu phí")</th><th>DM BHYT</th><th>@L("Khoa thực hiện")</th><th>@L("Chỉ số")</th><th></th></tr></thead>
+    @foreach (var s in Model) { <tr class="@(s.IsActive ? "" : "text-muted")"><td class="small">@s.Code</td><td>@s.Name</td><td>@s.Group.GetDisplayName() (@((int)s.Group))</td><td>@s.Unit</td><td class="num">@s.BhytPrice.ToMoney()</td><td class="num">@s.FeePrice.ToMoney()</td><td>@(s.IsBhyt ? "✓" : "")</td><td>@s.Department?.Name</td><td>@(s.Parameters.Count > 0 ? s.Parameters.Count : "")</td><td><a asp-action="EditService" asp-route-id="@s.Id">@L("Sửa")</a></td></tr> }
 </table></div>

@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +32,7 @@ public class InsuranceController : Controller
     public async Task<IActionResult> Create(int year, int month)
     {
         var b = await _xml.CreateBatchAsync(year, month);
-        TempData["Success"] = $"Đã tạo lô {b.Number}: {b.RecordCount} hồ sơ, BHYT thanh toán {b.TotalInsurance:N0} đ.";
+        TempData["Success"] = L("Đã tạo lô {0}: {1} hồ sơ, BHYT thanh toán {2:N0} đ.", b.Number, b.RecordCount, b.TotalInsurance);
         return RedirectToAction(nameof(Batch), new { id = b.Id });
     }
 
@@ -53,9 +54,9 @@ public class InsuranceController : Controller
     [HttpPost]
     public async Task<IActionResult> Delete(int id)
     {
-        var b = await _db.BhytBatches.FindAsync(id) ?? throw new BusinessException("Không tìm thấy lô.");
+        var b = await _db.BhytBatches.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy lô."));
         await _xml.DeleteBatchAsync(b);
-        TempData["Success"] = $"Đã gỡ lô {b.Number} – hồ sơ trở về trạng thái chưa gửi.";
+        TempData["Success"] = L("Đã gỡ lô {0} – hồ sơ trở về trạng thái chưa gửi.", b.Number);
         return RedirectToAction(nameof(Index), new { year = b.Year, month = b.Month });
     }
 }

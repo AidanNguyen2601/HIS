@@ -1,4 +1,5 @@
 @model Payment
+@{ Lang.UseVietnamese(); }
 @{
     var e = Model.Encounter!; var p = e.Patient!;
     var isRefund = Model.Kind == PaymentKind.Refund;

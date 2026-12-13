@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -17,21 +18,21 @@ public class CatalogController : Controller
     private readonly AuditService _audit;
     public CatalogController(HisDbContext db, AuditService audit) { _db = db; _audit = audit; }
 
-    private async Task<bool> SaveAsync<T>(T entity, int id, string what) where T : class
+    private async Task<bool> SaveAsync<T>(T entity, int id, string kind, string name) where T : class
     {
         if (!ModelState.IsValid) return false;
         try
         {
             if (id == 0) _db.Add(entity); else _db.Update(entity);
             await _db.SaveChangesAsync();
-            await _audit.LogAsync(id == 0 ? "Thêm danh mục" : "Sửa danh mục", typeof(T).Name, id == 0 ? null : id, null, what);
-            TempData["Success"] = $"Đã lưu {what}.";
+            await _audit.LogAsync(id == 0 ? "Thêm danh mục" : "Sửa danh mục", typeof(T).Name, id == 0 ? null : id, null, $"{kind} {name}");
+            TempData["Success"] = L("Đã lưu {0}.", $"{L(kind)} {name}");
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
         {
             this.Rollback(_db);
-            ModelState.AddModelError(string.Empty, "Mã đã tồn tại trong danh mục.");
+            ModelState.AddModelError(string.Empty, L("Mã đã tồn tại trong danh mục."));
             return false;
         }
     }
@@ -51,7 +52,7 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditDepartment(int id, Department m)
     {
         m.Id = id;
-        return await SaveAsync(m, id, $"khoa {m.Name}") ? RedirectToAction(nameof(Departments)) : View(m);
+        return await SaveAsync(m, id, "khoa", m.Name) ? RedirectToAction(nameof(Departments)) : View(m);
     }
 
     [Authorize(Roles = AppRoles.Managers)]
@@ -64,7 +65,7 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditRoom(int id, Room m)
     {
         m.Id = id;
-        if (await SaveAsync(m, id, $"phòng {m.Name}")) return RedirectToAction(nameof(Rooms));
+        if (await SaveAsync(m, id, "phòng", m.Name)) return RedirectToAction(nameof(Rooms));
         await DeptListAsync(); return View(m);
     }
 
@@ -86,7 +87,7 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditBed(int id, Bed m)
     {
         m.Id = id;
-        if (await SaveAsync(m, id, $"giường {m.Code}")) return RedirectToAction(nameof(Beds));
+        if (await SaveAsync(m, id, "giường", m.Code)) return RedirectToAction(nameof(Beds));
         await BedListsAsync(); return View(m);
     }
 
@@ -113,14 +114,14 @@ public class CatalogController : Controller
     {
         m.Id = id; m.Parameters = new();
         ModelState.Remove(nameof(ServiceItem.Parameters));
-        if (await SaveAsync(m, id, $"dịch vụ {m.Name}")) return RedirectToAction(nameof(EditService), new { id = m.Id });
+        if (await SaveAsync(m, id, "dịch vụ", m.Name)) return RedirectToAction(nameof(EditService), new { id = m.Id });
         await DeptListAsync(); return View(m);
     }
 
     [Authorize(Roles = AppRoles.Managers), HttpPost]
     public async Task<IActionResult> AddParameter(int serviceId, string code, string name, string? unit, decimal? refLow, decimal? refHigh, string? refText)
     {
-        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException("Nhập mã và tên chỉ số.");
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException(L("Nhập mã và tên chỉ số."));
         var order = (await _db.LabParameters.Where(p => p.ServiceItemId == serviceId).Select(p => p.SortOrder).ToListAsync()).DefaultIfEmpty(0).Max() + 1;
         _db.LabParameters.Add(new LabParameter { ServiceItemId = serviceId, Code = code.Trim().ToUpper(), Name = name.Trim(), Unit = unit, RefLow = refLow, RefHigh = refHigh, RefText = refText, SortOrder = order });
         await _db.SaveChangesAsync();
@@ -130,8 +131,8 @@ public class CatalogController : Controller
     [Authorize(Roles = AppRoles.Managers), HttpPost]
     public async Task<IActionResult> DeleteParameter(int id)
     {
-        var p = await _db.LabParameters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy chỉ số.");
-        if (await _db.LabResults.AnyAsync(r => r.LabParameterId == id)) throw new BusinessException("Chỉ số đã có kết quả xét nghiệm – không xóa được.");
+        var p = await _db.LabParameters.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy chỉ số."));
+        if (await _db.LabResults.AnyAsync(r => r.LabParameterId == id)) throw new BusinessException(L("Chỉ số đã có kết quả xét nghiệm – không xóa được."));
         _db.LabParameters.Remove(p);
         await _db.SaveChangesAsync();
         return RedirectToAction(nameof(EditService), new { id = p.ServiceItemId });
@@ -152,7 +153,7 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditDrug(int id, Drug m)
     {
         m.Id = id;
-        return await SaveAsync(m, id, $"thuốc {m.Name}") ? RedirectToAction(nameof(Drugs)) : View(m);
+        return await SaveAsync(m, id, "thuốc", m.Name) ? RedirectToAction(nameof(Drugs)) : View(m);
     }
 
     public async Task<IActionResult> Interactions() => View(await _db.DrugInteractions.OrderBy(i => i.IngredientA).ToListAsync());
@@ -160,10 +161,10 @@ public class CatalogController : Controller
     [HttpPost]
     public async Task<IActionResult> AddInteraction(string ingredientA, string ingredientB, InteractionSeverity severity, string? description)
     {
-        if (string.IsNullOrWhiteSpace(ingredientA) || string.IsNullOrWhiteSpace(ingredientB)) throw new BusinessException("Nhập đủ hai hoạt chất.");
+        if (string.IsNullOrWhiteSpace(ingredientA) || string.IsNullOrWhiteSpace(ingredientB)) throw new BusinessException(L("Nhập đủ hai hoạt chất."));
         _db.DrugInteractions.Add(new DrugInteraction { IngredientA = ingredientA.Trim(), IngredientB = ingredientB.Trim(), Severity = severity, Description = description ?? "" });
         await _db.SaveChangesAsync();
-        TempData["Success"] = "Đã thêm cặp tương tác.";
+        TempData["Success"] = L("Đã thêm cặp tương tác.");
         return RedirectToAction(nameof(Interactions));
     }
 
@@ -182,7 +183,7 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditSupplier(int id, Supplier m)
     {
         m.Id = id;
-        return await SaveAsync(m, id, $"nhà cung cấp {m.Name}") ? RedirectToAction(nameof(Suppliers)) : View(m);
+        return await SaveAsync(m, id, "nhà cung cấp", m.Name) ? RedirectToAction(nameof(Suppliers)) : View(m);
     }
 
     // ------------------------------------------------ ICD-10
@@ -199,12 +200,12 @@ public class CatalogController : Controller
     [Authorize(Roles = AppRoles.Managers), HttpPost]
     public async Task<IActionResult> AddIcd(string code, string name, string? chapter)
     {
-        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException("Nhập mã và tên bệnh.");
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new BusinessException(L("Nhập mã và tên bệnh."));
         var c = code.Trim().ToUpper();
-        if (await _db.Icds.AnyAsync(i => i.Code == c)) throw new BusinessException($"Mã {c} đã có.");
+        if (await _db.Icds.AnyAsync(i => i.Code == c)) throw new BusinessException(L("Mã {0} đã có.", c));
         _db.Icds.Add(new Icd10 { Code = c, Name = name.Trim(), Chapter = chapter });
         await _db.SaveChangesAsync();
-        TempData["Success"] = $"Đã thêm mã {c}.";
+        TempData["Success"] = L("Đã thêm mã {0}.", c);
         return RedirectToAction(nameof(Icd), new { q = c });
     }
 }

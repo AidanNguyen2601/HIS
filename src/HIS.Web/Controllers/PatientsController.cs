@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -80,7 +81,7 @@ public class PatientsController : Controller
             return View(form);
         }
         await _audit.LogAsync("Sửa thông tin bệnh nhân", "Patient", id, id);
-        TempData["Success"] = "Đã cập nhật thông tin bệnh nhân.";
+        TempData["Success"] = L("Đã cập nhật thông tin bệnh nhân.");
         return RedirectToAction(nameof(Details), new { id });
     }
 }

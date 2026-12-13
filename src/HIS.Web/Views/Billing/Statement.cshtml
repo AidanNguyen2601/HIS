@@ -1,4 +1,5 @@
 @model BillView
+@{ Lang.UseVietnamese(); }
 @{
     var e = Model.Encounter; var p = e.Patient!; var t = Model.Totals;
     ViewData["Title"] = "Bảng kê chi phí " + e.Number;

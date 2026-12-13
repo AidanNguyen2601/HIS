@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ public class AppointmentController : Controller
     public async Task<IActionResult> Book(int? patientId, string? fullName, string? phone, int roomId, DateTime scheduledAt, string? reason)
     {
         var a = await _appointments.BookAsync(patientId, fullName, phone, roomId, scheduledAt, reason);
-        TempData["Success"] = $"Đã đặt lịch {a.Number} cho {a.FullName} lúc {a.ScheduledAt.ToDateTime()}.";
+        TempData["Success"] = L("Đã đặt lịch {0} cho {1} lúc {2}.", a.Number, a.FullName, a.ScheduledAt.ToDateTime());
         return RedirectToAction(nameof(Index), new { date = a.ScheduledAt.Iso() });
     }
 
@@ -37,7 +38,7 @@ public class AppointmentController : Controller
     public async Task<IActionResult> Cancel(int id, string? reason, DateTime? date)
     {
         await _appointments.CancelAsync(id, reason);
-        TempData["Success"] = "Đã hủy lịch hẹn.";
+        TempData["Success"] = L("Đã hủy lịch hẹn.");
         return RedirectToAction(nameof(Index), new { date = date?.Iso() });
     }
 }
@@ -73,10 +74,10 @@ public class QueueController : Controller
     {
         var e = await _db.Encounters.FindAsync(encounterId);
         if (e?.ExamRoomId == null || e.Status is not (EncounterStatus.Waiting or EncounterStatus.InExam))
-            throw new BusinessException("Lượt khám không còn chờ gọi.");
+            throw new BusinessException(L("Lượt khám không còn chờ gọi."));
         _db.QueueCalls.Add(new QueueCall { RoomId = e.ExamRoomId.Value, EncounterId = e.Id, CalledAt = DateTime.Now, CalledById = User.GetUserId() });
         await _db.SaveChangesAsync();
-        TempData["Success"] = $"Đã gọi số {e.QueueNo}.";
+        TempData["Success"] = L("Đã gọi số {0}.", e.QueueNo);
         return RedirectToAction("Index", "Exam", new { roomId = e.ExamRoomId });
     }
 }
@@ -104,7 +105,7 @@ public class SurgeryController : Controller
     public async Task<IActionResult> Schedule(int id)
     {
         var item = await _surgery.Unscheduled().FirstOrDefaultAsync(i => i.Id == id);
-        if (item == null) throw new BusinessException("Chỉ định không còn chờ lên lịch.");
+        if (item == null) throw new BusinessException(L("Chỉ định không còn chờ lên lịch."));
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Operating && r.IsActive).OrderBy(r => r.Code).ToListAsync();
         ViewBag.Users = await _db.Users.Where(u => u.IsActive && (u.Role == AppRoles.Doctor || u.Role == AppRoles.Nurse)).OrderBy(u => u.Role).ThenBy(u => u.FullName).ToListAsync();
         return View(item);
@@ -115,7 +116,7 @@ public class SurgeryController : Controller
     {
         var members = userIds.Zip(roles, (u, r) => new SurgeryMemberInput(u, r)).ToList();
         var s = await _surgery.ScheduleAsync(id, roomId, scheduledAt, minutes, anesthesia, preDiagnosis, members);
-        TempData["Success"] = "Đã lên lịch.";
+        TempData["Success"] = L("Đã lên lịch.");
         return RedirectToAction(nameof(Details), new { id = s.Id });
     }
 
@@ -129,7 +130,7 @@ public class SurgeryController : Controller
     public async Task<IActionResult> Start(int id)
     {
         await _surgery.StartAsync(id);
-        TempData["Success"] = "Đã bắt đầu ca.";
+        TempData["Success"] = L("Đã bắt đầu ca.");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -137,7 +138,7 @@ public class SurgeryController : Controller
     public async Task<IActionResult> Complete(int id, string? postDiagnosis, string? report, string? complications, string? anesthesia)
     {
         await _surgery.CompleteAsync(id, postDiagnosis, report, complications, anesthesia);
-        TempData["Success"] = "Đã hoàn thành ca và trả kết quả chỉ định.";
+        TempData["Success"] = L("Đã hoàn thành ca và trả kết quả chỉ định.");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -145,7 +146,7 @@ public class SurgeryController : Controller
     public async Task<IActionResult> Cancel(int id)
     {
         await _surgery.CancelAsync(id);
-        TempData["Success"] = "Đã hủy lịch.";
+        TempData["Success"] = L("Đã hủy lịch.");
         return RedirectToAction(nameof(Index));
     }
 }
@@ -159,7 +160,7 @@ public class SupplyController : Controller
     public SupplyController(HisDbContext db, SupplyService supplies, PharmacyService pharmacy) { _db = db; _supplies = supplies; _pharmacy = pharmacy; }
 
     private async Task<Encounter> GetAsync(int id) =>
-        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
 
     public async Task<IActionResult> Use(int id, int? warehouseId)
     {
@@ -178,7 +179,7 @@ public class SupplyController : Controller
     public async Task<IActionResult> Use(int id, int warehouseId, List<QtyLineForm> lines)
     {
         var tx = await _supplies.UseAsync(await GetAsync(id), warehouseId, lines.Where(l => l.DrugId > 0).Select(l => new QtyLineInput(l.DrugId, l.Quantity)).ToList());
-        TempData["Success"] = $"Đã xuất vật tư – phiếu {tx.Number}.";
+        TempData["Success"] = L("Đã xuất vật tư – phiếu {0}.", tx.Number);
         return RedirectToAction(nameof(Use), new { id, warehouseId });
     }
 
@@ -186,7 +187,7 @@ public class SupplyController : Controller
     public async Task<IActionResult> Return(int id, int transactionId)
     {
         await _supplies.ReturnAsync(await GetAsync(id), transactionId);
-        TempData["Success"] = "Đã hoàn trả vật tư về kho và hủy chi phí.";
+        TempData["Success"] = L("Đã hoàn trả vật tư về kho và hủy chi phí.");
         return RedirectToAction(nameof(Use), new { id });
     }
 }
@@ -210,13 +211,13 @@ public class TenderController : Controller
     public async Task<IActionResult> Create(string? number, int supplierId, string? decisionNo, DateTime validFrom, DateTime validTo, List<TenderLineForm> lines)
     {
         number = number?.Trim();
-        if (string.IsNullOrEmpty(number)) throw new BusinessException("Nhập số hợp đồng.");
-        if (await _db.TenderContracts.AnyAsync(c => c.Number == number)) throw new BusinessException("Số hợp đồng đã tồn tại.");
-        if (!await _db.Suppliers.AnyAsync(s => s.Id == supplierId)) throw new BusinessException("Chọn nhà cung cấp.");
-        if (validTo < validFrom) throw new BusinessException("Ngày hết hiệu lực phải sau ngày bắt đầu.");
+        if (string.IsNullOrEmpty(number)) throw new BusinessException(L("Nhập số hợp đồng."));
+        if (await _db.TenderContracts.AnyAsync(c => c.Number == number)) throw new BusinessException(L("Số hợp đồng đã tồn tại."));
+        if (!await _db.Suppliers.AnyAsync(s => s.Id == supplierId)) throw new BusinessException(L("Chọn nhà cung cấp."));
+        if (validTo < validFrom) throw new BusinessException(L("Ngày hết hiệu lực phải sau ngày bắt đầu."));
         var items = lines.Where(l => l.DrugId > 0).ToList();
-        if (!items.Any() || items.Any(l => l.Quantity <= 0 || l.UnitPrice <= 0)) throw new BusinessException("Nhập số lượng và đơn giá trúng thầu lớn hơn 0.");
-        if (items.Select(l => l.DrugId).Distinct().Count() != items.Count) throw new BusinessException("Mỗi mặt hàng chỉ nhập một dòng.");
+        if (!items.Any() || items.Any(l => l.Quantity <= 0 || l.UnitPrice <= 0)) throw new BusinessException(L("Nhập số lượng và đơn giá trúng thầu lớn hơn 0."));
+        if (items.Select(l => l.DrugId).Distinct().Count() != items.Count) throw new BusinessException(L("Mỗi mặt hàng chỉ nhập một dòng."));
         var c = new TenderContract
         {
             Number = number, SupplierId = supplierId, DecisionNo = decisionNo, ValidFrom = validFrom.Date, ValidTo = validTo.Date,
@@ -224,7 +225,7 @@ public class TenderController : Controller
         };
         _db.TenderContracts.Add(c);
         await _db.SaveChangesAsync();
-        TempData["Success"] = $"Đã tạo hợp đồng {c.Number}.";
+        TempData["Success"] = L("Đã tạo hợp đồng {0}.", c.Number);
         return RedirectToAction(nameof(Details), new { id = c.Id });
     }
 
@@ -241,7 +242,7 @@ public class TenderController : Controller
     [HttpPost]
     public async Task<IActionResult> Toggle(int id)
     {
-        var c = await _db.TenderContracts.FindAsync(id) ?? throw new BusinessException("Không tìm thấy hợp đồng.");
+        var c = await _db.TenderContracts.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy hợp đồng."));
         c.IsActive = !c.IsActive;
         await _db.SaveChangesAsync();
         return RedirectToAction(nameof(Details), new { id });

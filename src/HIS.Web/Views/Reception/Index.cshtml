@@ -1,18 +1,18 @@
 @model List<Encounter>
-@{ ViewData["Title"] = "Danh sách tiếp đón"; }
+@{ ViewData["Title"] = L("Danh sách tiếp đón"); }
 <form class="toolbar" method="get">
-    <div><label class="form-label small mb-0">Ngày</label><input type="date" name="date" value="@(((DateTime)ViewBag.Date).Iso())" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Trạng thái</label>
-        <select name="status" class="form-select"><option value="">Tất cả</option>
+    <div><label class="form-label small mb-0">@L("Ngày")</label><input type="date" name="date" value="@(((DateTime)ViewBag.Date).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Trạng thái")</label>
+        <select name="status" class="form-select"><option value="">@L("Tất cả")</option>
             @foreach (EncounterStatus s in Enum.GetValues<EncounterStatus>()) { <option value="@s" selected="@(ViewBag.Status == s)">@s.GetDisplayName()</option> }
         </select></div>
-    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="Họ tên / mã LK / mã BN" />
-    <button class="btn btn-outline-primary">Lọc</button>
-    <a class="btn btn-primary ms-auto" asp-action="Create">+ Tiếp đón</a>
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="@L("Họ tên / mã LK / mã BN")" />
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
+    <a class="btn btn-primary ms-auto" asp-action="Create">+ @L("Tiếp đón")</a>
 </form>
 <div class="card">
     <table class="table table-hover table-sm mb-0">
-        <thead><tr><th>STT</th><th>Mã LK</th><th>Giờ</th><th>Bệnh nhân</th><th>Đối tượng</th><th>Phòng khám</th><th>Bác sĩ</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>STT</th><th>@L("Mã LK")</th><th>@L("Giờ")</th><th>@L("Bệnh nhân")</th><th>@L("Đối tượng")</th><th>@L("Phòng khám")</th><th>@L("Bác sĩ")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)
         {
@@ -21,22 +21,22 @@
                 <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td>
                 <td>@e.ReceivedAt.ToTime()</td>
                 <td><a asp-controller="Patients" asp-action="Details" asp-route-id="@e.PatientId">@e.Patient!.FullName</a> <small class="text-muted">@e.Patient!.AgeText</small></td>
-                <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span> @if (e.IsBhyt) { <small>@e.BenefitPct.ToPct()@(e.IsRightRoute ? "" : " · trái tuyến")</small> }</td>
+                <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span> @if (e.IsBhyt) { <small>@e.BenefitPct.ToPct()@(e.IsRightRoute ? "" : L(" · trái tuyến"))</small> }</td>
                 <td>@e.ExamRoom?.Name</td>
                 <td>@e.Doctor?.DisplayName</td>
                 <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span></td>
                 <td class="text-end text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary" asp-action="Ticket" asp-route-id="@e.Id">In phiếu</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Ticket" asp-route-id="@e.Id">@L("In phiếu")</a>
                     @if (e.Status == EncounterStatus.Waiting)
                     {
-                        <form asp-action="Cancel" asp-route-id="@e.Id" method="post" class="d-inline" onsubmit="const r = prompt('Lý do hủy tiếp đón?'); if (!r) return false; this.reason.value = r;">
-                            <input type="hidden" name="reason" /><button class="btn btn-sm btn-outline-danger">Hủy</button>
+                        <form asp-action="Cancel" asp-route-id="@e.Id" method="post" class="d-inline" onsubmit="@L("const r = prompt('Lý do hủy tiếp đón?'); if (!r) return false; this.reason.value = r");">
+                            <input type="hidden" name="reason" /><button class="btn btn-sm btn-outline-danger">@L("Hủy")</button>
                         </form>
                     }
                 </td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">Không có lượt tiếp đón.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">@L("Không có lượt tiếp đón.")</td></tr> }
         </tbody>
     </table>
 </div>

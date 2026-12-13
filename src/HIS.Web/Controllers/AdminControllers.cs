@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -40,14 +41,14 @@ public class UsersController : Controller
     public async Task<IActionResult> Edit(int id, UserFormViewModel vm)
     {
         vm.Id = id;
-        if (id == 0 && string.IsNullOrWhiteSpace(vm.Password)) ModelState.AddModelError(nameof(vm.Password), "Nhập mật khẩu cho tài khoản mới");
-        if (!AppRoles.All.Contains(vm.Role)) ModelState.AddModelError(nameof(vm.Role), "Vai trò không hợp lệ");
+        if (id == 0 && string.IsNullOrWhiteSpace(vm.Password)) ModelState.AddModelError(nameof(vm.Password), L("Nhập mật khẩu cho tài khoản mới"));
+        if (!AppRoles.All.Contains(vm.Role)) ModelState.AddModelError(nameof(vm.Role), L("Vai trò không hợp lệ"));
         var username = vm.Username.Trim().ToLower();
-        if (await _db.Users.AnyAsync(u => u.Username == username && u.Id != id)) ModelState.AddModelError(nameof(vm.Username), "Tên đăng nhập đã tồn tại");
-        if (id == User.GetUserId() && (!vm.IsActive || vm.Role != AppRoles.Admin)) ModelState.AddModelError(string.Empty, "Không tự khóa hoặc hạ quyền tài khoản đang đăng nhập.");
+        if (await _db.Users.AnyAsync(u => u.Username == username && u.Id != id)) ModelState.AddModelError(nameof(vm.Username), L("Tên đăng nhập đã tồn tại"));
+        if (id == User.GetUserId() && (!vm.IsActive || vm.Role != AppRoles.Admin)) ModelState.AddModelError(string.Empty, L("Không tự khóa hoặc hạ quyền tài khoản đang đăng nhập."));
         if (!string.IsNullOrWhiteSpace(vm.Password) && PasswordPolicy.Check(vm.Password, username) is { } weak) ModelState.AddModelError(nameof(vm.Password), weak);
         if (!ModelState.IsValid) { await ListsAsync(); return View(vm); }
-        var u = id == 0 ? new AppUser { CreatedAt = DateTime.Now } : await _db.Users.FindAsync(id) ?? throw new BusinessException("Không tìm thấy người dùng.");
+        var u = id == 0 ? new AppUser { CreatedAt = DateTime.Now } : await _db.Users.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy người dùng."));
         var self = id == User.GetUserId();
         var reset = !string.IsNullOrWhiteSpace(vm.Password);
         var revoke = reset || u.Role != vm.Role || u.DepartmentId != vm.DepartmentId || u.IsActive != vm.IsActive || u.Username != username;
@@ -60,8 +61,8 @@ public class UsersController : Controller
         if (id == 0) _db.Users.Add(u);
         await _db.SaveChangesAsync();
         if (self && revoke) await StaffCookie.SignInAsync(HttpContext, u, false);
-        await _audit.LogAsync(id == 0 ? "Tạo người dùng" : "Sửa người dùng", "AppUser", u.Id, null, $"{u.Username} – {AppRoles.DisplayName(u.Role)}");
-        TempData["Success"] = $"Đã lưu tài khoản {u.Username}.";
+        await _audit.LogAsync(id == 0 ? "Tạo người dùng" : "Sửa người dùng", "AppUser", u.Id, null, $"{u.Username} – {AppRoles.VietnameseName(u.Role)}");
+        TempData["Success"] = L("Đã lưu tài khoản {0}.", u.Username);
         return RedirectToAction(nameof(Index));
     }
 }
@@ -78,7 +79,7 @@ public class ReportsController : Controller
     {
         var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
         var charges = await _db.Charges.Where(c => !c.IsCancelled && c.Encounter!.Status == EncounterStatus.Settled && c.Encounter.SettledAt >= f && c.Encounter.SettledAt < t)
-            .Select(c => new { c.XmlGroup, Dept = c.Department != null ? c.Department.Name : "(không xác định)", c.Amount, c.InsurancePays, c.PatientCoPay, c.PatientSelfPay, Cat = c.Encounter!.Category, Type = c.Encounter.Type })
+            .Select(c => new { c.XmlGroup, Dept = c.Department != null ? c.Department.Name : L("(không xác định)"), c.Amount, c.InsurancePays, c.PatientCoPay, c.PatientSelfPay, Cat = c.Encounter!.Category, Type = c.Encounter.Type })
             .ToListAsync();
         ViewBag.From = f; ViewBag.To = t.AddDays(-1);
         ViewBag.ByGroup = charges.GroupBy(c => c.XmlGroup).Select(g => new RevenueRow(GroupName(g.Key), g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
@@ -91,8 +92,8 @@ public class ReportsController : Controller
 
     public static string GroupName(int g) => g switch
     {
-        1 => "Xét nghiệm", 2 => "Chẩn đoán hình ảnh", 3 => "Thăm dò chức năng", 4 => "Thuốc", 7 => "Máu", 8 => "Thủ thuật, phẫu thuật",
-        10 => "Vật tư y tế", 12 => "Vận chuyển", 13 => "Khám bệnh", 15 => "Ngày giường", _ => "Khác"
+        1 => L("Xét nghiệm"), 2 => L("Chẩn đoán hình ảnh"), 3 => L("Thăm dò chức năng"), 4 => L("Thuốc"), 7 => L("Máu"), 8 => L("Thủ thuật, phẫu thuật"),
+        10 => L("Vật tư y tế"), 12 => L("Vận chuyển"), 13 => L("Khám bệnh"), 15 => L("Ngày giường"), _ => L("Khác")
     };
 
     /// <summary>Hoạt động khám chữa bệnh</summary>

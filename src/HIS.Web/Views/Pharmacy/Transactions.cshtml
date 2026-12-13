@@ -1,24 +1,24 @@
 @model PagedList<StockTransaction>
 @{
-    ViewData["Title"] = "Phiếu kho";
+    ViewData["Title"] = L("Phiếu kho");
     var whs = (List<Warehouse>)ViewBag.Warehouses; var values = (Dictionary<int, decimal>)ViewBag.Values;
 }
 <form class="toolbar" method="get">
-    <div><label class="form-label small mb-0">Từ</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Đến</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Loại</label><select name="type" class="form-select"><option value="">Tất cả</option>@foreach (StockTxType t in Enum.GetValues<StockTxType>()) { <option value="@t" selected="@(ViewBag.Type == t)">@t.GetDisplayName()</option> }</select></div>
-    <div><label class="form-label small mb-0">Kho</label><select name="warehouseId" class="form-select"><option value="">Tất cả</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(w.Id == (int?)ViewBag.WarehouseId)">@w.Name</option> }</select></div>
-    <button class="btn btn-outline-primary">Lọc</button>
+    <div><label class="form-label small mb-0">@L("Từ")</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Đến")</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Loại")</label><select name="type" class="form-select"><option value="">@L("Tất cả")</option>@foreach (StockTxType t in Enum.GetValues<StockTxType>()) { <option value="@t" selected="@(ViewBag.Type == t)">@t.GetDisplayName()</option> }</select></div>
+    <div><label class="form-label small mb-0">@L("Kho")</label><select name="warehouseId" class="form-select"><option value="">@L("Tất cả")</option>@foreach (var w in whs) { <option value="@w.Id" selected="@(w.Id == (int?)ViewBag.WarehouseId)">@w.Name</option> }</select></div>
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card">
     <table class="table table-hover table-sm mb-0">
-        <thead><tr><th>Số phiếu</th><th>Ngày</th><th>Loại</th><th>Kho</th><th>Đối ứng</th><th class="num">Giá trị</th><th>Người lập</th><th>Ghi chú</th></tr></thead>
+        <thead><tr><th>@L("Số phiếu")</th><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Kho")</th><th>@L("Đối ứng")</th><th class="num">@L("Giá trị")</th><th>@L("Người lập")</th><th>@L("Ghi chú")</th></tr></thead>
         @foreach (var t in Model.Items)
         {
             <tr><td><a asp-action="Transaction" asp-route-id="@t.Id">@t.Number</a></td><td>@t.Date.ToDateTime()</td><td>@t.Type.GetDisplayName()</td><td>@t.Warehouse?.Name</td>
                 <td>@(t.CounterWarehouse?.Name ?? t.Supplier?.Name)</td><td class="num">@values.GetValueOrDefault(t.Id).ToMoney()</td><td>@t.CreatedBy?.FullName</td><td class="small">@t.Note</td></tr>
         }
-        @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có phiếu.</td></tr> }
+        @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">@L("Không có phiếu.")</td></tr> }
     </table>
 </div>
 <partial name="_Pager" model="(Model.Page, Model.TotalPages)" />

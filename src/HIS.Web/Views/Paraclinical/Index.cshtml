@@ -3,22 +3,22 @@
     var kind = ViewBag.Kind as string;
     var status = ViewBag.Status as string;
     var paid = (Dictionary<int, bool>)ViewBag.Paid;
-    ViewData["Title"] = kind switch { "imaging" => "CĐHA – Thăm dò chức năng", "procedure" => "Thủ thuật", _ => "Xét nghiệm" };
+    ViewData["Title"] = kind switch { "imaging" => L("CĐHA – Thăm dò chức năng"), "procedure" => L("Thủ thuật"), _ => L("Xét nghiệm") };
 }
 <form class="toolbar" method="get">
     <input type="hidden" name="kind" value="@kind" />
     <div class="btn-group">
-        <a class="btn btn-sm @(status == "pending" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="pending">Chờ thực hiện</a>
-        <a class="btn btn-sm @(status == "done" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="done">Đã có kết quả</a>
+        <a class="btn btn-sm @(status == "pending" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="pending">@L("Chờ thực hiện")</a>
+        <a class="btn btn-sm @(status == "done" ? "btn-primary" : "btn-outline-primary")" asp-route-kind="@kind" asp-route-status="done">@L("Đã có kết quả")</a>
     </div>
     <input type="hidden" name="status" value="@status" />
     @if (status == "done") { <input type="date" name="date" value="@(((DateTime)ViewBag.Date).Iso())" class="form-control" style="max-width:170px" /> }
-    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="Họ tên / mã LK / số phiếu" />
-    <button class="btn btn-outline-primary">Lọc</button>
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:260px" placeholder="@L("Họ tên / mã LK / số phiếu")" />
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card">
     <table class="table table-hover table-sm mb-0">
-        <thead><tr><th>Chỉ định lúc</th><th>Phiếu</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Khoa chỉ định</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>@L("Chỉ định lúc")</th><th>@L("Phiếu")</th><th>@L("Bệnh nhân")</th><th>@L("Dịch vụ")</th><th>@L("Khoa chỉ định")</th><th>@L("Thanh toán")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var i in Model)
         {
@@ -30,20 +30,20 @@
                 <td><b>@e.Patient!.FullName</b> <small class="text-muted">@e.Patient.AgeText · @e.Number</small></td>
                 <td>@i.ServiceItem!.Name</td>
                 <td>@i.ServiceOrder.Department?.Name</td>
-                <td>@if (!needPay) { <span class="badge text-bg-light border">@(e.IsBhyt ? "BHYT" : e.Type == EncounterType.Inpatient ? "Nội trú" : "Cấp cứu")</span> }
-                    else if (paid.GetValueOrDefault(i.Id)) { <span class="badge text-bg-success">Đã đóng tiền</span> }
-                    else { <span class="badge text-bg-danger">Chưa đóng tiền</span> }</td>
+                <td>@if (!needPay) { <span class="badge text-bg-light border">@(e.IsBhyt ? "BHYT" : e.Type == EncounterType.Inpatient ? L("Nội trú") : L("Cấp cứu"))</span> }
+                    else if (paid.GetValueOrDefault(i.Id)) { <span class="badge text-bg-success">@L("Đã đóng tiền")</span> }
+                    else { <span class="badge text-bg-danger">@L("Chưa đóng tiền")</span> }</td>
                 <td><span class="badge @Badges.Css(i.Status)">@i.Status.GetDisplayName()</span> <small class="text-muted">@i.PerformedBy?.FullName</small></td>
                 <td class="text-end text-nowrap">
                     @if (i.Status == OrderItemStatus.Ordered && User.InAny(AppRoles.Paraclinical + "," + AppRoles.Nurse))
                     {
-                        <form asp-action="Start" asp-route-id="@i.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-primary" disabled="@(needPay && !paid.GetValueOrDefault(i.Id))">Thực hiện</button></form>
+                        <form asp-action="Start" asp-route-id="@i.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-primary" disabled="@(needPay && !paid.GetValueOrDefault(i.Id))">@L("Thực hiện")</button></form>
                     }
-                    <a class="btn btn-sm btn-primary" asp-action="Result" asp-route-id="@i.Id">@(i.Status == OrderItemStatus.Completed ? "Xem" : "Nhập KQ")</a>
+                    <a class="btn btn-sm btn-primary" asp-action="Result" asp-route-id="@i.Id">@(i.Status == OrderItemStatus.Completed ? L("Xem") : L("Nhập KQ"))</a>
                 </td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có chỉ định.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">@L("Không có chỉ định.")</td></tr> }
         </tbody>
     </table>
 </div>

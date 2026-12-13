@@ -1,23 +1,23 @@
 @model List<Encounter>
 @{
-    ViewData["Title"] = "Thu ngân viện phí";
+    ViewData["Title"] = L("Thu ngân viện phí");
     var tab = ViewBag.Tab as string; var counts = (Dictionary<string, int>)ViewBag.Counts;
 }
 <ul class="nav nav-tabs mb-3">
-    <li class="nav-item"><a class="nav-link @(tab == "due" ? "active" : "")" asp-route-tab="due">Chờ thanh toán <span class="badge text-bg-warning">@counts["due"]</span></a></li>
-    <li class="nav-item"><a class="nav-link @(tab == "prepay" ? "active" : "")" asp-route-tab="prepay">Thu trước dịch vụ <span class="badge text-bg-danger">@counts["prepay"]</span></a></li>
-    <li class="nav-item"><a class="nav-link @(tab == "inpatient" ? "active" : "")" asp-route-tab="inpatient">Nội trú – tạm ứng <span class="badge text-bg-info">@counts["inpatient"]</span></a></li>
-    <li class="nav-item"><a class="nav-link @(tab == "settled" ? "active" : "")" asp-route-tab="settled">Đã quyết toán</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "due" ? "active" : "")" asp-route-tab="due">@L("Chờ thanh toán") <span class="badge text-bg-warning">@counts["due"]</span></a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "prepay" ? "active" : "")" asp-route-tab="prepay">@L("Thu trước dịch vụ") <span class="badge text-bg-danger">@counts["prepay"]</span></a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "inpatient" ? "active" : "")" asp-route-tab="inpatient">@L("Nội trú – tạm ứng") <span class="badge text-bg-info">@counts["inpatient"]</span></a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "settled" ? "active" : "")" asp-route-tab="settled">@L("Đã quyết toán")</a></li>
 </ul>
 <form class="toolbar" method="get">
     <input type="hidden" name="tab" value="@tab" />
     @if (tab == "settled") { <input type="date" name="date" value="@(((DateTime)ViewBag.Date).Iso())" class="form-control" style="max-width:170px" /> }
-    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:300px" placeholder="Họ tên / mã hồ sơ / mã BN" autofocus />
-    <button class="btn btn-outline-primary">Tìm</button>
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:300px" placeholder="@L("Họ tên / mã hồ sơ / mã BN")" autofocus />
+    <button class="btn btn-outline-primary">@L("Tìm")</button>
 </form>
 <div class="card">
     <table class="table table-hover mb-0">
-        <thead><tr><th>Mã LK</th><th>Bệnh nhân</th><th>Loại</th><th>Đối tượng</th><th>Khoa</th><th>@(tab == "settled" ? "Quyết toán lúc" : "Kết thúc / vào")</th><th>Trạng thái</th>@if (tab == "settled") { <th class="num">Tổng chi phí</th><th class="num">NB trả</th> }<th></th></tr></thead>
+        <thead><tr><th>@L("Mã LK")</th><th>@L("Bệnh nhân")</th><th>@L("Loại")</th><th>@L("Đối tượng")</th><th>@L("Khoa")</th><th>@(tab == "settled" ? L("Quyết toán lúc") : L("Kết thúc / vào"))</th><th>@L("Trạng thái")</th>@if (tab == "settled") { <th class="num">@L("Tổng chi phí")</th><th class="num">@L("NB trả")</th> }<th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)
         {
@@ -30,10 +30,10 @@
                 <td>@((tab == "settled" ? e.SettledAt : e.EndedAt ?? e.AdmittedAt ?? e.ReceivedAt).ToDateTime())</td>
                 <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span></td>
                 @if (tab == "settled") { <td class="num">@e.TotalCost.ToMoney()</td><td class="num">@e.PatientPays.ToMoney()</td> }
-                <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@e.Id">Mở bảng kê</a></td>
+                <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@e.Id">@L("Mở bảng kê")</a></td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">Không có hồ sơ.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">@L("Không có hồ sơ.")</td></tr> }
         </tbody>
     </table>
 </div>

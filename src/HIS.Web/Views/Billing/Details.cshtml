@@ -2,7 +2,7 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
     var e = Model.Encounter; var p = e.Patient!; var t = Model.Totals;
-    ViewData["Title"] = $"Viện phí {e.Number} – {p.FullName}";
+    ViewData["Title"] = L("Viện phí {0} – {1}", e.Number, p.FullName);
     var canSettle = e.Status is EncounterStatus.ExamDone or EncounterStatus.Discharged;
     var feeOutpatient = e.Category == PatientCategory.Fee && e.Type == EncounterType.Outpatient && !e.IsLocked;
     var unprepaid = feeOutpatient ? Model.Unprepaid : new List<Charge>();
@@ -10,19 +10,19 @@
 }
 <div class="card mb-3"><div class="card-body py-2 d-flex flex-wrap gap-4 align-items-center">
     <div><div class="fs-5 fw-bold">@p.FullName</div><div class="small text-muted">@p.Code · @p.Gender.GetDisplayName() · @p.DateOfBirth.ToDate() · @p.Address</div></div>
-    <div class="small">Hồ sơ <b>@e.Number</b> · @e.Type.GetDisplayName() · @e.Department?.Name<br />@e.ReceivedAt.ToDateTime() → @e.EndedAt.ToDateTime()</div>
+    <div class="small">@L("Hồ sơ") <b>@e.Number</b> · @e.Type.GetDisplayName() · @e.Department?.Name<br />@e.ReceivedAt.ToDateTime() → @e.EndedAt.ToDateTime()</div>
     <div class="small"><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span>
-        @if (e.IsBhyt) { <span>@e.CardNo · thẻ @e.BenefitPct.ToPct() · @(e.IsRightRoute || e.IsEmergency ? "đúng tuyến" : "không đúng tuyến")</span> }</div>
+        @if (e.IsBhyt) { <span>@e.CardNo · @L("thẻ") @e.BenefitPct.ToPct() · @(e.IsRightRoute || e.IsEmergency ? L("đúng tuyến") : L("không đúng tuyến"))</span> }</div>
     <div class="ms-auto"><span class="badge fs-6 @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span>
-        <a class="btn btn-sm btn-outline-secondary ms-2" asp-action="Statement" asp-route-id="@e.Id">In bảng kê 01/BV</a>
-        <a class="btn btn-sm btn-link" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">Bệnh án</a></div>
+        <a class="btn btn-sm btn-outline-secondary ms-2" asp-action="Statement" asp-route-id="@e.Id">@L("In bảng kê 01/BV")</a>
+        <a class="btn btn-sm btn-link" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@L("Bệnh án")</a></div>
 </div></div>
 
 <div class="row g-3">
 <div class="col-xl-8">
-    <div class="card mb-3"><div class="card-header">Chi phí khám chữa bệnh</div>
+    <div class="card mb-3"><div class="card-header">@L("Chi phí khám chữa bệnh")</div>
         <table class="table table-sm mb-0">
-            <thead><tr><th>Nội dung</th><th>ĐVT</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th class="num">Phần BHYT</th><th class="num">BHYT trả</th><th class="num">NB cùng CT</th><th class="num">NB tự trả</th><th></th></tr></thead>
+            <thead><tr><th>@L("Nội dung")</th><th>@L("ĐVT")</th><th class="num">SL</th><th class="num">@L("Đơn giá")</th><th class="num">@L("Thành tiền")</th><th class="num">@L("Phần BHYT")</th><th class="num">@L("BHYT trả")</th><th class="num">@L("NB cùng CT")</th><th class="num">@L("NB tự trả")</th><th></th></tr></thead>
             @foreach (var g in Model.Charges.GroupBy(c => c.XmlGroup))
             {
                 var act = g.Where(c => !c.IsCancelled).ToList();
@@ -30,114 +30,114 @@
                 @foreach (var c in g)
                 {
                     <tr class="small @(c.IsCancelled ? "text-decoration-line-through text-muted" : "")">
-                        <td>@c.Name @if (!c.IsBhytCovered && e.IsBhyt) { <span class="badge text-bg-light border">ngoài DM</span> } @if (c.BhytRatePct is > 0 and < 100) { <span class="badge text-bg-light border">TL @c.BhytRatePct.ToPct()</span> }</td>
+                        <td>@c.Name @if (!c.IsBhytCovered && e.IsBhyt) { <span class="badge text-bg-light border">@L("ngoài DM")</span> } @if (c.BhytRatePct is > 0 and < 100) { <span class="badge text-bg-light border">TL @c.BhytRatePct.ToPct()</span> }</td>
                         <td>@c.Unit</td><td class="num">@c.Quantity.ToQty()</td><td class="num">@c.UnitPrice.ToMoney()</td><td class="num">@c.Amount.ToMoney()</td>
                         <td class="num">@c.BhytAmount.ToMoney()</td><td class="num">@c.InsurancePays.ToMoney()</td><td class="num">@c.PatientCoPay.ToMoney()</td><td class="num">@c.PatientSelfPay.ToMoney()</td>
-                        <td>@if (c.PrepaymentId != null) { <span class="badge text-bg-success">đã thu</span> }</td>
+                        <td>@if (c.PrepaymentId != null) { <span class="badge text-bg-success">@L("đã thu")</span> }</td>
                     </tr>
                 }
             }
-            <tr class="fw-bold"><td colspan="4" class="text-end">Tổng cộng</td><td class="num">@t.Total.ToMoney()</td><td class="num">@t.BhytBase.ToMoney()</td><td class="num">@t.InsurancePays.ToMoney()</td><td class="num">@t.CoPay.ToMoney()</td><td class="num">@t.SelfPay.ToMoney()</td><td></td></tr>
+            <tr class="fw-bold"><td colspan="4" class="text-end">@L("Tổng cộng")</td><td class="num">@t.Total.ToMoney()</td><td class="num">@t.BhytBase.ToMoney()</td><td class="num">@t.InsurancePays.ToMoney()</td><td class="num">@t.CoPay.ToMoney()</td><td class="num">@t.SelfPay.ToMoney()</td><td></td></tr>
         </table>
     </div>
-    <div class="card"><div class="card-header">Phiếu thu / chi</div>
+    <div class="card"><div class="card-header">@L("Phiếu thu / chi")</div>
         <table class="table table-sm mb-0">
-            <thead><tr><th>Số phiếu</th><th>Thời gian</th><th>Loại</th><th>Hình thức</th><th class="num">Số tiền</th><th>Thu ngân</th><th>Ghi chú</th><th></th></tr></thead>
+            <thead><tr><th>@L("Số phiếu")</th><th>@L("Thời gian")</th><th>@L("Loại")</th><th>@L("Hình thức")</th><th class="num">@L("Số tiền")</th><th>@L("Thu ngân")</th><th>@L("Ghi chú")</th><th></th></tr></thead>
             @foreach (var pay in Model.Payments)
             {
                 <tr class="@(pay.IsCancelled ? "text-decoration-line-through text-muted" : "")">
                     <td><a asp-action="Receipt" asp-route-id="@pay.Id">@pay.Number</a></td><td>@pay.PaidAt.ToDateTime()</td><td>@pay.Kind.GetDisplayName()</td><td>@pay.Method.GetDisplayName()</td>
                     <td class="num @(pay.Kind == PaymentKind.Refund ? "bad" : "")">@(pay.Kind == PaymentKind.Refund ? "-" : "")@pay.Amount.ToMoney()</td><td>@pay.Cashier?.FullName</td>
-                    <td class="small">@pay.Note @if (pay.IsCancelled) { <span class="text-danger">(hủy: @pay.CancelReason)</span> }</td>
+                    <td class="small">@pay.Note @if (pay.IsCancelled) { <span class="text-danger">@L("(hủy"): @pay.CancelReason)</span> }</td>
                     <td>@if (!pay.IsCancelled && !e.IsLocked && isCashier)
                         {
-                            <form asp-action="CancelPayment" method="post" onsubmit="const r = prompt('Lý do hủy phiếu @pay.Number?'); if (!r) return false; this.reason.value = r;">
-                                <input type="hidden" name="paymentId" value="@pay.Id" /><input type="hidden" name="reason" /><button class="btn btn-sm btn-link text-danger p-0">Hủy</button></form>
+                            <form asp-action="CancelPayment" method="post" onsubmit="@L("const r = prompt('Lý do hủy phiếu") @pay.Number?'); if (!r) return false; this.reason.value = r;">
+                                <input type="hidden" name="paymentId" value="@pay.Id" /><input type="hidden" name="reason" /><button class="btn btn-sm btn-link text-danger p-0">@L("Hủy")</button></form>
                         }</td>
                 </tr>
             }
-            @if (!Model.Payments.Any()) { <tr><td colspan="8" class="text-muted">Chưa có phiếu thu.</td></tr> }
+            @if (!Model.Payments.Any()) { <tr><td colspan="8" class="text-muted">@L("Chưa có phiếu thu.")</td></tr> }
         </table>
     </div>
 </div>
 <div class="col-xl-4">
-    <div class="card mb-3"><div class="card-header">Tổng hợp</div><div class="card-body">
+    <div class="card mb-3"><div class="card-header">@L("Tổng hợp")</div><div class="card-body">
         <table class="table table-sm mb-0">
-            <tr><td>Tổng chi phí</td><td class="num fw-bold">@t.Total.ToMoney()</td></tr>
+            <tr><td>@L("Tổng chi phí")</td><td class="num fw-bold">@t.Total.ToMoney()</td></tr>
             @if (e.IsBhyt)
             {
-                <tr><td>Chi phí trong phạm vi BHYT</td><td class="num">@t.BhytBase.ToMoney()</td></tr>
-                <tr><td>Mức hưởng áp dụng</td><td class="num">@t.AppliedBenefitPct.ToPct()</td></tr>
-                <tr><td>BHYT thanh toán</td><td class="num">@t.InsurancePays.ToMoney()</td></tr>
-                <tr><td>Người bệnh cùng chi trả</td><td class="num">@t.CoPay.ToMoney()</td></tr>
+                <tr><td>@L("Chi phí trong phạm vi BHYT")</td><td class="num">@t.BhytBase.ToMoney()</td></tr>
+                <tr><td>@L("Mức hưởng áp dụng")</td><td class="num">@t.AppliedBenefitPct.ToPct()</td></tr>
+                <tr><td>@L("BHYT thanh toán")</td><td class="num">@t.InsurancePays.ToMoney()</td></tr>
+                <tr><td>@L("Người bệnh cùng chi trả")</td><td class="num">@t.CoPay.ToMoney()</td></tr>
             }
-            <tr><td>Người bệnh tự trả</td><td class="num">@t.SelfPay.ToMoney()</td></tr>
-            <tr class="fw-bold"><td>Người bệnh phải trả</td><td class="num">@t.PatientPays.ToMoney()</td></tr>
-            <tr><td>Đã tạm ứng</td><td class="num">@t.Deposits.ToMoney()</td></tr>
-            <tr><td>Đã thu trước</td><td class="num">@t.Prepayments.ToMoney()</td></tr>
-            @if (t.Settled > 0 || t.Refunds > 0) { <tr><td>Thanh toán / hoàn trả</td><td class="num">@t.Settled.ToMoney() / -@t.Refunds.ToMoney()</td></tr> }
-            <tr class="fs-5 fw-bold @(t.Due > 0 ? "bad" : t.Due < 0 ? "good" : "")"><td>@(t.Due >= 0 ? "Còn phải thu" : "Phải hoàn trả")</td><td class="num">@Math.Abs(t.Due).ToMoney()</td></tr>
+            <tr><td>@L("Người bệnh tự trả")</td><td class="num">@t.SelfPay.ToMoney()</td></tr>
+            <tr class="fw-bold"><td>@L("Người bệnh phải trả")</td><td class="num">@t.PatientPays.ToMoney()</td></tr>
+            <tr><td>@L("Đã tạm ứng")</td><td class="num">@t.Deposits.ToMoney()</td></tr>
+            <tr><td>@L("Đã thu trước")</td><td class="num">@t.Prepayments.ToMoney()</td></tr>
+            @if (t.Settled > 0 || t.Refunds > 0) { <tr><td>@L("Thanh toán / hoàn trả")</td><td class="num">@t.Settled.ToMoney() / -@t.Refunds.ToMoney()</td></tr> }
+            <tr class="fs-5 fw-bold @(t.Due > 0 ? "bad" : t.Due < 0 ? "good" : "")"><td>@(t.Due >= 0 ? L("Còn phải thu") : L("Phải hoàn trả"))</td><td class="num">@Math.Abs(t.Due).ToMoney()</td></tr>
         </table>
-        @if (t.LowCostRuleApplied) { <div class="small text-muted mt-1">Tổng chi phí BHYT dưới 15% lương cơ sở → BHYT thanh toán 100%.</div> }
-        @if (Math.Abs(t.Due) > 0) { <div class="small fst-italic mt-1">Bằng chữ: @VietnameseNumber.ToWords(Math.Abs(t.Due))</div> }
+        @if (t.LowCostRuleApplied) { <div class="small text-muted mt-1">@L("Tổng chi phí BHYT dưới 15% lương cơ sở → BHYT thanh toán 100%.")</div> }
+        @if (Math.Abs(t.Due) > 0) { <div class="small fst-italic mt-1">@L("Bằng chữ"): @VietnameseNumber.ToWords(Math.Abs(t.Due))</div> }
     </div></div>
 
     @if (isCashier && t.Due > 0 && !e.IsLocked && !string.IsNullOrWhiteSpace(Cfg.Value.BankBin) && !string.IsNullOrWhiteSpace(Cfg.Value.BankAccountNo))
     {
         var payload = VietQr.Payload(Cfg.Value.BankBin.Trim(), Cfg.Value.BankAccountNo.Trim(), t.Due, "HIS " + e.Number);
         var png = new QRCoder.PngByteQRCode(new QRCoder.QRCodeGenerator().CreateQrCode(payload, QRCoder.QRCodeGenerator.ECCLevel.M)).GetGraphic(5);
-        <div class="card mb-3"><div class="card-header">Chuyển khoản / QR</div><div class="card-body text-center">
-            <img src="data:image/png;base64,@Convert.ToBase64String(png)" alt="Mã VietQR" class="img-fluid" style="max-width:220px" data-payload="@payload" />
-            <div class="small">@Cfg.Value.BankAccountName · @Cfg.Value.BankAccountNo<br />Số tiền <b>@t.Due.ToMoney()</b> đ · Nội dung <b>HIS @e.Number</b></div>
-            <div class="small text-muted mt-1">Hệ thống không tự đối soát: kiểm tra tiền đã về rồi mới chọn hình thức "Chuyển khoản / QR" khi thu.</div>
+        <div class="card mb-3"><div class="card-header">@L("Chuyển khoản / QR")</div><div class="card-body text-center">
+            <img src="data:image/png;base64,@Convert.ToBase64String(png)" alt="@L("Mã VietQR")" class="img-fluid" style="max-width:220px" data-payload="@payload" />
+            <div class="small">@Cfg.Value.BankAccountName · @Cfg.Value.BankAccountNo<br />@L("Số tiền") <b>@t.Due.ToMoney()</b> @L("đ · Nội dung") <b>HIS @e.Number</b></div>
+            <div class="small text-muted mt-1">@L("Hệ thống không tự đối soát: kiểm tra tiền đã về rồi mới chọn hình thức \"Chuyển khoản / QR\" khi thu.")</div>
         </div></div>
     }
     @if (isCashier && canSettle)
     {
-        <div class="card border-success mb-3"><div class="card-header text-success">Quyết toán @(e.Type == EncounterType.Inpatient ? "ra viện" : "khám bệnh")</div><div class="card-body">
-            <form asp-action="Settle" asp-route-id="@e.Id" method="post" data-confirm="Quyết toán hồ sơ @e.Number? @(t.Due >= 0 ? "Thu " + t.Due.ToMoney() : "Hoàn trả " + (-t.Due).ToMoney()) đ – hồ sơ sẽ bị khóa.">
+        <div class="card border-success mb-3"><div class="card-header text-success">@L("Quyết toán") @(e.Type == EncounterType.Inpatient ? L("ra viện") : L("khám bệnh"))</div><div class="card-body">
+            <form asp-action="Settle" asp-route-id="@e.Id" method="post" data-confirm="@L("Quyết toán hồ sơ") @e.Number? @(t.Due >= 0 ? L("Thu ") + t.Due.ToMoney() : L("Hoàn trả ") + (-t.Due).ToMoney()) @L("đ – hồ sơ sẽ bị khóa.")">
                 <select name="method" class="form-select mb-2">@foreach (PaymentMethod m in Enum.GetValues<PaymentMethod>()) { <option value="@m">@m.GetDisplayName()</option> }</select>
-                <button class="btn btn-success w-100">@(t.Due > 0 ? $"Thu {t.Due.ToMoney()} đ & quyết toán" : t.Due < 0 ? $"Hoàn trả {(-t.Due).ToMoney()} đ & quyết toán" : "Quyết toán")</button>
+                <button class="btn btn-success w-100">@(t.Due > 0 ? L("Thu {0} đ & quyết toán", t.Due.ToMoney()) : t.Due < 0 ? L("Hoàn trả {0} đ & quyết toán", (-t.Due).ToMoney()) : L("Quyết toán"))</button>
             </form>
         </div></div>
     }
     @if (isCashier && unprepaid.Any())
     {
-        <div class="card border-danger mb-3"><div class="card-header text-danger">Thu trước dịch vụ cận lâm sàng</div><div class="card-body">
+        <div class="card border-danger mb-3"><div class="card-header text-danger">@L("Thu trước dịch vụ cận lâm sàng")</div><div class="card-body">
             <form asp-action="Prepay" asp-route-id="@e.Id" method="post" data-prepay>
                 @foreach (var c in unprepaid) { <div class="form-check"><input class="form-check-input" type="checkbox" name="chargeIds" value="@c.Id" id="c@(c.Id)" checked data-amount="@((c.Quantity * c.UnitPrice).Raw())" /><label class="form-check-label small" for="c@(c.Id)">@c.Name – @((c.Quantity * c.UnitPrice).ToMoney())</label></div> }
-                <div class="my-2">Tổng thu: <b data-prepay-total></b> đ</div>
+                <div class="my-2">@L("Tổng thu"): <b data-prepay-total></b> @L("đ")</div>
                 <select name="method" class="form-select mb-2">@foreach (PaymentMethod m in Enum.GetValues<PaymentMethod>()) { <option value="@m">@m.GetDisplayName()</option> }</select>
-                <button class="btn btn-danger w-100">Thu tiền</button>
+                <button class="btn btn-danger w-100">@L("Thu tiền")</button>
             </form>
         </div></div>
     }
     @if (isCashier && e.Status == EncounterStatus.Admitted)
     {
-        <div class="card border-info mb-3"><div class="card-header text-info">Thu tạm ứng</div><div class="card-body">
+        <div class="card border-info mb-3"><div class="card-header text-info">@L("Thu tạm ứng")</div><div class="card-body">
             <form asp-action="Deposit" asp-route-id="@e.Id" method="post">
-                <input name="amount" type="number" min="1000" step="1000" class="form-control mb-2" placeholder="Số tiền" required />
+                <input name="amount" type="number" min="1000" step="1000" class="form-control mb-2" placeholder="@L("Số tiền")" required />
                 <select name="method" class="form-select mb-2">@foreach (PaymentMethod m in Enum.GetValues<PaymentMethod>()) { <option value="@m">@m.GetDisplayName()</option> }</select>
-                <input name="note" class="form-control mb-2" placeholder="Ghi chú" />
-                <button class="btn btn-info w-100">Thu tạm ứng</button>
+                <input name="note" class="form-control mb-2" placeholder="@L("Ghi chú")" />
+                <button class="btn btn-info w-100">@L("Thu tạm ứng")</button>
             </form>
         </div></div>
     }
     @if (e.Status == EncounterStatus.Settled)
     {
         <div class="card border-success mb-3"><div class="card-body small">
-            <div class="text-success fw-semibold">Đã quyết toán @e.SettledAt.ToDateTime() – @e.SettledBy?.FullName</div>
-            @if (e.BhytBatchId != null) { <div>Đã đưa vào lô XML giám định BHYT.</div> }
+            <div class="text-success fw-semibold">@L("Đã quyết toán") @e.SettledAt.ToDateTime() – @e.SettledBy?.FullName</div>
+            @if (e.BhytBatchId != null) { <div>@L("Đã đưa vào lô XML giám định BHYT.")</div> }
             @if (isCashier && e.BhytBatchId == null)
             {
-                <form asp-action="Unlock" asp-route-id="@e.Id" method="post" class="mt-2" onsubmit="const r = prompt('Lý do mở khóa hồ sơ?'); if (!r) return false; this.reason.value = r;">
-                    <input type="hidden" name="reason" /><button class="btn btn-sm btn-outline-danger">Mở khóa để điều chỉnh</button></form>
+                <form asp-action="Unlock" asp-route-id="@e.Id" method="post" class="mt-2" onsubmit="@L("const r = prompt('Lý do mở khóa hồ sơ?'); if (!r) return false; this.reason.value = r");">
+                    <input type="hidden" name="reason" /><button class="btn btn-sm btn-outline-danger">@L("Mở khóa để điều chỉnh")</button></form>
             }
         </div></div>
     }
     @if (e.Status is EncounterStatus.Waiting or EncounterStatus.InExam && !unprepaid.Any())
     {
-        <div class="alert alert-secondary small">Người bệnh đang khám – thanh toán sau khi bác sĩ kết thúc khám.</div>
+        <div class="alert alert-secondary small">@L("Người bệnh đang khám – thanh toán sau khi bác sĩ kết thúc khám.")</div>
     }
 </div>
 </div>

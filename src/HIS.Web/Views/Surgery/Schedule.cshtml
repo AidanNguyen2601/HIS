@@ -1,20 +1,20 @@
 @model ServiceOrderItem
 @{
-    ViewData["Title"] = "Lên lịch: " + Model.ServiceItem!.Name;
+    ViewData["Title"] = L("Lên lịch: ") + Model.ServiceItem!.Name;
     var rooms = (List<Room>)ViewBag.Rooms;
     var users = (List<AppUser>)ViewBag.Users;
     var e = Model.ServiceOrder!.Encounter!;
     var roles = new[] { SurgeryRole.Surgeon, SurgeryRole.Assistant, SurgeryRole.Anesthetist, SurgeryRole.ScrubNurse, SurgeryRole.CirculatingNurse };
 }
 <div class="card" style="max-width:900px"><div class="card-body">
-    <p class="mb-3"><b>@e.Patient!.FullName</b> · hồ sơ @e.Number</p>
-    @if (!rooms.Any()) { <div class="alert alert-warning">Chưa có phòng mổ. Thêm phòng loại "Phòng mổ / thủ thuật" trong Danh mục → Phòng khám / buồng.</div> }
+    <p class="mb-3"><b>@e.Patient!.FullName</b> · @L("hồ sơ") @e.Number</p>
+    @if (!rooms.Any()) { <div class="alert alert-warning">@L("Chưa có phòng mổ. Thêm phòng loại \"Phòng mổ / thủ thuật\" trong Danh mục → Phòng khám / buồng.")</div> }
     <form asp-action="Schedule" asp-route-id="@Model.Id" method="post" class="row g-2">
-        <div class="col-md-5"><label class="form-label">Phòng mổ / thủ thuật</label><select name="roomId" class="form-select" required>@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
-        <div class="col-md-4"><label class="form-label">Bắt đầu lúc</label><input type="datetime-local" name="scheduledAt" class="form-control" required /></div>
-        <div class="col-md-3"><label class="form-label">Thời lượng (phút)</label><input type="number" name="minutes" value="60" min="5" max="1440" class="form-control" /></div>
-        <div class="col-md-5"><label class="form-label">Phương pháp vô cảm</label><input name="anesthesia" class="form-control" maxlength="100" /></div>
-        <div class="col-md-7"><label class="form-label">Chẩn đoán trước mổ</label><input name="preDiagnosis" class="form-control" maxlength="500" value="@e.DiagnosisText" /></div>
+        <div class="col-md-5"><label class="form-label">@L("Phòng mổ / thủ thuật")</label><select name="roomId" class="form-select" required>@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">@L("Bắt đầu lúc")</label><input type="datetime-local" name="scheduledAt" class="form-control" required /></div>
+        <div class="col-md-3"><label class="form-label">@L("Thời lượng (phút)")</label><input type="number" name="minutes" value="60" min="5" max="1440" class="form-control" /></div>
+        <div class="col-md-5"><label class="form-label">@L("Phương pháp vô cảm")</label><input name="anesthesia" class="form-control" maxlength="100" /></div>
+        <div class="col-md-7"><label class="form-label">@L("Chẩn đoán trước mổ")</label><input name="preDiagnosis" class="form-control" maxlength="500" value="@e.DiagnosisText" /></div>
         <div class="col-12 section-title mt-3 mb-0">Ekip</div>
         @foreach (var role in roles)
         {
@@ -23,6 +23,6 @@
                 <select name="userIds" class="form-select"><option value="0">–</option>@foreach (var u in users) { <option value="@u.Id">@u.DisplayName</option> }</select>
             </div>
         }
-        <div class="col-12"><button class="btn btn-primary mt-2">Lên lịch</button> <a class="btn btn-link mt-2" asp-action="Index">Hủy</a></div>
+        <div class="col-12"><button class="btn btn-primary mt-2">@L("Lên lịch")</button> <a class="btn btn-link mt-2" asp-action="Index">@L("Hủy")</a></div>
     </form>
 </div></div>

@@ -1,9 +1,9 @@
 @model HIS.Web.Controllers.DashboardModel
-@{ ViewData["Title"] = "Phân tích điều hành"; }
+@{ ViewData["Title"] = L("Phân tích điều hành"); }
 <div class="toolbar">
     @foreach (var d in new[] { 7, 30, 90 })
     {
-        <a class="btn btn-sm @(Model.Days == d ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-days="@d">@d ngày</a>
+        <a class="btn btn-sm @(Model.Days == d ? "btn-primary" : "btn-outline-secondary")" asp-action="Index" asp-route-days="@d">@d @L("ngày")</a>
     }
 </div>
 <div class="row g-3 mb-3">
@@ -16,7 +16,7 @@
 </div>
 <div class="row g-3">
     <div class="col-xl-6"><div class="card h-100"><div class="card-header">@Model.Encounters.Title</div><div class="card-body"><partial name="_Columns" model="Model.Encounters" /></div></div></div>
-    <div class="col-xl-6"><div class="card h-100"><div class="card-header">@Model.Revenue.Title (đồng)</div><div class="card-body"><partial name="_Columns" model="Model.Revenue" /></div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">@Model.Revenue.Title @L("(đồng)")</div><div class="card-body"><partial name="_Columns" model="Model.Revenue" /></div></div></div>
     <div class="col-xl-6"><div class="card h-100"><div class="card-header">@Model.Occupancy.Title</div><div class="card-body"><partial name="_Bars" model="Model.Occupancy" /></div></div></div>
     <div class="col-xl-6"><div class="card h-100"><div class="card-header">@Model.Diagnoses.Title</div><div class="card-body"><partial name="_Bars" model="Model.Diagnoses" /></div></div></div>
 </div>

@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
@@ -17,8 +18,8 @@ public static class FormatExtensions
     public static string ToQty(this decimal v) => v.ToString("#,##0.###", Vi);
     public static string ToPct(this decimal v) => v.ToString("0.#", Vi) + "%";
     public static string ToShortMoney(this decimal v) =>
-        Math.Abs(v) >= 1_000_000_000 ? (v / 1_000_000_000m).ToString("0.##", Vi) + " tỷ"
-        : Math.Abs(v) >= 1_000_000 ? (v / 1_000_000m).ToString("0.#", Vi) + " tr"
+        Math.Abs(v) >= 1_000_000_000 ? (v / 1_000_000_000m).ToString("0.##", Vi) + Lang.L(" tỷ")
+        : Math.Abs(v) >= 1_000_000 ? (v / 1_000_000m).ToString("0.#", Vi) + Lang.L(" tr")
         : v.ToString("N0", Vi);
     public static string ToDate(this DateTime v) => v.ToString("dd/MM/yyyy");
     public static string ToDate(this DateTime? v) => v?.ToString("dd/MM/yyyy") ?? "";
@@ -31,7 +32,10 @@ public static class FormatExtensions
     public static string ToTime(this DateTime v) => v.ToString("HH:mm");
     public static string ToDateTime(this DateTime? v) => v?.ToString("dd/MM/yyyy HH:mm") ?? "";
     public static string Raw(this decimal? v) => v?.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
-    public static string GetDisplayName(this Enum value)
+    public static string GetDisplayName(this Enum value) => Lang.L(value.GetVietnameseName());
+
+    /// <summary>Tên tiếng Việt, dùng cho dữ liệu lưu xuống CSDL (nhật ký, lịch sử sửa)</summary>
+    public static string GetVietnameseName(this Enum value)
     {
         var m = value.GetType().GetMember(value.ToString()).FirstOrDefault();
         return m?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? value.ToString();
@@ -123,11 +127,11 @@ public class BusinessExceptionFilter : Microsoft.AspNetCore.Mvc.Filters.IExcepti
 
     private static string? Describe(Exception ex) => ex switch
     {
-        HIS.Web.Services.BusinessException => ex.Message,
-        DbUpdateConcurrencyException => "Dữ liệu vừa được người khác thay đổi. Chưa lưu gì – tải lại trang rồi thực hiện lại.",
+        HIS.Web.Services.BusinessException => ex.Message, // đã dịch nơi ném lỗi
+        DbUpdateConcurrencyException => Lang.L("Dữ liệu vừa được người khác thay đổi. Chưa lưu gì – tải lại trang rồi thực hiện lại."),
         // 23505: trùng khóa duy nhất; 40001 / 40P01: hai giao dịch chặn nhau
-        _ when Postgres(ex)?.SqlState is "23505" => "Dữ liệu bị trùng (có thể do người khác vừa tạo). Chưa lưu gì – tải lại trang và kiểm tra.",
-        _ when Postgres(ex)?.SqlState is "40001" or "40P01" => "Hệ thống đang bận xử lý cùng dữ liệu. Chưa lưu gì – thử lại.",
+        _ when Postgres(ex)?.SqlState is "23505" => Lang.L("Dữ liệu bị trùng (có thể do người khác vừa tạo). Chưa lưu gì – tải lại trang và kiểm tra."),
+        _ when Postgres(ex)?.SqlState is "40001" or "40P01" => Lang.L("Hệ thống đang bận xử lý cùng dữ liệu. Chưa lưu gì – thử lại."),
         _ => null
     };
 

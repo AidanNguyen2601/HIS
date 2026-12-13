@@ -1,23 +1,23 @@
 @{
-    ViewData["Title"] = "Báo cáo hoạt động khám chữa bệnh";
+    ViewData["Title"] = L("Báo cáo hoạt động khám chữa bệnh");
     var byDept = (List<(string, int)>)ViewBag.ByDept; var top = (List<(string, int)>)ViewBag.TopIcd; var cls = (List<(string, int)>)ViewBag.Cls;
 }
 <partial name="_DateRange" />
 <div class="row g-3 mb-3">
-    <div class="col-md-2"><div class="card kpi"><div class="label">Tổng lượt KCB</div><div class="value">@ViewBag.Total</div></div></div>
-    <div class="col-md-2"><div class="card kpi"><div class="label">Ngoại trú</div><div class="value">@ViewBag.Outpatient</div></div></div>
-    <div class="col-md-2"><div class="card kpi"><div class="label">Nội trú</div><div class="value">@ViewBag.Inpatient</div><div class="sub">Ngày ĐT TB: @(((double)ViewBag.AvgStay).ToString("0.0"))</div></div></div>
+    <div class="col-md-2"><div class="card kpi"><div class="label">@L("Tổng lượt KCB")</div><div class="value">@ViewBag.Total</div></div></div>
+    <div class="col-md-2"><div class="card kpi"><div class="label">@L("Ngoại trú")</div><div class="value">@ViewBag.Outpatient</div></div></div>
+    <div class="col-md-2"><div class="card kpi"><div class="label">@L("Nội trú")</div><div class="value">@ViewBag.Inpatient</div><div class="sub">@L("Ngày ĐT TB"): @(((double)ViewBag.AvgStay).ToString("0.0"))</div></div></div>
     <div class="col-md-2"><div class="card kpi"><div class="label">BHYT</div><div class="value">@ViewBag.Bhyt</div></div></div>
-    <div class="col-md-2"><div class="card kpi"><div class="label">Cấp cứu</div><div class="value">@ViewBag.Emergency</div></div></div>
-    <div class="col-md-2"><div class="card kpi"><div class="label">Chuyển tuyến</div><div class="value">@ViewBag.Transfers</div></div></div>
+    <div class="col-md-2"><div class="card kpi"><div class="label">@L("Cấp cứu")</div><div class="value">@ViewBag.Emergency</div></div></div>
+    <div class="col-md-2"><div class="card kpi"><div class="label">@L("Chuyển tuyến")</div><div class="value">@ViewBag.Transfers</div></div></div>
 </div>
 <div class="row g-3">
-    @foreach (var (title, rows) in new[] { ("Lượt KCB theo khoa", byDept), ("15 bệnh thường gặp (ICD-10)", top), ("Dịch vụ CLS thực hiện nhiều nhất", cls) })
+    @foreach (var (title, rows) in new[] { (L("Lượt KCB theo khoa"), byDept), (L("15 bệnh thường gặp (ICD-10)"), top), (L("Dịch vụ CLS thực hiện nhiều nhất"), cls) })
     {
         var max = rows.Select(r => r.Item2).DefaultIfEmpty(0).Max();
         <div class="col-lg-4"><div class="card h-100"><div class="card-header">@title</div><div class="card-body">
             @foreach (var (label, count) in rows) { <div class="bar-row"><div class="lbl" title="@label">@label</div><div class="bar"><div style="width:@(max == 0 ? 0 : count * 100 / max)%"></div></div><div class="val" style="width:40px">@count</div></div> }
-            @if (!rows.Any()) { <span class="text-muted">Không có dữ liệu.</span> }
+            @if (!rows.Any()) { <span class="text-muted">@L("Không có dữ liệu.")</span> }
         </div></div></div>
     }
 </div>

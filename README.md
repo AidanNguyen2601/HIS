@@ -59,6 +59,16 @@ docker exec his-web dotnet HIS.Web.dll seed-demo
 - Người bệnh, số thẻ BHYT, số điện thoại, hợp đồng thầu đều là giả; chữ ký bệnh án do trình nạp tạo, không qua nhập mật khẩu.
 - Ngày tháng tính lùi từ ngày nạp; màn hình chờ, lịch mổ, lịch hẹn chỉ "đúng hôm nay" trong ngày nạp.
 
+## Ngôn ngữ (Việt / Anh)
+
+Bấm lá cờ trên thanh trên cùng, ở trang đăng nhập hoặc cổng người bệnh. Lựa chọn được nhớ theo trình duyệt (cookie `HIS.Lang`), mặc định là tiếng Việt.
+
+- Chỉ chữ của giao diện được dịch. Dữ liệu người bệnh, danh mục, nội dung bệnh án giữ nguyên như đã nhập; định dạng ngày và số không đổi.
+- Phiếu in (đơn thuốc, chỉ định, kết quả, bảng kê, phiếu thu, tóm tắt bệnh án, phiếu kho), số tiền bằng chữ, XML BHYT và FHIR luôn là tiếng Việt.
+- Nhật ký và lịch sử sửa đổi lưu tiếng Việt, chỉ dịch nhãn lúc hiển thị.
+- Thêm chuỗi mới: trong view hoặc mã dùng `L("Câu tiếng Việt")` (có chỗ điền: `L("Đã lưu {0}.", tên)`), rồi thêm bản tiếng Anh vào `src/HIS.Web/Localization/en.json`. Kiểm thử sẽ báo chuỗi còn thiếu.
+- Không bọc `L(...)` quanh giá trị gửi lên máy chủ (`value="..."`) hoặc ghi xuống CSDL.
+
 ## Giao diện
 
 Nút ☰ trên thanh tiêu đề (hoặc **Ctrl+B**) ẩn / hiện menu. Nút cấu hình cạnh tên người dùng cho phép:

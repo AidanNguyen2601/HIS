@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -27,11 +28,11 @@ public class RecordService
     /// <param name="user">Người ký, đã được xác nhận lại mật khẩu</param>
     public async Task SignAsync(Encounter enc, AppUser user)
     {
-        if (!IsFinished(enc)) throw new BusinessException("Chỉ ký bệnh án đã kết thúc khám hoặc đã ra viện.");
-        if (enc.MainIcdId == null) throw new BusinessException("Hồ sơ chưa có chẩn đoán chính.");
-        if (await _db.EncounterSignatures.AnyAsync(s => s.EncounterId == enc.Id && s.RevokedAt == null)) throw new BusinessException("Bệnh án đã được ký.");
+        if (!IsFinished(enc)) throw new BusinessException(L("Chỉ ký bệnh án đã kết thúc khám hoặc đã ra viện."));
+        if (enc.MainIcdId == null) throw new BusinessException(L("Hồ sơ chưa có chẩn đoán chính."));
+        if (await _db.EncounterSignatures.AnyAsync(s => s.EncounterId == enc.Id && s.RevokedAt == null)) throw new BusinessException(L("Bệnh án đã được ký."));
         if (await _db.OrderItems.AnyAsync(i => i.ServiceOrder!.EncounterId == enc.Id && (i.Status == OrderItemStatus.Ordered || i.Status == OrderItemStatus.InProgress)))
-            throw new BusinessException("Còn chỉ định cận lâm sàng chưa có kết quả.");
+            throw new BusinessException(L("Còn chỉ định cận lâm sàng chưa có kết quả."));
         var snapshot = await SnapshotAsync(enc.Id);
         _db.EncounterSignatures.Add(new EncounterSignature
         {
@@ -44,9 +45,9 @@ public class RecordService
     public async Task RevokeAsync(Encounter enc, AppUser user, string? reason, bool isManager)
     {
         var s = await _db.EncounterSignatures.FirstOrDefaultAsync(x => x.EncounterId == enc.Id && x.RevokedAt == null)
-            ?? throw new BusinessException("Bệnh án chưa được ký.");
-        if (s.SignedById != _me.Id && !isManager) throw new BusinessException("Chỉ người đã ký hoặc ban giám đốc / quản trị được hủy chữ ký.");
-        if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do hủy chữ ký.");
+            ?? throw new BusinessException(L("Bệnh án chưa được ký."));
+        if (s.SignedById != _me.Id && !isManager) throw new BusinessException(L("Chỉ người đã ký hoặc ban giám đốc / quản trị được hủy chữ ký."));
+        if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException(L("Nhập lý do hủy chữ ký."));
         s.RevokedAt = DateTime.Now; s.RevokedById = user.Id; s.RevokeReason = reason.Trim();
         await _db.SaveChangesAsync();
         await _audit.LogAsync("Hủy chữ ký bệnh án", "Encounter", enc.Id, enc.PatientId, $"{enc.Number} – {s.RevokeReason}");
@@ -54,8 +55,8 @@ public class RecordService
 
     public async Task RecordConsentAsync(int patientId, bool granted, string? method, string? note)
     {
-        if (!await _db.Patients.AnyAsync(p => p.Id == patientId)) throw new BusinessException("Không tìm thấy bệnh nhân.");
-        if (string.IsNullOrWhiteSpace(method)) throw new BusinessException("Chọn hình thức xác nhận.");
+        if (!await _db.Patients.AnyAsync(p => p.Id == patientId)) throw new BusinessException(L("Không tìm thấy bệnh nhân."));
+        if (string.IsNullOrWhiteSpace(method)) throw new BusinessException(L("Chọn hình thức xác nhận."));
         _db.PatientConsents.Add(new PatientConsent { PatientId = patientId, At = DateTime.Now, Granted = granted, Method = method.Trim(), Note = note?.Trim(), RecordedById = _me.Id });
         await _db.SaveChangesAsync();
         await _audit.LogAsync(granted ? "Đồng ý xử lý dữ liệu" : "Rút đồng ý xử lý dữ liệu", "Patient", patientId, patientId, method);

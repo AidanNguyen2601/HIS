@@ -1,7 +1,7 @@
 @model Encounter
 @{
-    ViewData["Title"] = $"Lịch sử sửa đổi {Model.Number} – {Model.Patient!.FullName}";
+    ViewData["Title"] = L("Lịch sử sửa đổi {0} – {1}", Model.Number, Model.Patient!.FullName);
     var changes = (List<RecordChange>)ViewBag.Changes;
 }
-<div class="mb-3"><a class="btn btn-link px-0" asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← Quay lại bệnh án</a></div>
+<div class="mb-3"><a class="btn btn-link px-0" asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← @L("Quay lại bệnh án")</a></div>
 <div class="card"><partial name="_RecordChanges" model="changes" /></div>

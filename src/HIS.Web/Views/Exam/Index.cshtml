@@ -1,6 +1,6 @@
 @model List<Encounter>
 @{
-    ViewData["Title"] = "Phòng khám";
+    ViewData["Title"] = L("Phòng khám");
     var rooms = (List<Room>)ViewBag.Rooms;
     var cls = (Dictionary<int, (int Done, int Total)>)ViewBag.ClsStatus;
     var view = ViewBag.View as string;
@@ -11,14 +11,14 @@
     </select>
     <input type="hidden" name="view" value="@view" />
     <div class="btn-group">
-        <a class="btn btn-sm @(view != "done" ? "btn-primary" : "btn-outline-primary")" asp-route-roomId="@ViewBag.RoomId">Đang chờ / đang khám</a>
-        <a class="btn btn-sm @(view == "done" ? "btn-primary" : "btn-outline-primary")" asp-route-roomId="@ViewBag.RoomId" asp-route-view="done">Đã khám hôm nay</a>
+        <a class="btn btn-sm @(view != "done" ? "btn-primary" : "btn-outline-primary")" asp-route-roomId="@ViewBag.RoomId">@L("Đang chờ / đang khám")</a>
+        <a class="btn btn-sm @(view == "done" ? "btn-primary" : "btn-outline-primary")" asp-route-roomId="@ViewBag.RoomId" asp-route-view="done">@L("Đã khám hôm nay")</a>
     </div>
-    <span class="ms-auto text-muted small">Tự động cập nhật mỗi 60 giây</span>
+    <span class="ms-auto text-muted small">@L("Tự động cập nhật mỗi 60 giây")</span>
 </form>
 <div class="card">
     <table class="table table-hover mb-0">
-        <thead><tr><th>STT</th><th>Bệnh nhân</th><th>Tuổi / giới</th><th>Đối tượng</th><th>Lý do khám</th><th>Cận lâm sàng</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>STT</th><th>@L("Bệnh nhân")</th><th>@L("Tuổi / giới")</th><th>@L("Đối tượng")</th><th>@L("Lý do khám")</th><th>@L("Cận lâm sàng")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)
         {
@@ -26,21 +26,21 @@
             <tr class="@(e.IsEmergency ? "table-danger" : "")">
                 <td class="fw-bold fs-5">@e.QueueNo @if (e.ReceivedAt.Date < DateTime.Today) { <small class="text-muted d-block" style="font-size:.7rem">@e.ReceivedAt.ToShortDate()</small> }</td>
                 <td><div class="fw-semibold">@e.Patient!.FullName</div><small class="text-muted">@e.Number · @e.Patient.Code</small>
-                    @if (!string.IsNullOrEmpty(e.Patient.Allergies)) { <div class="small text-danger">Dị ứng: @e.Patient.Allergies</div> }</td>
+                    @if (!string.IsNullOrEmpty(e.Patient.Allergies)) { <div class="small text-danger">@L("Dị ứng"): @e.Patient.Allergies</div> }</td>
                 <td>@e.Patient.AgeText · @e.Patient.Gender.GetDisplayName()</td>
-                <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span>@if (e.IsEmergency) { <span class="badge text-bg-danger ms-1">Cấp cứu</span> }</td>
+                <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span>@if (e.IsEmergency) { <span class="badge text-bg-danger ms-1">@L("Cấp cứu")</span> }</td>
                 <td class="small">@e.Reason @if (e.MainIcd != null) { <div class="text-muted">@e.MainIcd.Code @e.MainIcd.Name</div> }</td>
-                <td>@if (c.Total > 0) { <span class="badge @(c.Done == c.Total ? "text-bg-success" : "text-bg-warning")">@c.Done/@c.Total có KQ</span> }</td>
+                <td>@if (c.Total > 0) { <span class="badge @(c.Done == c.Total ? "text-bg-success" : "text-bg-warning")">@c.Done/@c.Total @L("có KQ")</span> }</td>
                 <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span> <small class="text-muted">@e.Doctor?.DisplayName</small></td>
                 <td class="text-end text-nowrap">
                     @if (e.Status is EncounterStatus.Waiting or EncounterStatus.InExam)
                     {
-                        <form asp-controller="Queue" asp-action="Call" method="post" class="d-inline"><input type="hidden" name="encounterId" value="@e.Id" /><button class="btn btn-sm btn-outline-secondary">Gọi</button></form>
+                        <form asp-controller="Queue" asp-action="Call" method="post" class="d-inline"><input type="hidden" name="encounterId" value="@e.Id" /><button class="btn btn-sm btn-outline-secondary">@L("Gọi")</button></form>
                     }
-                    <a class="btn btn-sm btn-primary" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@(e.Status == EncounterStatus.Waiting ? "Khám" : "Mở")</a></td>
+                    <a class="btn btn-sm btn-primary" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@(e.Status == EncounterStatus.Waiting ? L("Khám") : L("Mở"))</a></td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có người bệnh.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">@L("Không có người bệnh.")</td></tr> }
         </tbody>
     </table>
 </div>

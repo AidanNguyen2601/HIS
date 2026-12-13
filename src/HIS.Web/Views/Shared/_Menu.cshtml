@@ -19,75 +19,75 @@
 </svg>
 
 <nav class="menu">
-    <a class="menu-home @A("Home")" asp-controller="Home" asp-action="Index" title="Tổng quan">
-        <svg class="menu-ico"><use href="#i-home" /></svg><span class="menu-label">Tổng quan</span>
+    <a class="menu-home @A("Home")" asp-controller="Home" asp-action="Index" title="@L("Tổng quan")">
+        <svg class="menu-ico"><use href="#i-home" /></svg><span class="menu-label">@L("Tổng quan")</span>
     </a>
 
     @if (In(AppRoles.Reception))
     {
         <div class="menu-group" data-group="reception">
-            <button type="button" class="menu-group-toggle" title="Tiếp đón"><svg class="menu-ico"><use href="#i-reception" /></svg><span class="menu-label">Tiếp đón</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Tiếp đón")"><svg class="menu-ico"><use href="#i-reception" /></svg><span class="menu-label">@L("Tiếp đón")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Tiếp đón</div>
-                <a class="@A("Reception", "Create")" asp-controller="Reception" asp-action="Create">Tiếp đón người bệnh</a>
-                <a class="@A("Reception", "Index")" asp-controller="Reception" asp-action="Index">Danh sách tiếp đón</a>
-                <a class="@A("Patients")" asp-controller="Patients" asp-action="Index">Hồ sơ bệnh nhân</a>
-                <a class="@A("Appointment")" asp-controller="Appointment" asp-action="Index">Lịch hẹn khám</a>
-                <a asp-controller="Queue" asp-action="Display" target="_blank">Màn hình gọi số</a>
+                <div class="menu-items-title">@L("Tiếp đón")</div>
+                <a class="@A("Reception", "Create")" asp-controller="Reception" asp-action="Create">@L("Tiếp đón người bệnh")</a>
+                <a class="@A("Reception", "Index")" asp-controller="Reception" asp-action="Index">@L("Danh sách tiếp đón")</a>
+                <a class="@A("Patients")" asp-controller="Patients" asp-action="Index">@L("Hồ sơ bệnh nhân")</a>
+                <a class="@A("Appointment")" asp-controller="Appointment" asp-action="Index">@L("Lịch hẹn khám")</a>
+                <a asp-controller="Queue" asp-action="Display" target="_blank">@L("Màn hình gọi số")</a>
             </div>
         </div>
     }
     @if (In(AppRoles.Clinical))
     {
         <div class="menu-group" data-group="clinical">
-            <button type="button" class="menu-group-toggle" title="Lâm sàng"><svg class="menu-ico"><use href="#i-clinical" /></svg><span class="menu-label">Lâm sàng</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Lâm sàng")"><svg class="menu-ico"><use href="#i-clinical" /></svg><span class="menu-label">@L("Lâm sàng")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Lâm sàng</div>
-                <a class="@A("Exam")" asp-controller="Exam" asp-action="Index">Phòng khám</a>
-                <a class="@A("Inpatient")" asp-controller="Inpatient" asp-action="Index">Điều trị nội trú</a>
-                <a class="@A("Surgery")" asp-controller="Surgery" asp-action="Index">Phẫu thuật – thủ thuật</a>
+                <div class="menu-items-title">@L("Lâm sàng")</div>
+                <a class="@A("Exam")" asp-controller="Exam" asp-action="Index">@L("Phòng khám")</a>
+                <a class="@A("Inpatient")" asp-controller="Inpatient" asp-action="Index">@L("Điều trị nội trú")</a>
+                <a class="@A("Surgery")" asp-controller="Surgery" asp-action="Index">@L("Phẫu thuật – thủ thuật")</a>
             </div>
         </div>
     }
     @if (In(AppRoles.Paraclinical + "," + AppRoles.Director + "," + AppRoles.Nurse + "," + AppRoles.Doctor))
     {
         <div class="menu-group" data-group="paraclinical">
-            <button type="button" class="menu-group-toggle" title="Cận lâm sàng"><svg class="menu-ico"><use href="#i-para" /></svg><span class="menu-label">Cận lâm sàng</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Cận lâm sàng")"><svg class="menu-ico"><use href="#i-para" /></svg><span class="menu-label">@L("Cận lâm sàng")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Cận lâm sàng</div>
-                <a class="@K("lab")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="lab">Xét nghiệm</a>
-                <a class="@K("imaging")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="imaging">CĐHA – Thăm dò chức năng</a>
-                <a class="@K("procedure")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="procedure">Thủ thuật</a>
+                <div class="menu-items-title">@L("Cận lâm sàng")</div>
+                <a class="@K("lab")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="lab">@L("Xét nghiệm")</a>
+                <a class="@K("imaging")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="imaging">@L("CĐHA – Thăm dò chức năng")</a>
+                <a class="@K("procedure")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="procedure">@L("Thủ thuật")</a>
             </div>
         </div>
     }
     @if (In(AppRoles.Pharmacy))
     {
         <div class="menu-group" data-group="pharmacy">
-            <button type="button" class="menu-group-toggle" title="Dược"><svg class="menu-ico"><use href="#i-pharmacy" /></svg><span class="menu-label">Dược</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Dược")"><svg class="menu-ico"><use href="#i-pharmacy" /></svg><span class="menu-label">@L("Dược")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Dược</div>
-                <a class="@A("Pharmacy", "Index")" asp-controller="Pharmacy" asp-action="Index">Cấp phát thuốc</a>
-                <a class="@A("Pharmacy", "Stock")" asp-controller="Pharmacy" asp-action="Stock">Tồn kho</a>
-                <a class="@A("Pharmacy", "Expiry")" asp-controller="Pharmacy" asp-action="Expiry">Thuốc cận hạn</a>
-                <a class="@A("Pharmacy", "Receipt")" asp-controller="Pharmacy" asp-action="Receipt">Nhập kho</a>
-                <a class="@A("Pharmacy", "Transfer")" asp-controller="Pharmacy" asp-action="Transfer">Chuyển kho</a>
-                <a class="@A("Pharmacy", "Transactions")" asp-controller="Pharmacy" asp-action="Transactions">Phiếu kho</a>
-                <a class="@A("Tender")" asp-controller="Tender" asp-action="Index">Hợp đồng thầu</a>
+                <div class="menu-items-title">@L("Dược")</div>
+                <a class="@A("Pharmacy", "Index")" asp-controller="Pharmacy" asp-action="Index">@L("Cấp phát thuốc")</a>
+                <a class="@A("Pharmacy", "Stock")" asp-controller="Pharmacy" asp-action="Stock">@L("Tồn kho")</a>
+                <a class="@A("Pharmacy", "Expiry")" asp-controller="Pharmacy" asp-action="Expiry">@L("Thuốc cận hạn")</a>
+                <a class="@A("Pharmacy", "Receipt")" asp-controller="Pharmacy" asp-action="Receipt">@L("Nhập kho")</a>
+                <a class="@A("Pharmacy", "Transfer")" asp-controller="Pharmacy" asp-action="Transfer">@L("Chuyển kho")</a>
+                <a class="@A("Pharmacy", "Transactions")" asp-controller="Pharmacy" asp-action="Transactions">@L("Phiếu kho")</a>
+                <a class="@A("Tender")" asp-controller="Tender" asp-action="Index">@L("Hợp đồng thầu")</a>
             </div>
         </div>
     }
     @if (In(AppRoles.Finance))
     {
         <div class="menu-group" data-group="finance">
-            <button type="button" class="menu-group-toggle" title="Viện phí – BHYT"><svg class="menu-ico"><use href="#i-finance" /></svg><span class="menu-label">Viện phí – BHYT</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Viện phí – BHYT")"><svg class="menu-ico"><use href="#i-finance" /></svg><span class="menu-label">@L("Viện phí – BHYT")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Viện phí – BHYT</div>
-                <a class="@A("Billing", "Index")" asp-controller="Billing" asp-action="Index">Thu ngân</a>
-                <a class="@A("Billing", "Cashbook")" asp-controller="Billing" asp-action="Cashbook">Sổ thu tiền</a>
+                <div class="menu-items-title">@L("Viện phí – BHYT")</div>
+                <a class="@A("Billing", "Index")" asp-controller="Billing" asp-action="Index">@L("Thu ngân")</a>
+                <a class="@A("Billing", "Cashbook")" asp-controller="Billing" asp-action="Cashbook">@L("Sổ thu tiền")</a>
                 @if (In(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Insurance))
                 {
-                    <a class="@A("Insurance")" asp-controller="Insurance" asp-action="Index">Giám định BHYT (XML)</a>
+                    <a class="@A("Insurance")" asp-controller="Insurance" asp-action="Index">@L("Giám định BHYT (XML)")</a>
                 }
             </div>
         </div>
@@ -95,18 +95,18 @@
     @if (In(AppRoles.Managers + "," + AppRoles.Cashier + "," + AppRoles.Insurance))
     {
         <div class="menu-group" data-group="reports">
-            <button type="button" class="menu-group-toggle" title="Báo cáo"><svg class="menu-ico"><use href="#i-report" /></svg><span class="menu-label">Báo cáo</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Báo cáo")"><svg class="menu-ico"><use href="#i-report" /></svg><span class="menu-label">@L("Báo cáo")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Báo cáo</div>
+                <div class="menu-items-title">@L("Báo cáo")</div>
                 @if (In(AppRoles.Managers))
                 {
-                    <a class="@A("Dashboard")" asp-controller="Dashboard" asp-action="Index">Phân tích điều hành</a>
+                    <a class="@A("Dashboard")" asp-controller="Dashboard" asp-action="Index">@L("Phân tích điều hành")</a>
                 }
-                <a class="@A("Reports", "Revenue")" asp-controller="Reports" asp-action="Revenue">Doanh thu viện phí</a>
-                <a class="@A("Reports", "Activity")" asp-controller="Reports" asp-action="Activity">Hoạt động KCB</a>
+                <a class="@A("Reports", "Revenue")" asp-controller="Reports" asp-action="Revenue">@L("Doanh thu viện phí")</a>
+                <a class="@A("Reports", "Activity")" asp-controller="Reports" asp-action="Activity">@L("Hoạt động KCB")</a>
                 @if (In(AppRoles.Managers))
                 {
-                    <a class="@A("Reports", "Audit")" asp-controller="Reports" asp-action="Audit">Nhật ký truy cập</a>
+                    <a class="@A("Reports", "Audit")" asp-controller="Reports" asp-action="Audit">@L("Nhật ký truy cập")</a>
                 }
             </div>
         </div>
@@ -114,30 +114,30 @@
     @if (In(AppRoles.Managers + "," + AppRoles.Pharmacist))
     {
         <div class="menu-group" data-group="catalog">
-            <button type="button" class="menu-group-toggle" title="Danh mục"><svg class="menu-ico"><use href="#i-catalog" /></svg><span class="menu-label">Danh mục</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Danh mục")"><svg class="menu-ico"><use href="#i-catalog" /></svg><span class="menu-label">@L("Danh mục")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Danh mục</div>
+                <div class="menu-items-title">@L("Danh mục")</div>
                 @if (In(AppRoles.Managers))
                 {
-                    <a class="@A("Catalog", "Departments")" asp-controller="Catalog" asp-action="Departments">Khoa / phòng</a>
-                    <a class="@A("Catalog", "Rooms")" asp-controller="Catalog" asp-action="Rooms">Phòng khám / buồng</a>
-                    <a class="@A("Catalog", "Beds")" asp-controller="Catalog" asp-action="Beds">Giường bệnh</a>
-                    <a class="@A("Catalog", "Services")" asp-controller="Catalog" asp-action="Services">Dịch vụ kỹ thuật</a>
+                    <a class="@A("Catalog", "Departments")" asp-controller="Catalog" asp-action="Departments">@L("Khoa / phòng")</a>
+                    <a class="@A("Catalog", "Rooms")" asp-controller="Catalog" asp-action="Rooms">@L("Phòng khám / buồng")</a>
+                    <a class="@A("Catalog", "Beds")" asp-controller="Catalog" asp-action="Beds">@L("Giường bệnh")</a>
+                    <a class="@A("Catalog", "Services")" asp-controller="Catalog" asp-action="Services">@L("Dịch vụ kỹ thuật")</a>
                     <a class="@A("Catalog", "Icd")" asp-controller="Catalog" asp-action="Icd">ICD-10</a>
                 }
-                <a class="@A("Catalog", "Drugs")" asp-controller="Catalog" asp-action="Drugs">Thuốc</a>
-                <a class="@A("Catalog", "Interactions")" asp-controller="Catalog" asp-action="Interactions">Tương tác thuốc</a>
-                <a class="@A("Catalog", "Suppliers")" asp-controller="Catalog" asp-action="Suppliers">Nhà cung cấp</a>
+                <a class="@A("Catalog", "Drugs")" asp-controller="Catalog" asp-action="Drugs">@L("Thuốc")</a>
+                <a class="@A("Catalog", "Interactions")" asp-controller="Catalog" asp-action="Interactions">@L("Tương tác thuốc")</a>
+                <a class="@A("Catalog", "Suppliers")" asp-controller="Catalog" asp-action="Suppliers">@L("Nhà cung cấp")</a>
             </div>
         </div>
     }
     @if (User.IsAdmin())
     {
         <div class="menu-group" data-group="system">
-            <button type="button" class="menu-group-toggle" title="Hệ thống"><svg class="menu-ico"><use href="#i-system" /></svg><span class="menu-label">Hệ thống</span><span class="menu-caret"></span></button>
+            <button type="button" class="menu-group-toggle" title="@L("Hệ thống")"><svg class="menu-ico"><use href="#i-system" /></svg><span class="menu-label">@L("Hệ thống")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
-                <div class="menu-items-title">Hệ thống</div>
-                <a class="@A("Users")" asp-controller="Users" asp-action="Index">Người dùng</a>
+                <div class="menu-items-title">@L("Hệ thống")</div>
+                <a class="@A("Users")" asp-controller="Users" asp-action="Index">@L("Người dùng")</a>
             </div>
         </div>
     }

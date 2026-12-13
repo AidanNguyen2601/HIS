@@ -1,34 +1,34 @@
 @{
-    ViewData["Title"] = "Chuyển kho (cấp thuốc cho kho cấp phát)";
+    ViewData["Title"] = L("Chuyển kho (cấp thuốc cho kho cấp phát)");
     var drugs = (List<Drug>)ViewBag.Drugs; var whs = (List<Warehouse>)ViewBag.Warehouses;
     int? fromId = ViewBag.FromId; var avail = (Dictionary<int, decimal>)ViewBag.Available;
 }
 <form method="get" class="toolbar">
-    <label>Kho xuất</label>
+    <label>@L("Kho xuất")</label>
     <select name="fromId" class="form-select" style="max-width:260px" onchange="this.form.submit()">@foreach (var w in whs) { <option value="@w.Id" selected="@(w.Id == fromId)">@w.Name</option> }</select>
 </form>
 <form asp-action="Transfer" method="post" data-lines="lines">
     <input type="hidden" name="fromId" value="@fromId" />
     <div class="card"><div class="card-body">
         <div class="row g-2 mb-2">
-            <div class="col-md-4"><label class="form-label">Kho nhận</label><select name="toId" class="form-select">@foreach (var w in whs.Where(w => w.Id != fromId)) { <option value="@w.Id">@w.Name</option> }</select></div>
-            <div class="col-md-8"><label class="form-label">Ghi chú</label><input name="note" class="form-control" placeholder="VD: Bổ sung cơ số tuần" /></div>
+            <div class="col-md-4"><label class="form-label">@L("Kho nhận")</label><select name="toId" class="form-select">@foreach (var w in whs.Where(w => w.Id != fromId)) { <option value="@w.Id">@w.Name</option> }</select></div>
+            <div class="col-md-8"><label class="form-label">@L("Ghi chú")</label><input name="note" class="form-control" placeholder="@L("VD: Bổ sung cơ số tuần")" /></div>
         </div>
         <table class="table table-sm" id="trTable">
-            <thead><tr><th style="width:60%">Thuốc (tồn còn hạn tại kho xuất)</th><th>Số lượng</th><th></th></tr></thead>
+            <thead><tr><th style="width:60%">@L("Thuốc (tồn còn hạn tại kho xuất)")</th><th>@L("Số lượng")</th><th></th></tr></thead>
             <tbody>
             @for (var i = 0; i < 5; i++)
             {
                 <tr>
-                    <td><select name="DrugId" class="form-select form-select-sm"><option value="0">— chọn thuốc —</option>
-                        @foreach (var d in drugs.Where(d => avail.GetValueOrDefault(d.Id) > 0)) { <option value="@d.Id">@d.Name – còn @avail[d.Id].ToQty() @d.Unit</option> }</select></td>
+                    <td><select name="DrugId" class="form-select form-select-sm"><option value="0">— @L("chọn thuốc") —</option>
+                        @foreach (var d in drugs.Where(d => avail.GetValueOrDefault(d.Id) > 0)) { <option value="@d.Id">@d.Name – @L("còn") @avail[d.Id].ToQty() @d.Unit</option> }</select></td>
                     <td><input name="Quantity" type="number" min="0" step="1" class="form-control form-control-sm" /></td>
                     <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row>✕</button></td>
                 </tr>
             }
             </tbody>
         </table>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-row="trTable">+ Thêm dòng</button>
-        <button class="btn btn-primary float-end">Chuyển kho (FEFO)</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-row="trTable">+ @L("Thêm dòng")</button>
+        <button class="btn btn-primary float-end">@L("Chuyển kho (FEFO)")</button>
     </div></div>
 </form>

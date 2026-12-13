@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,7 @@ public class RecordController : Controller
     { _db = db; _records = records; _audit = audit; _login = login; }
 
     private async Task<Encounter> GetAsync(int id) =>
-        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
 
     private IActionResult BackToRecord(int id) => RedirectToAction("Details", "Encounter", new { id });
 
@@ -30,7 +31,7 @@ public class RecordController : Controller
         var (user, failed) = await ConfirmPasswordAsync(id, password);
         if (user == null) return failed!;
         await _records.SignAsync(await GetAsync(id), user);
-        TempData["Success"] = "Đã ký xác nhận. Nội dung chuyên môn của bệnh án đã được khóa.";
+        TempData["Success"] = L("Đã ký xác nhận. Nội dung chuyên môn của bệnh án đã được khóa.");
         return BackToRecord(id);
     }
 
@@ -40,7 +41,7 @@ public class RecordController : Controller
         var (user, failed) = await ConfirmPasswordAsync(id, password);
         if (user == null) return failed!;
         await _records.RevokeAsync(await GetAsync(id), user, reason, User.InAny(AppRoles.Managers));
-        TempData["Success"] = "Đã hủy chữ ký. Bệnh án được mở lại để sửa.";
+        TempData["Success"] = L("Đã hủy chữ ký. Bệnh án được mở lại để sửa.");
         return BackToRecord(id);
     }
 
@@ -51,7 +52,7 @@ public class RecordController : Controller
         if (result == PasswordConfirmation.Ok) return (user, null);
         if (result == PasswordConfirmation.JustLocked) return (null, await this.SignOutLockedAsync(_audit));
         TempData["Error"] = result == PasswordConfirmation.Locked
-            ? "Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần." : "Mật khẩu xác nhận không đúng.";
+            ? L("Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần.") : L("Mật khẩu xác nhận không đúng.");
         return (null, BackToRecord(encounterId));
     }
 
@@ -68,7 +69,7 @@ public class RecordController : Controller
     public async Task<IActionResult> Consent(int id, bool granted, string? method, string? note)
     {
         await _records.RecordConsentAsync(id, granted, method, note);
-        TempData["Success"] = granted ? "Đã ghi nhận đồng ý xử lý dữ liệu cá nhân." : "Đã ghi nhận việc rút đồng ý.";
+        TempData["Success"] = granted ? L("Đã ghi nhận đồng ý xử lý dữ liệu cá nhân.") : L("Đã ghi nhận việc rút đồng ý.");
         return RedirectToAction("Details", "Patients", new { id });
     }
 }

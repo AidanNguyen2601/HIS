@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Text;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -38,9 +39,9 @@ public class BhytXmlService
 
     public async Task<BhytBatch> CreateBatchAsync(int year, int month)
     {
-        if (month is < 1 or > 12 || year < 2020) throw new BusinessException("Kỳ quyết toán không hợp lệ.");
+        if (month is < 1 or > 12 || year < 2020) throw new BusinessException(L("Kỳ quyết toán không hợp lệ."));
         var ids = await Eligible(year, month).OrderBy(e => e.SettledAt).Select(e => e.Id).ToListAsync();
-        if (!ids.Any()) throw new BusinessException($"Không có hồ sơ BHYT đã thanh toán chưa gửi trong tháng {month:00}/{year}.");
+        if (!ids.Any()) throw new BusinessException(L("Không có hồ sơ BHYT đã thanh toán chưa gửi trong tháng {0:00}/{1}.", month, year));
         var now = DateTime.Now;
         var batch = new BhytBatch
         {
@@ -59,7 +60,7 @@ public class BhytXmlService
         }
         // Thà không lập lô còn hơn gửi dữ liệu sai đi giám định
         if (problems.Count > 0)
-            throw new BusinessException($"Chưa lập được lô: {problems.Count} hồ sơ cần sửa thông tin hành chính. "
+            throw new BusinessException(L("Chưa lập được lô: {0} hồ sơ cần sửa thông tin hành chính. ", problems.Count)
                 + string.Join("; ", problems.Take(10)) + (problems.Count > 10 ? "; …" : "."));
         var doc = new XDocument(new XDeclaration("1.0", "utf-8", null),
             new XElement("GIAMDINHHS",

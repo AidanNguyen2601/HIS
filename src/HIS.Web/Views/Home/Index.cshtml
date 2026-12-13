@@ -1,27 +1,27 @@
 @model DashboardViewModel
 @{
-    ViewData["Title"] = "Tổng quan";
+    ViewData["Title"] = L("Tổng quan");
     var maxDay = Model.Last7Days.Select(x => x.Value).DefaultIfEmpty(0).Max();
     var maxRoom = Model.ByRoom.Select(x => x.Count).DefaultIfEmpty(0).Max();
     var occ = Model.BedsTotal == 0 ? 0 : Math.Round(Model.BedsOccupied * 100m / Model.BedsTotal, 1);
 }
 <div class="row g-3 mb-3">
-    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">Tiếp đón hôm nay</div><div class="value">@Model.ReceivedToday</div><div class="sub">Chờ khám @Model.Waiting · Đang khám @Model.InExam</div></div></div>
-    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">Đang điều trị nội trú</div><div class="value">@Model.Inpatients</div><div class="sub">Giường: @Model.BedsOccupied/@Model.BedsTotal (@occ.ToPct())</div></div></div>
-    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">Chờ thực hiện</div><div class="value">@Model.PendingCls <small class="fs-6 text-muted">CLS</small> · @Model.PendingRx <small class="fs-6 text-muted">đơn</small></div><div class="sub">@Model.AwaitingPayment hồ sơ chờ thanh toán</div></div></div>
-    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">Thực thu hôm nay</div><div class="value">@Model.CollectedToday.ToShortMoney()</div><div class="sub">Tháng: tổng chi phí @Model.RevenueMonth.ToShortMoney() · BHYT @Model.InsuranceMonth.ToShortMoney()</div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">@L("Tiếp đón hôm nay")</div><div class="value">@Model.ReceivedToday</div><div class="sub">@L("Chờ khám") @Model.Waiting · @L("Đang khám") @Model.InExam</div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">@L("Đang điều trị nội trú")</div><div class="value">@Model.Inpatients</div><div class="sub">@L("Giường"): @Model.BedsOccupied/@Model.BedsTotal (@occ.ToPct())</div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">@L("Chờ thực hiện")</div><div class="value">@Model.PendingCls <small class="fs-6 text-muted">CLS</small> · @Model.PendingRx <small class="fs-6 text-muted">@L("đơn")</small></div><div class="sub">@Model.AwaitingPayment @L("hồ sơ chờ thanh toán")</div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi"><div class="label">@L("Thực thu hôm nay")</div><div class="value">@Model.CollectedToday.ToShortMoney()</div><div class="sub">@L("Tháng: tổng chi phí") @Model.RevenueMonth.ToShortMoney() · BHYT @Model.InsuranceMonth.ToShortMoney()</div></div></div>
 </div>
 @if (Model.NearExpiryLots > 0 || Model.LowStockDrugs > 0)
 {
     <div class="alert alert-warning py-2">
-        @if (Model.NearExpiryLots > 0) { <span>⚠ <b>@Model.NearExpiryLots</b> lô thuốc cận hạn / hết hạn còn tồn. </span> }
-        @if (Model.LowStockDrugs > 0) { <span>⚠ <b>@Model.LowStockDrugs</b> thuốc dưới mức tồn tối thiểu. </span> }
-        @if (User.InAny(AppRoles.Pharmacy)) { <a asp-controller="Pharmacy" asp-action="Expiry">Xem chi tiết</a> }
+        @if (Model.NearExpiryLots > 0) { <span>⚠ <b>@Model.NearExpiryLots</b> @L("lô thuốc cận hạn / hết hạn còn tồn.") </span> }
+        @if (Model.LowStockDrugs > 0) { <span>⚠ <b>@Model.LowStockDrugs</b> @L("thuốc dưới mức tồn tối thiểu.") </span> }
+        @if (User.InAny(AppRoles.Pharmacy)) { <a asp-controller="Pharmacy" asp-action="Expiry">@L("Xem chi tiết")</a> }
     </div>
 }
 <div class="row g-3">
     <div class="col-lg-6">
-        <div class="card h-100"><div class="card-header">Chi phí KCB đã quyết toán – 7 ngày</div><div class="card-body">
+        <div class="card h-100"><div class="card-header">@L("Chi phí KCB đã quyết toán – 7 ngày")</div><div class="card-body">
             <div class="cols">
                 @foreach (var (label, value) in Model.Last7Days)
                 {
@@ -32,8 +32,8 @@
         </div></div>
     </div>
     <div class="col-lg-6">
-        <div class="card h-100"><div class="card-header">Lượt tiếp đón hôm nay theo phòng khám</div><div class="card-body">
-            @if (!Model.ByRoom.Any()) { <p class="text-muted mb-0">Chưa có lượt tiếp đón.</p> }
+        <div class="card h-100"><div class="card-header">@L("Lượt tiếp đón hôm nay theo phòng khám")</div><div class="card-body">
+            @if (!Model.ByRoom.Any()) { <p class="text-muted mb-0">@L("Chưa có lượt tiếp đón.")</p> }
             @foreach (var (label, count) in Model.ByRoom)
             {
                 <div class="bar-row"><div class="lbl" title="@label">@label</div><div class="bar"><div style="width:@(maxRoom == 0 ? 0 : count * 100 / maxRoom)%"></div></div><div class="val">@count</div></div>
@@ -41,21 +41,21 @@
         </div></div>
     </div>
     <div class="col-lg-6">
-        <div class="card"><div class="card-header">Bệnh thường gặp trong tháng (ICD-10)</div>
+        <div class="card"><div class="card-header">@L("Bệnh thường gặp trong tháng (ICD-10)")</div>
             <table class="table table-sm mb-0">
                 @foreach (var (label, count) in Model.TopIcd) { <tr><td>@label</td><td class="num">@count</td></tr> }
-                @if (!Model.TopIcd.Any()) { <tr><td class="text-muted">Chưa có dữ liệu.</td></tr> }
+                @if (!Model.TopIcd.Any()) { <tr><td class="text-muted">@L("Chưa có dữ liệu.")</td></tr> }
             </table>
         </div>
     </div>
     <div class="col-lg-6">
-        <div class="card"><div class="card-header">Lối tắt</div><div class="card-body">
+        <div class="card"><div class="card-header">@L("Lối tắt")</div><div class="card-body">
             <div class="tiles">
-                @if (User.InAny(AppRoles.Reception)) { <a class="tile" asp-controller="Reception" asp-action="Create"><span class="ico">🧾</span>Tiếp đón</a> }
-                @if (User.InAny(AppRoles.Clinical)) { <a class="tile" asp-controller="Exam" asp-action="Index"><span class="ico">🩺</span>Phòng khám</a><a class="tile" asp-controller="Inpatient" asp-action="Index"><span class="ico">🛏️</span>Nội trú</a> }
-                @if (User.InAny(AppRoles.Paraclinical)) { <a class="tile" asp-controller="Paraclinical" asp-action="Index"><span class="ico">🧪</span>Cận lâm sàng</a> }
-                @if (User.InAny(AppRoles.Pharmacy)) { <a class="tile" asp-controller="Pharmacy" asp-action="Index"><span class="ico">💊</span>Cấp phát</a> }
-                @if (User.InAny(AppRoles.Finance)) { <a class="tile" asp-controller="Billing" asp-action="Index"><span class="ico">💳</span>Thu ngân</a> }
+                @if (User.InAny(AppRoles.Reception)) { <a class="tile" asp-controller="Reception" asp-action="Create"><span class="ico">🧾</span>@L("Tiếp đón")</a> }
+                @if (User.InAny(AppRoles.Clinical)) { <a class="tile" asp-controller="Exam" asp-action="Index"><span class="ico">🩺</span>@L("Phòng khám")</a><a class="tile" asp-controller="Inpatient" asp-action="Index"><span class="ico">🛏️</span>@L("Nội trú")</a> }
+                @if (User.InAny(AppRoles.Paraclinical)) { <a class="tile" asp-controller="Paraclinical" asp-action="Index"><span class="ico">🧪</span>@L("Cận lâm sàng")</a> }
+                @if (User.InAny(AppRoles.Pharmacy)) { <a class="tile" asp-controller="Pharmacy" asp-action="Index"><span class="ico">💊</span>@L("Cấp phát")</a> }
+                @if (User.InAny(AppRoles.Finance)) { <a class="tile" asp-controller="Billing" asp-action="Index"><span class="ico">💳</span>@L("Thu ngân")</a> }
             </div>
         </div></div>
     </div>

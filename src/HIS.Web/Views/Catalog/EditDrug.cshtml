@@ -1,5 +1,5 @@
 @model Drug
-@{ ViewData["Title"] = Model.Id == 0 ? "Thêm thuốc" : "Sửa " + Model.Name; }
+@{ ViewData["Title"] = Model.Id == 0 ? L("Thêm thuốc") : L("Sửa ") + Model.Name; }
 <div class="card" style="max-width:900px"><div class="card-body">
 <form asp-action="EditDrug" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="All" class="text-danger small"></div>
@@ -7,7 +7,7 @@
         <div class="col-md-3"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /></div>
         <div class="col-md-5"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="Strength" class="form-label"></label><input asp-for="Strength" class="form-control" /></div>
-        <div class="col-md-6"><label asp-for="ActiveIngredient" class="form-label"></label><input asp-for="ActiveIngredient" class="form-control" /><div class="form-text">Nhiều hoạt chất cách nhau bằng dấu + (dùng để kiểm tra dị ứng / tương tác). Vật tư y tế: ghi loại vật tư.</div></div>
+        <div class="col-md-6"><label asp-for="ActiveIngredient" class="form-label"></label><input asp-for="ActiveIngredient" class="form-control" /><div class="form-text">@L("Nhiều hoạt chất cách nhau bằng dấu + (dùng để kiểm tra dị ứng / tương tác). Vật tư y tế: ghi loại vật tư.")</div></div>
         <div class="col-md-3"><label asp-for="Unit" class="form-label"></label><input asp-for="Unit" class="form-control" /></div>
         <div class="col-md-3"><label asp-for="Route" class="form-label"></label><input asp-for="Route" class="form-control" /></div>
         <div class="col-md-4"><label asp-for="RegistrationNo" class="form-label"></label><input asp-for="RegistrationNo" class="form-control" /></div>
@@ -19,5 +19,5 @@
             <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
             <div class="form-check"><input asp-for="IsSupply" class="form-check-input" /><label asp-for="IsSupply" class="form-check-label"></label></div></div>
     </div>
-    <button class="btn btn-primary mt-3">Lưu</button> <a class="btn btn-link mt-3" asp-action="Drugs">Hủy</a>
+    <button class="btn btn-primary mt-3">@L("Lưu")</button> <a class="btn btn-link mt-3" asp-action="Drugs">@L("Hủy")</a>
 </form></div></div>

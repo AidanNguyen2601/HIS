@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Text;
 using System.Text.RegularExpressions;
 using Anthropic;
@@ -119,7 +120,7 @@ public class AiSummaryService
 
     public async Task<string> DraftAsync(string input, CancellationToken ct)
     {
-        if (!_cfg.Enabled) throw new BusinessException("Trợ lý AI đang tắt.");
+        if (!_cfg.Enabled) throw new BusinessException(L("Trợ lý AI đang tắt."));
         IAnthropicClient client = new AnthropicClient();
         if (!string.IsNullOrWhiteSpace(_cfg.ApiKey)) client = client.WithOptions(o => o with { ApiKey = _cfg.ApiKey });
         if (!string.IsNullOrWhiteSpace(_cfg.BaseUrl)) client = client.WithOptions(o => o with { BaseUrl = _cfg.BaseUrl });
@@ -135,15 +136,15 @@ public class AiSummaryService
                 Fallbacks = new Default(),
                 Messages = [new BetaUserMessageParam { Content = input }],
             }, ct);
-            if (response.StopReason == "refusal") throw new BusinessException("Mô hình từ chối xử lý nội dung này. Hãy soạn tóm tắt thủ công.");
+            if (response.StopReason == "refusal") throw new BusinessException(L("Mô hình từ chối xử lý nội dung này. Hãy soạn tóm tắt thủ công."));
             var text = string.Join("\n", response.Content.Select(b => b.Value).OfType<BetaTextBlock>().Select(b => b.Text)).Trim();
             if (response.StopReason == "max_tokens") text += "\n\n[Bản nháp bị cắt do vượt giới hạn độ dài]";
-            return text.Length > 0 ? text : throw new BusinessException("Dịch vụ AI không trả về nội dung.");
+            return text.Length > 0 ? text : throw new BusinessException(L("Dịch vụ AI không trả về nội dung."));
         }
         catch (Exception ex) when (ex is not BusinessException and not OperationCanceledException)
         {
             // Không đưa chi tiết (có thể chứa nội dung gửi đi) ra màn hình
-            throw new BusinessException($"Không gọi được dịch vụ AI ({ex.GetType().Name}). Kiểm tra khóa API và kết nối mạng.");
+            throw new BusinessException(L("Không gọi được dịch vụ AI ({0}). Kiểm tra khóa API và kết nối mạng.", ex.GetType().Name));
         }
     }
 }

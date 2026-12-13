@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -78,20 +79,20 @@ public class IntegrationController : Controller
         try
         {
             var item = await _db.OrderItems.Include(i => i.ServiceItem).ThenInclude(s => s!.Parameters).Include(i => i.Results).Include(i => i.ServiceOrder).ThenInclude(o => o!.Encounter)
-                .FirstOrDefaultAsync(i => i.Id == input.OrderItemId) ?? throw new BusinessException("Không tìm thấy chỉ định.");
+                .FirstOrDefaultAsync(i => i.Id == input.OrderItemId) ?? throw new BusinessException(L("Không tìm thấy chỉ định."));
             var enc = item.ServiceOrder!.Encounter!;
-            if (item.Status == OrderItemStatus.Completed) throw new BusinessException("Kết quả đã duyệt, không nhận thêm.");
-            if (enc.Status == EncounterStatus.Cancelled) throw new BusinessException("Hồ sơ đã hủy.");
+            if (item.Status == OrderItemStatus.Completed) throw new BusinessException(L("Kết quả đã duyệt, không nhận thêm."));
+            if (enc.Status == EncounterStatus.Cancelled) throw new BusinessException(L("Hồ sơ đã hủy."));
             var url = input.StudyUrl?.Trim();
             if (!string.IsNullOrEmpty(url) && !(Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)))
-                throw new BusinessException("studyUrl phải là địa chỉ http hoặc https.");
+                throw new BusinessException(L("studyUrl phải là địa chỉ http hoặc https."));
 
             if (item.ServiceItem!.Group == ServiceGroup.Lab)
             {
                 var parameters = item.ServiceItem.Parameters;
                 var unknown = (input.Results ?? new()).Where(r => parameters.All(p => p.Code != r.Code)).Select(r => r.Code).ToList();
-                if (input.Results is not { Count: > 0 }) throw new BusinessException("Thiếu results.");
-                if (unknown.Any()) throw new BusinessException("Mã chỉ số không thuộc dịch vụ: " + string.Join(", ", unknown));
+                if (input.Results is not { Count: > 0 }) throw new BusinessException(L("Thiếu results."));
+                if (unknown.Any()) throw new BusinessException(L("Mã chỉ số không thuộc dịch vụ: ") + string.Join(", ", unknown));
                 // Giữ các chỉ số đã có mà lần gửi này không nhắc tới
                 var values = item.Results.ToDictionary(r => r.LabParameterId, r => (string?)r.Value);
                 foreach (var r in input.Results) values[parameters.First(p => p.Code == r.Code).Id] = r.Value;
@@ -99,7 +100,7 @@ public class IntegrationController : Controller
             }
             else if (ImagingGroups.Contains(item.ServiceItem.Group))
                 await _paraclinical.SaveImagingAsync(item, enc, input.ResultText, input.Conclusion, approve: false);
-            else throw new BusinessException("Chỉ nhận kết quả xét nghiệm, chẩn đoán hình ảnh, thăm dò chức năng.");
+            else throw new BusinessException(L("Chỉ nhận kết quả xét nghiệm, chẩn đoán hình ảnh, thăm dò chức năng."));
 
             if (!string.IsNullOrEmpty(url)) { item.StudyUrl = url; await _db.SaveChangesAsync(); }
             await _audit.LogAsync("Nhận kết quả qua API", "ServiceOrderItem", item.Id, enc.PatientId, $"{enc.Number} – {item.ServiceItem.Code}");

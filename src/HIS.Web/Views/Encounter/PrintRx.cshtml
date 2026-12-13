@@ -1,4 +1,5 @@
 @model Prescription
+@{ Lang.UseVietnamese(); }
 @{
     ViewData["Title"] = "Đơn thuốc " + Model.Number;
     var e = Model.Encounter!; var p = e.Patient!;

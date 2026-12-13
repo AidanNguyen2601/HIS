@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -26,7 +27,7 @@ public class PortalService
     /// <summary>Cấp (hoặc cấp lại) mã kích hoạt. Mật khẩu cũ bị hủy. Mã chỉ trả về một lần.</summary>
     public async Task<string> IssueCodeAsync(int patientId)
     {
-        var patient = await _db.Patients.FindAsync(patientId) ?? throw new BusinessException("Không tìm thấy bệnh nhân.");
+        var patient = await _db.Patients.FindAsync(patientId) ?? throw new BusinessException(L("Không tìm thấy bệnh nhân."));
         var account = await _db.PortalAccounts.FirstOrDefaultAsync(a => a.PatientId == patientId);
         if (account == null) _db.PortalAccounts.Add(account = new PortalAccount { PatientId = patientId });
         var code = new string(Enumerable.Range(0, 10).Select(_ => Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)]).ToArray());
@@ -43,7 +44,7 @@ public class PortalService
 
     public async Task SetActiveAsync(int patientId, bool active)
     {
-        var account = await _db.PortalAccounts.FirstOrDefaultAsync(a => a.PatientId == patientId) ?? throw new BusinessException("Bệnh nhân chưa có tài khoản.");
+        var account = await _db.PortalAccounts.FirstOrDefaultAsync(a => a.PatientId == patientId) ?? throw new BusinessException(L("Bệnh nhân chưa có tài khoản."));
         account.IsActive = active;
         account.SecurityStamp = Guid.NewGuid().ToString("N");
         await _db.SaveChangesAsync();

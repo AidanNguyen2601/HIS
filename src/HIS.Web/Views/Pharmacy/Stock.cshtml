@@ -1,7 +1,7 @@
 @using HIS.Web.Controllers
 @model List<StockRow>
 @{
-    ViewData["Title"] = "Tồn kho thuốc";
+    ViewData["Title"] = L("Tồn kho thuốc");
     var whs = (List<Warehouse>)ViewBag.Warehouses; int? whId = ViewBag.WarehouseId; int nearDays = ViewBag.NearDays;
     var near = DateTime.Today.AddDays(nearDays);
 }
@@ -9,14 +9,14 @@
     <select name="warehouseId" class="form-select" style="max-width:260px" onchange="this.form.submit()">
         @foreach (var w in whs) { <option value="@w.Id" selected="@(w.Id == whId)">@w.Name</option> }
     </select>
-    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:240px" placeholder="Tên thuốc / hoạt chất / mã" />
-    <div class="form-check ms-1"><input class="form-check-input" type="checkbox" name="lowOnly" value="true" id="low" checked="@((bool)ViewBag.LowOnly)" /><label class="form-check-label" for="low">Chỉ thuốc dưới mức tồn</label></div>
-    <button class="btn btn-outline-primary">Lọc</button>
-    <span class="ms-auto">Giá trị tồn: <b>@Model.Sum(r => r.Value).ToMoney()</b> đ</span>
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:240px" placeholder="@L("Tên thuốc / hoạt chất / mã")" />
+    <div class="form-check ms-1"><input class="form-check-input" type="checkbox" name="lowOnly" value="true" id="low" checked="@((bool)ViewBag.LowOnly)" /><label class="form-check-label" for="low">@L("Chỉ thuốc dưới mức tồn")</label></div>
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
+    <span class="ms-auto">@L("Giá trị tồn"): <b>@Model.Sum(r => r.Value).ToMoney()</b> @L("đ")</span>
 </form>
 <div class="card">
     <table class="table table-hover table-sm mb-0">
-        <thead><tr><th>Mã</th><th>Tên thuốc</th><th>Hoạt chất</th><th>ĐVT</th><th class="num">Tồn còn hạn</th><th class="num">Đơn chờ cấp</th><th class="num">Khả dụng</th><th class="num">Hết hạn</th><th>Hạn gần nhất</th><th class="num">Tồn tối thiểu</th><th></th></tr></thead>
+        <thead><tr><th>@L("Mã")</th><th>@L("Tên thuốc")</th><th>@L("Hoạt chất")</th><th>@L("ĐVT")</th><th class="num">@L("Tồn còn hạn")</th><th class="num">@L("Đơn chờ cấp")</th><th class="num">@L("Khả dụng")</th><th class="num">@L("Hết hạn")</th><th>@L("Hạn gần nhất")</th><th class="num">@L("Tồn tối thiểu")</th><th></th></tr></thead>
         <tbody>
         @foreach (var r in Model)
         {
@@ -28,10 +28,10 @@
                 <td class="num @(r.Expired > 0 ? "bad" : "")">@(r.Expired > 0 ? r.Expired.ToQty() : "")</td>
                 <td class="@(r.NearestExpiry <= near ? "warn fw-semibold" : "")">@r.NearestExpiry.ToDate()</td>
                 <td class="num">@r.Drug.MinStock.ToQty()</td>
-                <td><a asp-action="Lots" asp-route-warehouseId="@whId" asp-route-drugId="@r.Drug.Id">Lô</a></td>
+                <td><a asp-action="Lots" asp-route-warehouseId="@whId" asp-route-drugId="@r.Drug.Id">@L("Lô")</a></td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">Không có dữ liệu.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">@L("Không có dữ liệu.")</td></tr> }
         </tbody>
     </table>
 </div>

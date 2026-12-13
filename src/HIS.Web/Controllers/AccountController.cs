@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -39,7 +40,7 @@ public class AccountController : Controller
         if (user == null)
         {
             // Cùng một câu cho mọi trường hợp để không lộ tài khoản nào tồn tại
-            ModelState.AddModelError(string.Empty, $"Tên đăng nhập hoặc mật khẩu không đúng. Sai nhiều lần thì tài khoản bị khóa tạm {_cfg.LockMinutes} phút.");
+            ModelState.AddModelError(string.Empty, L("Tên đăng nhập hoặc mật khẩu không đúng. Sai nhiều lần thì tài khoản bị khóa tạm {0} phút.", _cfg.LockMinutes));
             return View(vm);
         }
         var mustChange = _cfg.RequirePasswordChange && (user.MustChangePassword || PasswordPolicy.Check(vm.Password, user.Username) != null);
@@ -66,10 +67,10 @@ public class AccountController : Controller
         if (user == null)
         {
             ModelState.AddModelError(nameof(vm.CurrentPassword), result == PasswordConfirmation.Locked
-                ? "Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần." : "Mật khẩu hiện tại không đúng.");
+                ? L("Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần.") : L("Mật khẩu hiện tại không đúng."));
             return View(vm);
         }
-        var weak = vm.NewPassword == vm.CurrentPassword ? "Mật khẩu mới phải khác mật khẩu hiện tại." : PasswordPolicy.Check(vm.NewPassword, user.Username);
+        var weak = vm.NewPassword == vm.CurrentPassword ? L("Mật khẩu mới phải khác mật khẩu hiện tại.") : PasswordPolicy.Check(vm.NewPassword, user.Username);
         if (weak != null)
         {
             ModelState.AddModelError(nameof(vm.NewPassword), weak);
@@ -81,7 +82,7 @@ public class AccountController : Controller
         await _db.SaveChangesAsync();
         await StaffCookie.SignInAsync(HttpContext, user, false);
         await _audit.LogAsync("Đổi mật khẩu", "AppUser", user.Id);
-        TempData["Success"] = "Đã đổi mật khẩu.";
+        TempData["Success"] = L("Đã đổi mật khẩu.");
         return RedirectToAction("Index", "Home");
     }
 

@@ -1,21 +1,21 @@
 @model PagedList<Icd10>
-@{ ViewData["Title"] = "Danh mục ICD-10"; }
+@{ ViewData["Title"] = L("Danh mục ICD-10"); }
 <div class="row g-3">
 <div class="col-lg-8">
-    <form class="toolbar" method="get"><input name="q" value="@ViewBag.Q" class="form-control" style="max-width:300px" placeholder="Mã / tên bệnh" /><button class="btn btn-outline-primary">Tìm</button><span class="ms-auto text-muted">@Model.TotalCount mã</span></form>
+    <form class="toolbar" method="get"><input name="q" value="@ViewBag.Q" class="form-control" style="max-width:300px" placeholder="@L("Mã / tên bệnh")" /><button class="btn btn-outline-primary">@L("Tìm")</button><span class="ms-auto text-muted">@Model.TotalCount @L("mã")</span></form>
     <div class="card"><table class="table table-sm mb-0">
-        <thead><tr><th>Mã</th><th>Tên bệnh</th><th>Chương</th></tr></thead>
+        <thead><tr><th>@L("Mã")</th><th>@L("Tên bệnh")</th><th>@L("Chương")</th></tr></thead>
         @foreach (var i in Model.Items) { <tr><td class="fw-semibold">@i.Code</td><td>@i.Name</td><td class="small">@i.Chapter</td></tr> }
     </table></div>
     <partial name="_Pager" model="(Model.Page, Model.TotalPages)" />
 </div>
-<div class="col-lg-4"><div class="card"><div class="card-header">Thêm mã</div><div class="card-body">
+<div class="col-lg-4"><div class="card"><div class="card-header">@L("Thêm mã")</div><div class="card-body">
     <form asp-action="AddIcd" method="post">
-        <input name="code" class="form-control mb-2 text-uppercase" placeholder="Mã ICD-10" required />
-        <input name="name" class="form-control mb-2" placeholder="Tên bệnh" required />
-        <input name="chapter" class="form-control mb-2" placeholder="Chương" />
-        <button class="btn btn-primary w-100">Thêm</button>
+        <input name="code" class="form-control mb-2 text-uppercase" placeholder="@L("Mã ICD-10")" required />
+        <input name="name" class="form-control mb-2" placeholder="@L("Tên bệnh")" required />
+        <input name="chapter" class="form-control mb-2" placeholder="@L("Chương")" />
+        <button class="btn btn-primary w-100">@L("Thêm")</button>
     </form>
-    <div class="small text-muted mt-2">Bệnh viện nên nạp danh mục ICD-10 đầy đủ theo quyết định hiện hành của Bộ Y tế (import trực tiếp vào bảng "Icds").</div>
+    <div class="small text-muted mt-2">@L("Bệnh viện nên nạp danh mục ICD-10 đầy đủ theo quyết định hiện hành của Bộ Y tế (import trực tiếp vào bảng \"Icds\").")</div>
 </div></div></div>
 </div>

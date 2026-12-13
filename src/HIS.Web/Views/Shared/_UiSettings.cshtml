@@ -1,13 +1,13 @@
 @* Bảng cấu hình giao diện – xử lý trong wwwroot/js/ui-settings.js *@
 <div class="offcanvas offcanvas-end no-print" tabindex="-1" id="uiSettings" aria-labelledby="uiSettingsTitle">
     <div class="offcanvas-header border-bottom">
-        <h5 class="offcanvas-title" id="uiSettingsTitle">Cấu hình giao diện</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        <h5 class="offcanvas-title" id="uiSettingsTitle">@L("Cấu hình giao diện")</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@L("Đóng")"></button>
     </div>
     <div class="offcanvas-body">
-        <div class="section-title">Vị trí menu</div>
+        <div class="section-title">@L("Vị trí menu")</div>
         <div class="btn-group w-100 mb-3" role="group">
-            @foreach (var (value, label) in new[] { ("left", "Trái"), ("right", "Phải"), ("top", "Trên"), ("bottom", "Dưới") })
+            @foreach (var (value, label) in new[] { ("left", L("Trái")), ("right", L("Phải")), ("top", L("Trên")), ("bottom", L("Dưới")) })
             {
                 <input type="radio" class="btn-check" name="ui-pos" id="ui-pos-@value" value="@value" data-ui="pos" />
                 <label class="btn btn-outline-primary" for="ui-pos-@value">@label</label>
@@ -16,26 +16,26 @@
 
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-hidden" data-ui="hidden" />
-            <label class="form-check-label" for="ui-hidden">Ẩn menu <small class="text-muted">(Ctrl + B)</small></label>
+            <label class="form-check-label" for="ui-hidden">@L("Ẩn menu") <small class="text-muted">(Ctrl + B)</small></label>
         </div>
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-mini" data-ui="mini" />
-            <label class="form-check-label" for="ui-mini">Thu gọn còn biểu tượng <small class="text-muted">(menu trái / phải)</small></label>
+            <label class="form-check-label" for="ui-mini">@L("Thu gọn còn biểu tượng") <small class="text-muted">@L("(menu trái / phải)")</small></label>
         </div>
         <div class="form-check form-switch mb-2">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-accordion" data-ui="accordion" />
-            <label class="form-check-label" for="ui-accordion">Mỗi lần chỉ mở một nhóm</label>
+            <label class="form-check-label" for="ui-accordion">@L("Mỗi lần chỉ mở một nhóm")</label>
         </div>
         <div class="d-flex gap-2 mb-4">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="expand-all">Mở tất cả nhóm</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="collapse-all">Đóng tất cả nhóm</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="expand-all">@L("Mở tất cả nhóm")</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="collapse-all">@L("Đóng tất cả nhóm")</button>
         </div>
 
-        <div class="section-title">Bộ màu có sẵn</div>
+        <div class="section-title">@L("Bộ màu có sẵn")</div>
         <div class="ui-presets mb-4" id="uiPresets"></div>
 
-        <div class="section-title">Màu tùy chỉnh</div>
-        @foreach (var (key, label) in new[] { ("accent", "Màu chủ đạo"), ("menuBg", "Nền menu"), ("menuFg", "Chữ menu"), ("pageBg", "Nền trang"), ("text", "Chữ nội dung") })
+        <div class="section-title">@L("Màu tùy chỉnh")</div>
+        @foreach (var (key, label) in new[] { ("accent", L("Màu chủ đạo")), ("menuBg", L("Nền menu")), ("menuFg", L("Chữ menu")), ("pageBg", L("Nền trang")), ("text", L("Chữ nội dung")) })
         {
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <label for="ui-@key">@label</label>
@@ -43,24 +43,24 @@
             </div>
         }
 
-        <div class="section-title mt-4">Chữ</div>
-        <label class="form-label" for="ui-fontSize">Cỡ chữ</label>
+        <div class="section-title mt-4">@L("Chữ")</div>
+        <label class="form-label" for="ui-fontSize">@L("Cỡ chữ")</label>
         <select class="form-select mb-3" id="ui-fontSize" data-ui="fontSize">
-            <option value="13">Nhỏ (13px)</option>
-            <option value="14">Vừa (14px)</option>
-            <option value="15">Lớn (15px)</option>
-            <option value="16">Rất lớn (16px)</option>
-            <option value="18">Cực lớn (18px)</option>
+            <option value="13">@L("Nhỏ (13px)")</option>
+            <option value="14">@L("Vừa (14px)")</option>
+            <option value="15">@L("Lớn (15px)")</option>
+            <option value="16">@L("Rất lớn (16px)")</option>
+            <option value="18">@L("Cực lớn (18px)")</option>
         </select>
-        <label class="form-label" for="ui-font">Phông chữ</label>
+        <label class="form-label" for="ui-font">@L("Phông chữ")</label>
         <select class="form-select mb-4" id="ui-font" data-ui="font">
-            <option value="segoe">Segoe UI (mặc định)</option>
+            <option value="segoe">@L("Segoe UI (mặc định)")</option>
             <option value="arial">Arial</option>
             <option value="tahoma">Tahoma</option>
             <option value="times">Times New Roman</option>
         </select>
 
-        <button type="button" class="btn btn-outline-danger w-100" data-ui-action="reset">Khôi phục mặc định</button>
-        <div class="small text-muted mt-2">Cấu hình được lưu trên trình duyệt này, riêng cho từng tài khoản.</div>
+        <button type="button" class="btn btn-outline-danger w-100" data-ui-action="reset">@L("Khôi phục mặc định")</button>
+        <div class="small text-muted mt-2">@L("Cấu hình được lưu trên trình duyệt này, riêng cho từng tài khoản.")</div>
     </div>
 </div>

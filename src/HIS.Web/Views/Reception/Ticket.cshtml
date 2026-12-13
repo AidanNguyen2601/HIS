@@ -1,5 +1,6 @@
 @model Encounter
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ Lang.UseVietnamese(); }
 @{ ViewData["Title"] = "Phiếu khám bệnh " + Model.Number; }
 <div class="no-print mb-3 d-flex gap-2">
     <button class="btn btn-primary" onclick="window.print()">In phiếu</button>

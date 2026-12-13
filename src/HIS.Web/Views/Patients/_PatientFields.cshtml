@@ -7,28 +7,28 @@
 }
 <input type="hidden" name="@N("Id")" value="@Model.Id" />
 <div class="row g-2">
-    <div class="col-md-5"><label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+    <div class="col-md-5"><label class="form-label">@L("Họ và tên") <span class="text-danger">*</span></label>
         <input name="@N("FullName")" id="@Id("FullName")" value="@Model.FullName" class="form-control text-uppercase" required maxlength="150" /></div>
-    <div class="col-md-3"><label class="form-label">Ngày sinh <span class="text-danger">*</span></label>
+    <div class="col-md-3"><label class="form-label">@L("Ngày sinh") <span class="text-danger">*</span></label>
         <input type="date" name="@N("DateOfBirth")" value="@(Model.DateOfBirth == default ? "" : Model.DateOfBirth.Iso())" class="form-control" required /></div>
-    <div class="col-md-2"><label class="form-label">Giới tính</label>
+    <div class="col-md-2"><label class="form-label">@L("Giới tính")</label>
         <select name="@N("Gender")" class="form-select">
             @foreach (Gender g in Enum.GetValues<Gender>()) { <option value="@((int)g)" selected="@(Model.Gender == g)">@g.GetDisplayName()</option> }
         </select></div>
-    <div class="col-md-2"><label class="form-label">Dân tộc</label>
+    <div class="col-md-2"><label class="form-label">@L("Dân tộc")</label>
         @{ var ethnic = EthnicGroups.CodeOf(Model.Ethnicity); }
         <select name="@N("Ethnicity")" class="form-select">
             @* Giá trị cũ ngoài danh mục được giữ lại để không bị đổi ngầm khi sửa hồ sơ *@
-            @if (ethnic == null) { <option value="@Model.Ethnicity" selected>@Model.Ethnicity (ngoài danh mục)</option> }
+            @if (ethnic == null) { <option value="@Model.Ethnicity" selected>@Model.Ethnicity @L("(ngoài danh mục)")</option> }
             @foreach (var (code, name) in EthnicGroups.All) { <option value="@name" selected="@(code == ethnic)">@name</option> }
         </select></div>
-    <div class="col-md-3"><label class="form-label">Số CCCD</label><input name="@N("IdentityNo")" value="@Model.IdentityNo" class="form-control" maxlength="20" /></div>
-    <div class="col-md-3"><label class="form-label">Điện thoại</label><input name="@N("Phone")" value="@Model.Phone" class="form-control" maxlength="20" /></div>
-    <div class="col-md-2"><label class="form-label" title="000 = Việt Nam. Nước khác: mã theo Phụ lục 2 Thông tư 07/2016/TT-BCA">Mã quốc tịch</label>
-        <input name="@N("Nationality")" value="@Model.Nationality" class="form-control" maxlength="3" pattern="\d{3}" title="3 chữ số, 000 = Việt Nam" /></div>
-    <div class="col-md-4"><label class="form-label">Nghề nghiệp</label><input name="@N("Occupation")" value="@Model.Occupation" class="form-control" /></div>
-    <div class="col-12"><label class="form-label">Địa chỉ</label><input name="@N("Address")" value="@Model.Address" class="form-control" maxlength="300" /></div>
-    <div class="col-md-6"><label class="form-label">Người thân</label><input name="@N("RelativeName")" value="@Model.RelativeName" class="form-control" /></div>
-    <div class="col-md-6"><label class="form-label">ĐT người thân</label><input name="@N("RelativePhone")" value="@Model.RelativePhone" class="form-control" /></div>
-    <div class="col-12"><label class="form-label text-danger">Tiền sử dị ứng</label><input name="@N("Allergies")" value="@Model.Allergies" class="form-control" placeholder="VD: Penicillin, Amoxicillin – để trống nếu không có" /></div>
+    <div class="col-md-3"><label class="form-label">@L("Số CCCD")</label><input name="@N("IdentityNo")" value="@Model.IdentityNo" class="form-control" maxlength="20" /></div>
+    <div class="col-md-3"><label class="form-label">@L("Điện thoại")</label><input name="@N("Phone")" value="@Model.Phone" class="form-control" maxlength="20" /></div>
+    <div class="col-md-2"><label class="form-label" title="@L("000 = Việt Nam. Nước khác: mã theo Phụ lục 2 Thông tư 07/2016/TT-BCA")">@L("Mã quốc tịch")</label>
+        <input name="@N("Nationality")" value="@Model.Nationality" class="form-control" maxlength="3" pattern="\d{3}" title="@L("3 chữ số, 000 = Việt Nam")" /></div>
+    <div class="col-md-4"><label class="form-label">@L("Nghề nghiệp")</label><input name="@N("Occupation")" value="@Model.Occupation" class="form-control" /></div>
+    <div class="col-12"><label class="form-label">@L("Địa chỉ")</label><input name="@N("Address")" value="@Model.Address" class="form-control" maxlength="300" /></div>
+    <div class="col-md-6"><label class="form-label">@L("Người thân")</label><input name="@N("RelativeName")" value="@Model.RelativeName" class="form-control" /></div>
+    <div class="col-md-6"><label class="form-label">@L("ĐT người thân")</label><input name="@N("RelativePhone")" value="@Model.RelativePhone" class="form-control" /></div>
+    <div class="col-12"><label class="form-label text-danger">@L("Tiền sử dị ứng")</label><input name="@N("Allergies")" value="@Model.Allergies" class="form-control" placeholder="@L("VD: Penicillin, Amoxicillin – để trống nếu không có")" /></div>
 </div>

@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
 using HIS.Web.Infrastructure;
@@ -70,7 +71,7 @@ public class PharmacyService
         var lots = await _db.DrugLots.Where(l => l.WarehouseId == warehouseId && l.DrugId == drugId && l.Quantity > 0 && l.ExpiryDate >= today)
             .OrderBy(l => l.ExpiryDate).ThenBy(l => l.Id).ToListAsync();
         var have = lots.Sum(l => l.Quantity);
-        if (have < qty) throw new BusinessException($"Không đủ tồn kho còn hạn: {drugName} (còn {have.ToQty()}, cần {qty.ToQty()}).");
+        if (have < qty) throw new BusinessException(L("Không đủ tồn kho còn hạn: {0} (còn {1}, cần {2}).", drugName, have.ToQty(), qty.ToQty()));
         var taken = new List<(DrugLot, decimal)>();
         var left = qty;
         foreach (var l in lots)
@@ -85,15 +86,15 @@ public class PharmacyService
 
     public async Task<StockTransaction> ReceiveAsync(int warehouseId, int supplierId, string? invoiceNo, IReadOnlyCollection<ReceiptLineInput> lines, string? note)
     {
-        var wh = await _db.Warehouses.FindAsync(warehouseId) ?? throw new BusinessException("Chọn kho nhập.");
-        if (wh.Type != WarehouseType.Main) throw new BusinessException("Nhập nhà cung cấp vào kho chính, sau đó chuyển sang kho cấp phát.");
+        var wh = await _db.Warehouses.FindAsync(warehouseId) ?? throw new BusinessException(L("Chọn kho nhập."));
+        if (wh.Type != WarehouseType.Main) throw new BusinessException(L("Nhập nhà cung cấp vào kho chính, sau đó chuyển sang kho cấp phát."));
         var items = lines.Where(l => l.Quantity > 0).ToList();
-        if (!items.Any()) throw new BusinessException("Nhập ít nhất một dòng thuốc.");
+        if (!items.Any()) throw new BusinessException(L("Nhập ít nhất một dòng thuốc."));
         foreach (var l in items)
         {
-            if (string.IsNullOrWhiteSpace(l.LotNo)) throw new BusinessException("Nhập số lô cho tất cả các dòng.");
-            if (l.ExpiryDate.Date <= DateTime.Today) throw new BusinessException($"Lô {l.LotNo}: hạn dùng phải sau ngày hôm nay.");
-            if (l.UnitCost < 0) throw new BusinessException("Đơn giá nhập không hợp lệ.");
+            if (string.IsNullOrWhiteSpace(l.LotNo)) throw new BusinessException(L("Nhập số lô cho tất cả các dòng."));
+            if (l.ExpiryDate.Date <= DateTime.Today) throw new BusinessException(L("Lô {0}: hạn dùng phải sau ngày hôm nay.", l.LotNo));
+            if (l.UnitCost < 0) throw new BusinessException(L("Đơn giá nhập không hợp lệ."));
         }
         var now = DateTime.Now;
         var tx = new StockTransaction
@@ -134,7 +135,7 @@ public class PharmacyService
             var drug = await _db.Drugs.FindAsync(l.DrugId);
             var match = candidates.FirstOrDefault(c => l.UnitCost <= c.UnitPrice && c.Quantity - used.GetValueOrDefault(c.Id) >= l.Quantity);
             if (match == null)
-                throw new BusinessException($"{drug!.Name}: vượt hợp đồng thầu (đơn giá tối đa {candidates.Max(c => c.UnitPrice).ToMoney()}, số lượng còn lại {candidates.Max(c => c.Quantity - used.GetValueOrDefault(c.Id)).ToQty()}).");
+                throw new BusinessException(L("{0}: vượt hợp đồng thầu (đơn giá tối đa {1}, số lượng còn lại {2}).", drug!.Name, candidates.Max(c => c.UnitPrice).ToMoney(), candidates.Max(c => c.Quantity - used.GetValueOrDefault(c.Id)).ToQty()));
             used[match.Id] = used.GetValueOrDefault(match.Id) + l.Quantity;
             result[l] = match.Id;
         }
@@ -157,7 +158,7 @@ public class PharmacyService
     public async Task ReverseIssueAsync(int transactionId)
     {
         var source = await _db.StockTransactions.Include(t => t.Lines).ThenInclude(l => l.DrugLot)
-            .FirstOrDefaultAsync(t => t.Id == transactionId && t.Type == StockTxType.Consume) ?? throw new BusinessException("Không tìm thấy phiếu xuất vật tư.");
+            .FirstOrDefaultAsync(t => t.Id == transactionId && t.Type == StockTxType.Consume) ?? throw new BusinessException(L("Không tìm thấy phiếu xuất vật tư."));
         var now = DateTime.Now;
         var tx = new StockTransaction { Number = await NextNumberAsync(StockTxType.ConsumeReturn, now), Date = now, Type = StockTxType.ConsumeReturn, WarehouseId = source.WarehouseId, EncounterId = source.EncounterId, Note = $"Hoàn trả phiếu {source.Number}", CreatedById = _me.Id };
         foreach (var l in source.Lines)
@@ -171,9 +172,9 @@ public class PharmacyService
 
     public async Task<StockTransaction> TransferAsync(int fromId, int toId, IReadOnlyCollection<QtyLineInput> lines, string? note)
     {
-        if (fromId == toId) throw new BusinessException("Kho xuất và kho nhập phải khác nhau.");
+        if (fromId == toId) throw new BusinessException(L("Kho xuất và kho nhập phải khác nhau."));
         var items = lines.Where(l => l.Quantity > 0).GroupBy(l => l.DrugId).Select(g => new QtyLineInput(g.Key, g.Sum(x => x.Quantity))).ToList();
-        if (!items.Any()) throw new BusinessException("Nhập số lượng chuyển.");
+        if (!items.Any()) throw new BusinessException(L("Nhập số lượng chuyển."));
         var ids = items.Select(i => i.DrugId).ToList();
         var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id);
         var now = DateTime.Now;
@@ -202,12 +203,12 @@ public class PharmacyService
     /// </summary>
     public async Task<StockTransaction> DispenseAsync(Prescription rx)
     {
-        if (rx.Status != PrescriptionStatus.Pending) throw new BusinessException("Đơn không ở trạng thái chờ cấp phát.");
-        var enc = rx.Encounter ?? await _db.Encounters.FindAsync(rx.EncounterId) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        if (rx.Status != PrescriptionStatus.Pending) throw new BusinessException(L("Đơn không ở trạng thái chờ cấp phát."));
+        var enc = rx.Encounter ?? await _db.Encounters.FindAsync(rx.EncounterId) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         if (rx.Type == PrescriptionType.Outpatient && enc.Status != EncounterStatus.Settled)
-            throw new BusinessException("Đơn ngoại trú chỉ cấp phát sau khi người bệnh đã thanh toán tại thu ngân.");
+            throw new BusinessException(L("Đơn ngoại trú chỉ cấp phát sau khi người bệnh đã thanh toán tại thu ngân."));
         if (rx.Type == PrescriptionType.Inpatient && enc.Status != EncounterStatus.Admitted)
-            throw new BusinessException("Người bệnh không còn điều trị nội trú.");
+            throw new BusinessException(L("Người bệnh không còn điều trị nội trú."));
         var now = DateTime.Now;
         var type = rx.Type == PrescriptionType.Outpatient ? StockTxType.DispenseOutpatient : StockTxType.DispenseInpatient;
         var tx = new StockTransaction { Number = await NextNumberAsync(type, now), Date = now, Type = type, WarehouseId = rx.WarehouseId, PrescriptionId = rx.Id, Note = $"Cấp phát {rx.Number}", CreatedById = _me.Id };
@@ -226,11 +227,11 @@ public class PharmacyService
     /// <summary>Kiểm kê: điều chỉnh tồn một lô theo số thực tế</summary>
     public async Task AdjustAsync(int lotId, decimal counted, string? note)
     {
-        if (counted < 0) throw new BusinessException("Số lượng kiểm kê không được âm.");
-        if (string.IsNullOrWhiteSpace(note)) throw new BusinessException("Nhập lý do điều chỉnh.");
-        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException("Không tìm thấy lô.");
+        if (counted < 0) throw new BusinessException(L("Số lượng kiểm kê không được âm."));
+        if (string.IsNullOrWhiteSpace(note)) throw new BusinessException(L("Nhập lý do điều chỉnh."));
+        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException(L("Không tìm thấy lô."));
         var diff = counted - lot.Quantity;
-        if (diff == 0) throw new BusinessException("Số kiểm kê bằng tồn sổ sách.");
+        if (diff == 0) throw new BusinessException(L("Số kiểm kê bằng tồn sổ sách."));
         var now = DateTime.Now;
         var tx = new StockTransaction { Number = await NextNumberAsync(StockTxType.Adjust, now), Date = now, Type = StockTxType.Adjust, WarehouseId = lot.WarehouseId, Note = note, CreatedById = _me.Id };
         tx.Lines.Add(new StockTransactionLine { DrugId = lot.DrugId, DrugLot = lot, LotNo = lot.LotNo, ExpiryDate = lot.ExpiryDate, Quantity = diff, UnitCost = lot.UnitCost });
@@ -242,8 +243,8 @@ public class PharmacyService
     /// <summary>Xuất hủy toàn bộ lô (hết hạn, hỏng)</summary>
     public async Task DisposeAsync(int lotId, string? note)
     {
-        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException("Không tìm thấy lô.");
-        if (lot.Quantity <= 0) throw new BusinessException("Lô không còn tồn.");
+        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException(L("Không tìm thấy lô."));
+        if (lot.Quantity <= 0) throw new BusinessException(L("Lô không còn tồn."));
         var now = DateTime.Now;
         var tx = new StockTransaction { Number = await NextNumberAsync(StockTxType.Disposal, now), Date = now, Type = StockTxType.Disposal, WarehouseId = lot.WarehouseId, Note = note ?? "Hủy thuốc hết hạn", CreatedById = _me.Id };
         tx.Lines.Add(new StockTransactionLine { DrugId = lot.DrugId, DrugLot = lot, LotNo = lot.LotNo, ExpiryDate = lot.ExpiryDate, Quantity = -lot.Quantity, UnitCost = lot.UnitCost });

@@ -1,14 +1,14 @@
 @model ReceptionViewModel
 @{
-    ViewData["Title"] = "Tiếp đón người bệnh";
+    ViewData["Title"] = L("Tiếp đón người bệnh");
     var matches = ViewBag.Matches as List<Patient>;
 }
 <div class="card mb-3"><div class="card-body py-2">
     <form method="get" class="d-flex gap-2 align-items-center">
-        <span class="text-muted small text-nowrap">Bệnh nhân cũ:</span>
-        <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Tìm theo họ tên, mã BN, CCCD, điện thoại, số thẻ BHYT" autofocus />
-        <button class="btn btn-outline-primary text-nowrap">Tìm</button>
-        @if (Model.Patient.Id > 0) { <a class="btn btn-link text-nowrap" asp-action="Create">Nhập bệnh nhân mới</a> }
+        <span class="text-muted small text-nowrap">@L("Bệnh nhân cũ"):</span>
+        <input name="q" value="@ViewBag.Q" class="form-control" placeholder="@L("Tìm theo họ tên, mã BN, CCCD, điện thoại, số thẻ BHYT")" autofocus />
+        <button class="btn btn-outline-primary text-nowrap">@L("Tìm")</button>
+        @if (Model.Patient.Id > 0) { <a class="btn btn-link text-nowrap" asp-action="Create">@L("Nhập bệnh nhân mới")</a> }
     </form>
     @if (matches != null)
     {
@@ -16,9 +16,9 @@
             @foreach (var p in matches)
             {
                 <tr><td>@p.Code</td><td class="fw-semibold">@p.FullName</td><td>@p.DateOfBirth.ToDate()</td><td>@p.Gender.GetDisplayName()</td><td>@p.Phone.Mask(3)</td><td>@p.InsuranceCardNo</td>
-                    <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Create" asp-route-patientId="@p.Id" asp-route-appointmentId="@Model.AppointmentId">Chọn</a></td></tr>
+                    <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Create" asp-route-patientId="@p.Id" asp-route-appointmentId="@Model.AppointmentId">@L("Chọn")</a></td></tr>
             }
-            @if (!matches.Any()) { <tr><td class="text-muted">Không tìm thấy – nhập thông tin bệnh nhân mới bên dưới.</td></tr> }
+            @if (!matches.Any()) { <tr><td class="text-muted">@L("Không tìm thấy – nhập thông tin bệnh nhân mới bên dưới.")</td></tr> }
         </table>
     }
 </div></div>
@@ -28,14 +28,14 @@
     <div asp-validation-summary="All" class="alert alert-danger py-2" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
     <div class="row g-3">
         <div class="col-xl-7">
-            <div class="card h-100"><div class="card-header">Thông tin hành chính @if (Model.Patient.Id > 0) { <span class="badge text-bg-info">Hồ sơ cũ @Model.Patient.Code</span> }</div>
+            <div class="card h-100"><div class="card-header">@L("Thông tin hành chính") @if (Model.Patient.Id > 0) { <span class="badge text-bg-info">@L("Hồ sơ cũ") @Model.Patient.Code</span> }</div>
                 <div class="card-body">
                     @await Html.PartialAsync("~/Views/Patients/_PatientFields.cshtml", Model.Patient, new ViewDataDictionary<Patient>(ViewData, Model.Patient) { ["Prefix"] = "Patient." })
                 </div>
             </div>
         </div>
         <div class="col-xl-5">
-            <div class="card mb-3"><div class="card-header">Đối tượng & thẻ BHYT</div><div class="card-body">
+            <div class="card mb-3"><div class="card-header">@L("Đối tượng & thẻ BHYT")</div><div class="card-body">
                 <div class="mb-2">
                     @foreach (PatientCategory c in Enum.GetValues<PatientCategory>())
                     {
@@ -44,20 +44,20 @@
                     <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" asp-for="IsEmergency" /><label class="form-check-label text-danger fw-semibold" asp-for="IsEmergency"></label></div>
                 </div>
                 <div id="bhytBox" class="row g-2">
-                    <div class="col-7"><label class="form-label">Số thẻ BHYT (15 ký tự)</label><input asp-for="CardNo" class="form-control text-uppercase" maxlength="15" placeholder="VD: HT3797912345678" data-card /></div>
-                    <div class="col-5"><label class="form-label">Nơi ĐKKCB BĐ</label><input asp-for="CardFacility" class="form-control" maxlength="10" placeholder="Mã 5 số" /></div>
-                    <div class="col-6"><label class="form-label">Giá trị từ</label><input asp-for="CardFrom" type="date" class="form-control" /></div>
-                    <div class="col-6"><label class="form-label">Giá trị đến</label><input asp-for="CardTo" type="date" class="form-control" /></div>
+                    <div class="col-7"><label class="form-label">@L("Số thẻ BHYT (15 ký tự)")</label><input asp-for="CardNo" class="form-control text-uppercase" maxlength="15" placeholder="VD: HT3797912345678" data-card /></div>
+                    <div class="col-5"><label class="form-label">@L("Nơi ĐKKCB BĐ")</label><input asp-for="CardFacility" class="form-control" maxlength="10" placeholder="@L("Mã 5 số")" /></div>
+                    <div class="col-6"><label class="form-label">@L("Giá trị từ")</label><input asp-for="CardFrom" type="date" class="form-control" /></div>
+                    <div class="col-6"><label class="form-label">@L("Giá trị đến")</label><input asp-for="CardTo" type="date" class="form-control" /></div>
                     <div class="col-12 small text-muted" id="cardInfo"></div>
                     <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="IsRightRoute" /><label class="form-check-label" asp-for="IsRightRoute"></label></div></div>
-                    <div class="col-12"><label class="form-label">Mã nơi chuyển đến (nếu có giấy chuyển tuyến)</label><input asp-for="ReferralFrom" class="form-control" maxlength="10" /></div>
+                    <div class="col-12"><label class="form-label">@L("Mã nơi chuyển đến (nếu có giấy chuyển tuyến)")</label><input asp-for="ReferralFrom" class="form-control" maxlength="10" /></div>
                 </div>
             </div></div>
-            <div class="card"><div class="card-header">Đăng ký khám</div><div class="card-body">
+            <div class="card"><div class="card-header">@L("Đăng ký khám")</div><div class="card-body">
                 <div class="mb-2"><label class="form-label" asp-for="ExamRoomId"></label><select asp-for="ExamRoomId" class="form-select" asp-items="ViewBag.Rooms" required></select></div>
                 <div class="mb-2"><label class="form-label" asp-for="ExamServiceId"></label><select asp-for="ExamServiceId" class="form-select" asp-items="ViewBag.ExamServices" required></select></div>
-                <div class="mb-3"><label class="form-label" asp-for="Reason"></label><input asp-for="Reason" class="form-control" placeholder="VD: Sốt, ho 3 ngày" /></div>
-                <button class="btn btn-primary w-100">Tiếp đón & in số thứ tự</button>
+                <div class="mb-3"><label class="form-label" asp-for="Reason"></label><input asp-for="Reason" class="form-control" placeholder="@L("VD: Sốt, ho 3 ngày")" /></div>
+                <button class="btn btn-primary w-100">@L("Tiếp đón & in số thứ tự")</button>
             </div></div>
         </div>
     </div>
@@ -69,12 +69,12 @@
     const sync = () => box.style.display = document.querySelector('[data-category]:checked')?.value === 'Bhyt' ? '' : 'none';
     document.querySelectorAll('[data-category]').forEach(r => r.addEventListener('change', sync)); sync();
     const card = document.querySelector('[data-card]'), info = document.getElementById('cardInfo');
-    const levels = { '1': 'Mức 1 – 100%', '2': 'Mức 2 – 100%', '3': 'Mức 3 – 95%', '4': 'Mức 4 – 80%', '5': 'Mức 5 – 100%' };
+    const levels = @Json.Serialize(new Dictionary<string, string> { ["1"] = L("Mức 1 – 100%"), ["2"] = L("Mức 2 – 100%"), ["3"] = L("Mức 3 – 95%"), ["4"] = L("Mức 4 – 80%"), ["5"] = L("Mức 5 – 100%") });
     const check = () => {
         const v = card.value.trim().toUpperCase();
         if (!v) { info.textContent = ''; return; }
-        info.innerHTML = /^[A-Z]{2}[1-5][0-9]{12}$/.test(v) ? 'Mức hưởng: <b>' + levels[v[2]] + '</b> · Mã đối tượng ' + v.substring(0, 2) + ' · Tỉnh ' + v.substring(3, 5)
-            : '<span class="text-danger">Số thẻ phải gồm 2 chữ + 13 số, ký tự thứ 3 là mức hưởng 1–5.</span>';
+        info.innerHTML = /^[A-Z]{2}[1-5][0-9]{12}$/.test(v) ? @Json.Serialize(L("Mức hưởng: ")) + '<b>' + levels[v[2]] + '</b> · ' + @Json.Serialize(L("Mã đối tượng ")) + v.substring(0, 2) + ' · ' + @Json.Serialize(L("Tỉnh ")) + v.substring(3, 5)
+            : '<span class="text-danger">' + @Json.Serialize(L("Số thẻ phải gồm 2 chữ + 13 số, ký tự thứ 3 là mức hưởng 1–5.")) + '</span>';
     };
     card.addEventListener('input', check); check();
 })();

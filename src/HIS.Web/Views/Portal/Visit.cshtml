@@ -1,19 +1,19 @@
 @model HIS.Web.Controllers.PortalVisit
 @{
     var e = Model.Encounter;
-    ViewData["Title"] = "Lượt khám " + e.ReceivedAt.ToDate(); Layout = "_PortalLayout";
+    ViewData["Title"] = L("Lượt khám ") + e.ReceivedAt.ToDate(); Layout = "_PortalLayout";
 }
-<a asp-action="Index">← Lịch sử khám</a>
+<a asp-action="Index">← @L("Lịch sử khám")</a>
 <div class="card my-2"><div class="card-body">
-    <h5 class="fw-bold">Khám ngày @e.ReceivedAt.ToDate()</h5>
-    <div class="small text-muted">Hồ sơ @e.Number · @e.Department?.Name @if (e.Doctor != null) { <span>· @e.Doctor.DisplayName</span> }</div>
+    <h5 class="fw-bold">@L("Khám ngày") @e.ReceivedAt.ToDate()</h5>
+    <div class="small text-muted">@L("Hồ sơ") @e.Number · @e.Department?.Name @if (e.Doctor != null) { <span>· @e.Doctor.DisplayName</span> }</div>
     <dl class="info mt-2 mb-0">
-        <dt>Chẩn đoán</dt><dd>@(e.DiagnosisText ?? e.MainIcd?.Name)</dd>
-        @if (!string.IsNullOrEmpty(e.Conclusion)) { <dt>Kết luận</dt><dd class="pre">@e.Conclusion</dd> }
-        @if (!string.IsNullOrEmpty(e.Advice)) { <dt>Lời dặn</dt><dd class="pre">@e.Advice</dd> }
+        <dt>@L("Chẩn đoán")</dt><dd>@(e.DiagnosisText ?? e.MainIcd?.Name)</dd>
+        @if (!string.IsNullOrEmpty(e.Conclusion)) { <dt>@L("Kết luận")</dt><dd class="pre">@e.Conclusion</dd> }
+        @if (!string.IsNullOrEmpty(e.Advice)) { <dt>@L("Lời dặn")</dt><dd class="pre">@e.Advice</dd> }
     </dl>
 </div></div>
-<div class="card mb-2"><div class="card-header">Kết quả xét nghiệm, chẩn đoán hình ảnh</div><div class="card-body">
+<div class="card mb-2"><div class="card-header">@L("Kết quả xét nghiệm, chẩn đoán hình ảnh")</div><div class="card-body">
     @foreach (var i in Model.Results)
     {
         <div class="mb-3">
@@ -21,7 +21,7 @@
             @if (i.Results.Any())
             {
                 <div class="table-responsive"><table class="table table-sm mb-1">
-                    <thead><tr><th>Chỉ số</th><th>Kết quả</th><th>Đơn vị</th><th>Tham chiếu</th></tr></thead>
+                    <thead><tr><th>@L("Chỉ số")</th><th>@L("Kết quả")</th><th>@L("Đơn vị")</th><th>@L("Tham chiếu")</th></tr></thead>
                     @foreach (var r in i.Results.OrderBy(x => x.LabParameter!.SortOrder))
                     {
                         <tr><td>@r.LabParameter!.Name</td><td class="@(r.Flag != null ? "bad fw-bold" : "")">@r.Value @(r.Flag == "H" ? "↑" : r.Flag == "L" ? "↓" : "")</td><td>@r.LabParameter.Unit</td><td>@r.LabParameter.RefDisplay</td></tr>
@@ -29,17 +29,17 @@
                 </table></div>
             }
             @if (!string.IsNullOrEmpty(i.ResultText)) { <div class="pre">@i.ResultText</div> }
-            @if (!string.IsNullOrEmpty(i.Conclusion)) { <div>Kết luận: @i.Conclusion</div> }
+            @if (!string.IsNullOrEmpty(i.Conclusion)) { <div>@L("Kết luận"): @i.Conclusion</div> }
         </div>
     }
-    @if (!Model.Results.Any()) { <span class="text-muted">Không có.</span> }
-    else { <div class="small text-muted">Hãy trao đổi với bác sĩ để hiểu đúng kết quả.</div> }
+    @if (!Model.Results.Any()) { <span class="text-muted">@L("Không có.")</span> }
+    else { <div class="small text-muted">@L("Hãy trao đổi với bác sĩ để hiểu đúng kết quả.")</div> }
 </div></div>
-<div class="card"><div class="card-header">Thuốc đã kê</div><ul class="list-group list-group-flush">
+<div class="card"><div class="card-header">@L("Thuốc đã kê")</div><ul class="list-group list-group-flush">
     @foreach (var m in Model.Medicines) { <li class="list-group-item"><b>@m.Drug!.Name</b> × @m.Quantity.ToQty() @m.Drug.Unit<br /><span class="small">@m.Dosage</span></li> }
-    @if (!Model.Medicines.Any()) { <li class="list-group-item text-muted">Không có.</li> }
+    @if (!Model.Medicines.Any()) { <li class="list-group-item text-muted">@L("Không có.")</li> }
 </ul></div>
 @if (e.Status == EncounterStatus.Settled)
 {
-    <div class="card mt-2"><div class="card-body">Chi phí đợt khám: <b>@e.TotalCost.ToMoney() đ</b> · Quỹ BHYT trả @e.InsurancePays.ToMoney() đ · Người bệnh trả <b>@e.PatientPays.ToMoney() đ</b></div></div>
+    <div class="card mt-2"><div class="card-body">@L("Chi phí đợt khám"): <b>@e.TotalCost.ToMoney() @L("đ")</b> · @L("Quỹ BHYT trả") @e.InsurancePays.ToMoney() @L("đ · Người bệnh trả") <b>@e.PatientPays.ToMoney() @L("đ")</b></div></div>
 }

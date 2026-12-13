@@ -1,14 +1,14 @@
 @model Room
-@{ ViewData["Title"] = Model.Id == 0 ? "Thêm phòng" : "Sửa " + Model.Name; }
+@{ ViewData["Title"] = Model.Id == 0 ? L("Thêm phòng") : L("Sửa ") + Model.Name; }
 <div class="card" style="max-width:640px"><div class="card-body">
 <form asp-action="EditRoom" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="All" class="text-danger small"></div>
     <div class="row g-2">
         <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /></div>
         <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
-        <div class="col-md-6"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select"><option value="">— chọn —</option></select></div>
+        <div class="col-md-6"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select"><option value="">— @L("chọn") —</option></select></div>
         <div class="col-md-6"><label asp-for="Type" class="form-label"></label><select asp-for="Type" asp-items="Html.GetEnumSelectList<RoomType>()" class="form-select"></select></div>
         <div class="col-12"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
     </div>
-    <button class="btn btn-primary mt-3">Lưu</button> <a class="btn btn-link mt-3" asp-action="Rooms">Hủy</a>
+    <button class="btn btn-primary mt-3">@L("Lưu")</button> <a class="btn btn-link mt-3" asp-action="Rooms">@L("Hủy")</a>
 </form></div></div>

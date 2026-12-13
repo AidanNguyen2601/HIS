@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Services;
@@ -63,7 +64,7 @@ public static class ClinicalDecision
             foreach (var g in RenalRules.Where(r => ingredients.Contains(r.Ingredient) && egfr < r.Below).GroupBy(r => r.Ingredient))
             {
                 var rule = g.OrderBy(r => r.Below).First();
-                yield return new ClinicalAlert(rule.Level, $"{d.Name} – chức năng thận", $"{rule.Message} (eGFR hiện tại {egfr})");
+                yield return new ClinicalAlert(rule.Level, L("{0} – chức năng thận", d.Name), L("{0} (eGFR hiện tại {1})", L(rule.Message), egfr));
             }
         }
     }
