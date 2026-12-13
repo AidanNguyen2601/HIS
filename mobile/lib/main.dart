@@ -4,6 +4,7 @@ import 'api.dart';
 import 'app_state.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
+import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,8 +29,8 @@ class PatientApp extends StatelessWidget {
           key: ValueKey(state.signedIn),
           title: 'HIS',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorSchemeSeed: const Color(0xFF1B5FCB), useMaterial3: true),
-          darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF1B5FCB), useMaterial3: true, brightness: Brightness.dark),
+          theme: appTheme(Brightness.light),
+          darkTheme: appTheme(Brightness.dark),
           locale: Locale(state.language),
           supportedLocales: const [Locale('vi'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,

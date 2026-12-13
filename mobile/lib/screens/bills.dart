@@ -15,19 +15,22 @@ class BillsTab extends StatelessWidget {
     return Loader(
       load: () => app.api.get('bills'),
       builder: (context, data, reload) => [
-        if ((data as List).isEmpty) Empty(app.tr('Chưa có chi phí nào.', 'No charges yet.')),
+        if ((data as List).isEmpty) Empty(app.tr('Chưa có chi phí nào.', 'No charges yet.'), icon: Icons.receipt_long_outlined),
         for (final b in data.cast<Json>())
-          Card(
-            child: ListTile(
-              title: Text('${date(b['receivedAt'])} · ${money(b['patient'] as num)}'),
-              subtitle: Text(b['settled'] == true
-                  ? app.tr('Đã quyết toán', 'Settled')
-                  : (b['due'] as num) > 0
-                      ? '${app.tr('Còn phải trả', 'Due')}: ${money(b['due'] as num)}'
-                      : app.tr('Chưa quyết toán', 'Not settled yet')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BillScreen(id: b['id'] as int))),
-            ),
+          TapCard(
+            leading: const IconBadge(Icons.receipt_long_outlined),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BillScreen(id: b['id'] as int))),
+            children: [
+              Text(money(b['patient'] as num), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text('${app.tr('Khám ngày', 'Visit on')} ${date(b['receivedAt'])}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              b['settled'] == true
+                  ? StatusChip(app.tr('Đã quyết toán', 'Settled'), tone: Tone.good)
+                  : StatusChip(
+                      (b['due'] as num) > 0 ? '${app.tr('Còn phải trả', 'Due')}: ${money(b['due'] as num)}' : app.tr('Chưa quyết toán', 'Not settled yet'),
+                      tone: Tone.warning),
+            ],
           ),
       ],
     );
@@ -52,7 +55,7 @@ class BillScreen extends StatelessWidget {
           final transfer = data['transfer'] as Json?;
           final due = data['due'] as num;
           return [
-            Section('${app.tr('Hồ sơ', 'Record')} ${data['number']}', children: [
+            Section('${app.tr('Hồ sơ', 'Record')} ${data['number']}', icon: Icons.summarize_outlined, children: [
               Info(app.tr('Tổng chi phí', 'Total'), money(data['total'] as num)),
               Info(app.tr('Quỹ BHYT trả', 'Paid by insurance'), money(data['insurance'] as num)),
               Info(app.tr('Bạn trả', 'Your share'), money(data['patient'] as num), bold: true),
@@ -63,10 +66,12 @@ class BillScreen extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall),
             ]),
             if (transfer != null)
-              Section(app.tr('Chuyển khoản bằng VietQR', 'Pay by VietQR transfer'), children: [
+              Section(app.tr('Chuyển khoản bằng VietQR', 'Pay by VietQR transfer'), icon: Icons.qr_code_2, children: [
                 Center(
                   child: Container(
-                    color: Colors.white,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
                     child: QrImageView(data: transfer['payload'] as String, size: 220),
                   ),
                 ),
@@ -77,7 +82,7 @@ class BillScreen extends StatelessWidget {
                 Text(app.tr('Thu ngân xác nhận sau khi tiền về; hãy giữ biên lai chuyển khoản.', 'The cashier confirms once the money arrives; keep your transfer receipt.'),
                     style: Theme.of(context).textTheme.bodySmall),
               ]),
-            Section(app.tr('Bảng kê', 'Itemised charges'), children: [
+            Section(app.tr('Bảng kê', 'Itemised charges'), icon: Icons.list_alt, children: [
               for (final l in lines)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -89,7 +94,7 @@ class BillScreen extends StatelessWidget {
                 ),
             ]),
             if (payments.isNotEmpty)
-              Section(app.tr('Đã nộp', 'Payments'), children: [
+              Section(app.tr('Đã nộp', 'Payments'), icon: Icons.check_circle_outline, children: [
                 for (final p in payments)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
