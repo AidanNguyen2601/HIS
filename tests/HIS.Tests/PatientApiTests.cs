@@ -154,6 +154,103 @@ public class PatientApiTests : IClassFixture<PatientAppWebApp>
     }
 
     [DbFact]
+    public async Task Booking_a_doctor_uses_the_free_slots_of_their_schedule()
+    {
+        var (_, first, _) = await ActivateAsync(db => db.Patients.Where(p => p.Phone != null && !db.Appointments.Any(a => a.PatientId == p.Id)));
+        var (_, second, _) = await ActivateAsync(db => db.Patients.Where(p => p.Phone != null && !db.Appointments.Any(a => a.PatientId == p.Id)));
+        var day = DateTime.Today.AddDays(9);
+        int doctor, room, otherRoom;
+        using (var db = _app.Database.Create())
+        {
+            doctor = await db.Users.Where(u => u.Role == AppRoles.Doctor).OrderBy(u => u.Id).Select(u => u.Id).FirstAsync();
+            var rooms = await db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).Select(r => r.Id).ToListAsync();
+            (room, otherRoom) = (rooms[0], rooms[1]);
+        }
+        using (var scope = _app.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<AppointmentService>();
+            var data = scope.ServiceProvider.GetRequiredService<HisDbContext>();
+            await using var tx = await data.Database.BeginTransactionAsync();
+            await service.AddScheduleAsync(doctor, room, day.DayOfWeek, new TimeOnly(8, 0), new TimeOnly(9, 0));
+            // Cùng bác sĩ không thể ngồi hai phòng cùng lúc
+            await Assert.ThrowsAsync<BusinessException>(() => service.AddScheduleAsync(doctor, otherRoom, day.DayOfWeek, new TimeOnly(8, 30), new TimeOnly(10, 0)));
+            await tx.CommitAsync();
+        }
+
+        var listed = (await Json(await first.GetAsync($"/api/patient/doctors?roomId={room}"))).AsArray().Single(d => (int)d!["id"]! == doctor)!;
+        Assert.Contains(day.ToString("yyyy-MM-dd"), listed["dates"]!.AsArray().Select(d => (string)d!));
+        var url = $"/api/patient/slots?doctorId={doctor}&roomId={room}&date={day:yyyy-MM-dd}";
+        var slots = (await Json(await first.GetAsync(url))).AsArray();
+        Assert.Equal(new[] { day.AddHours(8), day.AddHours(8.5) }, slots.Select(s => (DateTime)s!["at"]!));
+        var capacity = (int)slots[0]!["left"]!;
+
+        Task<HttpResponseMessage> Book(HttpClient http, DateTime at) =>
+            http.PostAsJsonAsync("/api/patient/appointments", new { roomId = room, doctorId = doctor, scheduledAt = at });
+        await Json(await Book(first, day.AddHours(10)), HttpStatusCode.BadRequest); // ngoài ca
+        await Json(await Book(first, day.AddHours(8)));
+        Assert.Equal(capacity - 1, (int)(await Json(await first.GetAsync(url)))[0]!["left"]!);
+        for (var i = 1; i < capacity; i++)
+        {
+            var (_, more, _) = await ActivateAsync(db => db.Patients.Where(p => p.Phone != null && !db.Appointments.Any(a => a.PatientId == p.Id)));
+            await Json(await Book(more, day.AddHours(8)));
+        }
+        await Json(await Book(second, day.AddHours(8)), HttpStatusCode.BadRequest); // đã đầy
+        await Json(await Book(second, day.AddHours(8.5)));
+        var mine = (await Json(await second.GetAsync("/api/patient/appointments")))[0]!;
+        Assert.False(string.IsNullOrEmpty((string?)mine["doctor"]));
+    }
+
+    [DbFact]
+    public async Task Days_off_remove_slots_and_the_web_forms_book_a_doctor()
+    {
+        var admin = await _app.LoginAsync("admin");
+        var day = DateTime.Today.AddDays(16);
+        var holiday = day.AddDays(1);
+        int doctor, room;
+        using (var db = _app.Database.Create())
+        {
+            doctor = await db.Users.Where(u => u.Role == AppRoles.Doctor).OrderByDescending(u => u.Id).Select(u => u.Id).FirstAsync();
+            room = await db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).Skip(2).Select(r => r.Id).FirstAsync();
+        }
+        const string page = "/Catalog/Schedules";
+        await admin.PostAsync("/Catalog/AddSchedule", page, ("doctorId", $"{doctor}"), ("roomId", $"{room}"),
+            ("weekdays", $"{day.DayOfWeek}"), ("weekdays", $"{holiday.DayOfWeek}"), ("start", "08:00"), ("end", "09:00"));
+
+        var http = _app.ApiClient();
+        var free = $"/Slots/Free?doctorId={doctor}&roomId={room}&date={day:yyyy-MM-dd}";
+        Assert.Equal("08:00", (string)(await Json(await http.GetAsync(free)))[0]!["time"]!);
+        async Task<List<string>> Dates() => (await Json(await http.GetAsync($"/Slots/Doctors?roomId={room}&days=30"))).AsArray()
+            .Single(d => (int)d!["id"]! == doctor)!["dates"]!.AsArray().Select(d => (string)d!).ToList();
+        Assert.Contains($"{day:yyyy-MM-dd}", await Dates());
+
+        // Đặt lịch khách trên web, chọn bác sĩ
+        var guest = _app.Anonymous();
+        Assert.NotNull((await guest.GetAsync("/Booking")).Document.QuerySelector("[data-slot-picker]"));
+        var booked = await guest.PostAsync("/Booking/Book", "/Booking", ("fullName", "Khách Web"), ("phone", "0933222111"),
+            ("roomId", $"{room}"), ("doctorId", $"{doctor}"), ("scheduledAt", $"{day:yyyy-MM-dd}T08:00"));
+        using (var db = _app.Database.Create())
+            Assert.Equal(doctor, (await db.Appointments.SingleAsync(a => a.Phone == "0933222111")).DoctorId);
+
+        // Bác sĩ nghỉ: hết ngày, hết khung giờ, và báo số lịch đã đặt cần liên hệ
+        var off = await admin.PostAsync("/Catalog/AddDayOff", page, ("doctorId", $"{doctor}"), ("from", $"{day:yyyy-MM-dd}"), ("to", $"{day:yyyy-MM-dd}"), ("reason", "Hội nghị"));
+        Assert.Contains("Có 1 lịch hẹn", off.Html);
+        Assert.DoesNotContain($"{day:yyyy-MM-dd}", await Dates());
+        Assert.Empty((await Json(await http.GetAsync(free))).AsArray());
+
+        // Ngày lễ: cả bệnh viện không nhận lịch, kể cả lịch không chọn bác sĩ
+        await admin.PostAsync("/Catalog/AddDayOff", page, ("doctorId", ""), ("from", $"{holiday:yyyy-MM-dd}"), ("to", $"{holiday:yyyy-MM-dd}"));
+        Assert.DoesNotContain($"{holiday:yyyy-MM-dd}", await Dates());
+        var refused = await Json(await http.PostAsJsonAsync("/api/patient/guest-booking",
+            new { fullName = "Khách Lễ", phone = "0933222112", roomId = room, scheduledAt = holiday.AddHours(8) }), HttpStatusCode.BadRequest);
+        Assert.Contains("nghỉ", (string)refused["error"]!);
+
+        foreach (var id in (await admin.GetAsync(page)).Document.QuerySelectorAll("form[action*=DeleteDayOff] input[name=id]").Select(i => i.GetAttribute("value")).ToList())
+            await admin.PostAsync("/Catalog/DeleteDayOff", page, ("id", id));
+        Assert.Contains($"{day:yyyy-MM-dd}", await Dates());
+        Assert.NotNull((await admin.GetAsync("/Appointment")).Document.QuerySelector("[data-slot-picker]"));
+    }
+
+    [DbFact]
     public async Task Changing_the_password_or_signing_out_ends_old_sessions()
     {
         var (patient, http, _) = await ActivateAsync(db => db.Patients);

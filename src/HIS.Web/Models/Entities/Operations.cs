@@ -19,6 +19,9 @@ public class Appointment
     [Required, StringLength(20)] public string Phone { get; set; } = string.Empty;
     public int RoomId { get; set; }
     public Room? Room { get; set; }
+    /// <summary>Bác sĩ người bệnh chọn; để trống khi chỉ đặt theo phòng khám</summary>
+    public int? DoctorId { get; set; }
+    public AppUser? Doctor { get; set; }
     public DateTime ScheduledAt { get; set; }
     [StringLength(500)] public string? Reason { get; set; }
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Booked;
@@ -30,6 +33,30 @@ public class Appointment
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? RemindedAt { get; set; }
     public int ReminderAttempts { get; set; }
+}
+
+/// <summary>Ngày không nhận lịch hẹn: bác sĩ nghỉ, hoặc cả bệnh viện nghỉ lễ khi <see cref="DoctorId"/> để trống</summary>
+public class DayOff
+{
+    public int Id { get; set; }
+    public int? DoctorId { get; set; }
+    public AppUser? Doctor { get; set; }
+    public DateOnly FromDate { get; set; }
+    public DateOnly ToDate { get; set; }
+    [StringLength(200)] public string? Reason { get; set; }
+}
+
+/// <summary>Ca khám lặp lại hằng tuần của bác sĩ tại một phòng khám; lịch hẹn theo bác sĩ lấy khung giờ từ đây</summary>
+public class DoctorSchedule
+{
+    public int Id { get; set; }
+    public int DoctorId { get; set; }
+    public AppUser? Doctor { get; set; }
+    public int RoomId { get; set; }
+    public Room? Room { get; set; }
+    public DayOfWeek Weekday { get; set; }
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
 }
 
 /// <summary>Một lần gọi số ở phòng khám; màn hình chờ hiển thị lần gọi mới nhất của mỗi phòng</summary>

@@ -126,14 +126,14 @@ public class PortalService
 
     // ---------------- Đặt lịch: cổng web và ứng dụng di động dùng chung
 
-    public async Task<Appointment> BookAsync(int patientId, int roomId, DateTime at, string? phone, string? reason)
+    public async Task<Appointment> BookAsync(int patientId, int roomId, DateTime at, string? phone, string? reason, int? doctorId = null)
     {
         if (at > DateTime.Now.AddDays(BookingDaysAhead)) throw new BusinessException(L("Chỉ đặt lịch trong 60 ngày tới."));
         if (phone?.Length > 20 || reason?.Length > 500) throw new BusinessException(L("Nội dung nhập quá dài."));
         await _db.LockAsync($"portal:{patientId}");
         if (await _db.Appointments.CountAsync(a => a.PatientId == patientId && a.Status == AppointmentStatus.Booked && a.ScheduledAt >= DateTime.Today) >= MaxOpenAppointments)
             throw new BusinessException(L("Bạn đang có 3 lịch hẹn chờ khám."));
-        return await _appointments.BookAsync(patientId, null, phone, roomId, at, reason?.Trim());
+        return await _appointments.BookAsync(patientId, null, phone, roomId, at, reason?.Trim(), doctorId);
     }
 
     /// <summary>Trả false nếu lịch hẹn không phải của người bệnh này</summary>
@@ -145,7 +145,7 @@ public class PortalService
     }
 
     /// <summary>Đặt lịch khi chưa có tài khoản</summary>
-    public async Task<Appointment> GuestBookAsync(string? fullName, string? phone, int roomId, DateTime at, string? reason)
+    public async Task<Appointment> GuestBookAsync(string? fullName, string? phone, int roomId, DateTime at, string? reason, int? doctorId = null)
     {
         phone = (phone ?? "").Trim();
         if (phone.Length is < 9 or > 11 || !phone.All(char.IsAsciiDigit)) throw new BusinessException(L("Số điện thoại gồm 9 đến 11 chữ số."));
@@ -156,7 +156,7 @@ public class PortalService
         var now = DateTime.Now;
         if (await _db.Appointments.CountAsync(a => a.Phone == phone && a.Status == AppointmentStatus.Booked && a.ScheduledAt > now) >= BookingController.MaxOpenPerPhone)
             throw new BusinessException(L("Số điện thoại này đã có {0} lịch hẹn chưa khám.", BookingController.MaxOpenPerPhone));
-        var a = await _appointments.BookAsync(null, fullName, phone, roomId, at, reason);
+        var a = await _appointments.BookAsync(null, fullName, phone, roomId, at, reason, doctorId);
         await _audit.LogAsync("Đặt lịch trực tuyến", "Appointment", a.Id, null, a.Number);
         return a;
     }

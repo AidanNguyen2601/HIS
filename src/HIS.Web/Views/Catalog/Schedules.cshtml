@@ -1,0 +1,77 @@
+@model List<DoctorSchedule>
+@{
+    ViewData["Title"] = L("Lịch khám bác sĩ");
+    var doctors = (List<AppUser>)ViewBag.Doctors;
+    var rooms = (List<Room>)ViewBag.Rooms;
+    var daysOff = (List<DayOff>)ViewBag.DaysOff;
+    var days = new (DayOfWeek Day, string Name)[]
+    {
+        (DayOfWeek.Monday, L("Thứ Hai")), (DayOfWeek.Tuesday, L("Thứ Ba")), (DayOfWeek.Wednesday, L("Thứ Tư")),
+        (DayOfWeek.Thursday, L("Thứ Năm")), (DayOfWeek.Friday, L("Thứ Sáu")), (DayOfWeek.Saturday, L("Thứ Bảy")), (DayOfWeek.Sunday, L("Chủ nhật")),
+    };
+}
+<div class="card mb-3"><div class="card-header">@L("Thêm ca khám hằng tuần")</div><div class="card-body">
+    <form asp-action="AddSchedule" method="post" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">@L("Bác sĩ")</label><select name="doctorId" class="form-select">@foreach (var d in doctors) { <option value="@d.Id">@d.Title @d.FullName</option> }</select></div>
+        <div class="col-md-3"><label class="form-label">@L("Phòng khám")</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">@L("Từ giờ")</label><input name="start" type="time" class="form-control" value="08:00" required /></div>
+        <div class="col-md-2"><label class="form-label">@L("Đến giờ")</label><input name="end" type="time" class="form-control" value="11:30" required /></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">@L("Thêm ca")</button></div>
+        <div class="col-12">
+            @foreach (var (day, name) in days)
+            {
+                <label class="form-check form-check-inline"><input type="checkbox" class="form-check-input" name="weekdays" value="@day" /> @name</label>
+            }
+        </div>
+    </form>
+</div></div>
+<div class="card"><div class="table-responsive">
+    <table data-grid="doctor-schedules" class="table table-sm table-hover mb-0">
+        <thead><tr><th>@L("Bác sĩ")</th><th>@L("Thứ")</th><th>@L("Giờ")</th><th>@L("Phòng")</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@s.Doctor!.Title @s.Doctor.FullName</td><td>@days.First(d => d.Day == s.Weekday).Name</td>
+                <td>@s.StartTime.ToString("HH:mm") – @s.EndTime.ToString("HH:mm")</td><td>@s.Room!.Name</td>
+                <td class="text-end">
+                    <form asp-action="DeleteSchedule" method="post" class="d-inline" data-confirm="@L("Xóa ca khám này?")">
+                        <input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-danger">@L("Xóa")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-muted text-center py-4">@L("Chưa có ca khám nào.")</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+<div class="card mt-3 mb-3"><div class="card-header">@L("Ngày nghỉ, ngày lễ")</div><div class="card-body">
+    <form asp-action="AddDayOff" method="post" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">@L("Áp dụng cho")</label>
+            <select name="doctorId" class="form-select"><option value="">@L("Cả bệnh viện (ngày lễ)")</option>@foreach (var d in doctors) { <option value="@d.Id">@d.Title @d.FullName</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">@L("Từ ngày")</label><input name="from" type="date" class="form-control" min="@DateTime.Today.Iso()" required /></div>
+        <div class="col-md-2"><label class="form-label">@L("Đến ngày")</label><input name="to" type="date" class="form-control" min="@DateTime.Today.Iso()" required /></div>
+        <div class="col-md-3"><label class="form-label">@L("Lý do")</label><input name="reason" class="form-control" maxlength="200" /></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">@L("Thêm ngày nghỉ")</button></div>
+    </form>
+</div></div>
+<div class="card"><div class="table-responsive">
+    <table data-grid="days-off" class="table table-sm table-hover mb-0">
+        <thead><tr><th>@L("Áp dụng cho")</th><th>@L("Từ ngày")</th><th>@L("Đến ngày")</th><th>@L("Lý do")</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var o in daysOff)
+        {
+            <tr>
+                <td>@(o.Doctor == null ? L("Cả bệnh viện (ngày lễ)") : $"{o.Doctor.Title} {o.Doctor.FullName}")</td>
+                <td>@o.FromDate.ToString("dd/MM/yyyy")</td><td>@o.ToDate.ToString("dd/MM/yyyy")</td><td>@o.Reason</td>
+                <td class="text-end">
+                    <form asp-action="DeleteDayOff" method="post" class="d-inline" data-confirm="@L("Xóa ngày nghỉ này?")">
+                        <input type="hidden" name="id" value="@o.Id" /><button class="btn btn-sm btn-outline-danger">@L("Xóa")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (daysOff.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-4">@L("Chưa khai ngày nghỉ nào.")</td></tr> }
+        </tbody>
+    </table>
+</div></div>

@@ -33,6 +33,7 @@ public sealed class BrowserApp : IAsyncLifetime
         if (_database.ConnectionString == "") return;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:HisConnection", _database.ConnectionString)
+            .UseSetting("His:OnlineBookingEnabled", "true")
             .ConfigureLogging(l => l.ClearProviders()));
         _factory.UseKestrel(options => options.Listen(IPAddress.Loopback, 0)); // cổng trống bất kỳ
         _factory.StartServer();
@@ -169,6 +170,41 @@ public class BrowserTests : IClassFixture<BrowserApp>
         // Trang tải lại vẫn giữ thứ tự sắp xếp và chữ đang lọc
         Assert.Contains("sort=0", tab.Page.Url);
         Assert.Equal(Plain(name), await tab.Filter(1).InputValueAsync());
+        tab.AssertNoScriptErrors();
+    }
+
+    [DbFact]
+    public async Task Booking_a_doctor_slot_on_the_web_forms()
+    {
+        await using var tab = await _app.OpenAsync("admin");
+        var page = tab.Page;
+        await page.GotoAsync("/Catalog/Schedules");
+        var form = page.Locator("form[action*=AddSchedule]");
+        var room = await form.Locator("select[name=roomId] option").First.GetAttributeAsync("value");
+        foreach (var day in Enum.GetNames<DayOfWeek>()) await form.Locator($"input[value={day}]").CheckAsync();
+        await form.Locator("button").ClickAsync();
+        await page.WaitForSelectorAsync("form[action*=DeleteSchedule]");
+
+        foreach (var (url, phone) in new[] { ("/Booking", "0944000111"), ("/Appointment", "0944000222") })
+        {
+            await page.GotoAsync(url);
+            var booking = page.Locator("form:has([data-slot-picker])");
+            await booking.Locator("[name=fullName]").FillAsync("Người Đặt Thử");
+            await booking.Locator("[name=phone]").FillAsync(phone);
+            await booking.Locator("[name=roomId]").SelectOptionAsync(room!);
+            await booking.Locator("[name=doctorId] option").Nth(1).WaitForAsync(new() { State = WaitForSelectorState.Attached });
+            await booking.Locator("[name=doctorId]").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+            // Ngày thứ ba trong danh sách: chắc chắn ở phía trước, mọi khung còn chỗ
+            var days = booking.Locator("[data-part=day] select");
+            await days.Locator("option").Nth(2).WaitForAsync(new() { State = WaitForSelectorState.Attached });
+            await days.SelectOptionAsync(new SelectOptionValue { Index = 2 });
+            var date = await days.InputValueAsync();
+            await booking.Locator("[data-part=slots] label", new() { HasTextString = "08:30" }).ClickAsync();
+            Assert.False(await booking.Locator("[data-part=time]").IsVisibleAsync());
+            Assert.Equal(date + "T08:30", await booking.Locator("[name=scheduledAt]").InputValueAsync());
+            await booking.Locator("button", new() { HasTextRegex = new("Đặt") }).ClickAsync();
+            await page.WaitForSelectorAsync("text=/LH\\d{4}-\\d+/");
+        }
         tab.AssertNoScriptErrors();
     }
 

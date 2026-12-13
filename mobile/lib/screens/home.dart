@@ -127,6 +127,7 @@ class HomeTab extends StatelessWidget {
                 Text(dateTime(a['scheduledAt']), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text('${a['room']} · ${a['number']}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                if (a['doctor'] != null) Text(a['doctor'] as String, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
         ];

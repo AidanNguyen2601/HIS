@@ -61,6 +61,29 @@ public class KioskController : Controller
     }
 }
 
+/// <summary>
+/// Bác sĩ, ngày và khung giờ còn trống cho ba biểu mẫu đặt lịch trên web (wwwroot/js/booking.js).
+/// Người chưa đăng nhập chỉ đọc được khi bệnh viện mở đặt lịch trực tuyến hoặc cổng người bệnh.
+/// </summary>
+[AllowAnonymous]
+public class SlotsController : Controller
+{
+    private readonly AppointmentService _appointments;
+    private readonly HisSettings _cfg;
+    public SlotsController(AppointmentService appointments, IOptions<HisSettings> cfg) { _appointments = appointments; _cfg = cfg.Value; }
+
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (!_cfg.OnlineBookingEnabled && !_cfg.PortalEnabled && User.Identity?.IsAuthenticated != true) context.Result = NotFound();
+    }
+
+    public async Task<IActionResult> Doctors(int roomId, int days) => Json(await _appointments.DoctorsAsync(roomId, days));
+
+    public async Task<IActionResult> Free(int doctorId, int roomId, DateTime date) =>
+        Json((await _appointments.SlotsAsync(doctorId, date)).Where(s => s.RoomId == roomId)
+            .Select(s => new { time = s.At.ToString("HH:mm"), s.Left }));
+}
+
 /// <summary>Đặt lịch khám trực tuyến. Tắt thì trả 404.</summary>
 [AllowAnonymous]
 public class BookingController : Controller
@@ -83,13 +106,13 @@ public class BookingController : Controller
     public Task<IActionResult> Index() => FormAsync();
 
     [HttpPost, EnableRateLimiting(PublicPages.RateLimit)]
-    public async Task<IActionResult> Book(string? fullName, string? phone, int roomId, DateTime scheduledAt, string? reason, string? website)
+    public async Task<IActionResult> Book(string? fullName, string? phone, int roomId, DateTime scheduledAt, string? reason, string? website, int? doctorId)
     {
         try
         {
             // Ô "website" bị ẩn với người dùng; chương trình tự động thường điền vào
             if (!string.IsNullOrEmpty(website)) throw new BusinessException(L("Không đặt được lịch."));
-            var a = await _portal.GuestBookAsync(fullName, phone, roomId, scheduledAt, reason);
+            var a = await _portal.GuestBookAsync(fullName, phone, roomId, scheduledAt, reason, doctorId);
             return View("Booked", a);
         }
         catch (BusinessException ex)

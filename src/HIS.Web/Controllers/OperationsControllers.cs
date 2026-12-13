@@ -22,14 +22,14 @@ public class AppointmentController : Controller
         ViewBag.Date = d;
         ViewBag.Patient = patientId.HasValue ? await _db.Patients.FindAsync(patientId.Value) : null;
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
-        return View(await _db.Appointments.Include(a => a.Room).Include(a => a.Patient).Include(a => a.Encounter)
+        return View(await _db.Appointments.Include(a => a.Room).Include(a => a.Doctor).Include(a => a.Patient).Include(a => a.Encounter)
             .Where(a => a.ScheduledAt >= d && a.ScheduledAt < d.AddDays(1)).OrderBy(a => a.ScheduledAt).ThenBy(a => a.Id).ToListAsync());
     }
 
     [HttpPost]
-    public async Task<IActionResult> Book(int? patientId, string? fullName, string? phone, int roomId, DateTime scheduledAt, string? reason)
+    public async Task<IActionResult> Book(int? patientId, string? fullName, string? phone, int roomId, DateTime scheduledAt, string? reason, int? doctorId)
     {
-        var a = await _appointments.BookAsync(patientId, fullName, phone, roomId, scheduledAt, reason);
+        var a = await _appointments.BookAsync(patientId, fullName, phone, roomId, scheduledAt, reason, doctorId);
         TempData["Success"] = L("Đã đặt lịch {0} cho {1} lúc {2}.", a.Number, a.FullName, a.ScheduledAt.ToDateTime());
         return RedirectToAction(nameof(Index), new { date = a.ScheduledAt.Iso() });
     }
