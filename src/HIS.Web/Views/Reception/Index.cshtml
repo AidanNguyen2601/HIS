@@ -20,7 +20,7 @@
                 <td class="fw-bold">@e.QueueNo</td>
                 <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td>
                 <td>@e.ReceivedAt.ToTime()</td>
-                <td><a asp-controller="Patients" asp-action="Details" asp-route-id="@e.PatientId">@e.Patient!.FullName</a> <small class="text-muted">@e.Patient.AgeText</small></td>
+                <td><a asp-controller="Patients" asp-action="Details" asp-route-id="@e.PatientId">@e.Patient!.FullName</a> <small class="text-muted">@e.Patient!.AgeText</small></td>
                 <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span> @if (e.IsBhyt) { <small>@e.BenefitPct.ToPct()@(e.IsRightRoute ? "" : " · trái tuyến")</small> }</td>
                 <td>@e.ExamRoom?.Name</td>
                 <td>@e.Doctor?.DisplayName</td>
