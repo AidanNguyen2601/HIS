@@ -29,6 +29,13 @@ public static partial class HelpContent
                     ("Đặt menu trái / phải / trên / dưới, thu gọn, chọn màu và cỡ chữ.", "Put the menu left / right / top / bottom, collapse it, choose colours and font size."),
                     ("Cấu hình lưu trên trình duyệt, riêng cho từng tài khoản.", "Settings are saved in the browser, per account."),
                 }, "ui-settings"),
+                new(("Lưới dữ liệu và Yêu thích", "Data grids and favourites"), new Text[]
+                {
+                    ("Ở các bảng danh sách, nút Cột cho ẩn / hiện, đổi độ rộng và đổi vị trí từng cột. Cũng có thể kéo tiêu đề để đổi chỗ, kéo mép phải tiêu đề để đổi độ rộng.", "On list tables, the Columns button shows or hides, resizes and reorders each column. You can also drag a header to move it, or drag its right edge to resize."),
+                    ("Cuối bảng chọn số dòng mỗi trang (hoặc nhập số khác). Những danh sách tải từ máy chủ theo từng trang cho tối đa 200 dòng mỗi trang.", "Choose the rows per page below the table, or type another number. Lists the server loads page by page allow at most 200 rows."),
+                    ("Bấm ngôi sao cạnh một mục menu hoặc cạnh tên trang để đưa trang đó vào nhóm Yêu thích ở đầu menu.", "Click the star beside a menu entry or beside the page title to add that page to the Favourites group at the top of the menu."),
+                    ("Các cài đặt này lưu theo tài khoản, đăng nhập máy khác vẫn giữ nguyên.", "These settings are saved with your account and follow you to other computers."),
+                }, "grid", Patients),
                 new(("Xác thực 2 lớp", "Two-factor sign-in"), new Text[]
                 {
                     ("Mở menu tài khoản, chọn Xác thực 2 lớp, quét mã QR bằng ứng dụng Authenticator rồi nhập mật khẩu và mã 6 số.", "Open the account menu, choose Two-factor authentication, scan the QR code with an authenticator app, then enter your password and the 6-digit code."),

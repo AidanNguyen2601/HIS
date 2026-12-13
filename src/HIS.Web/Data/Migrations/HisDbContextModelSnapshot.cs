@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213055421_AddWaveFour";
+    public override string LastMigrationId => "20261213082540_AddUserPreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2926,6 +2926,35 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TreatmentNotes");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.UserPreference", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Value")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "Key")
+                    .IsUnique();
+
+                b.ToTable("UserPreferences");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.Vaccination", b =>
             {
                 var id = b.Property<int>("Id")
@@ -4127,6 +4156,17 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Doctor");
 
                 b.Navigation("Encounter");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.UserPreference", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.Vaccination", b =>

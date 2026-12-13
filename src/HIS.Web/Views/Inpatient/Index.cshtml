@@ -18,7 +18,7 @@
     <span class="text-muted">@L("Giường sử dụng"): <b>@beds.Count(b => occupied.ContainsKey(b.Id))</b>/@beds.Count</span>
 </form>
 <div class="card mb-3">
-    <table class="table table-hover table-sm mb-0">
+    <table data-grid="inpatient" class="table table-hover table-sm mb-0">
         <thead><tr><th>@L("Mã LK")</th><th>@L("Bệnh nhân")</th><th>@L("Khoa / giường")</th><th>@L("Chẩn đoán")</th><th>@L("Vào viện")</th><th>@L("Ngày ĐT")</th><th class="num">@L("Chi phí tạm tính")</th><th class="num">@L("Tạm ứng")</th><th>@L("Trạng thái")</th></tr></thead>
         <tbody>
         @foreach (var e in Model)

@@ -159,7 +159,7 @@ public class PharmacyController : Controller
         return RedirectToAction(nameof(Transaction), new { id = tx.Id });
     }
 
-    public async Task<IActionResult> Transactions(StockTxType? type, int? warehouseId, DateTime? from, DateTime? to, int page = 1)
+    public async Task<IActionResult> Transactions([FromServices] PreferenceService prefs, StockTxType? type, int? warehouseId, DateTime? from, DateTime? to, int page = 1)
     {
         var f = (from ?? DateTime.Today.AddDays(-30)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
         var query = _db.StockTransactions.Include(x => x.Warehouse).Include(x => x.CounterWarehouse).Include(x => x.Supplier).Include(x => x.CreatedBy)
@@ -168,13 +168,14 @@ public class PharmacyController : Controller
         if (warehouseId.HasValue) query = query.Where(x => x.WarehouseId == warehouseId);
         var total = await query.CountAsync();
         page = Math.Max(1, page);
-        var items = await query.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).Skip((page - 1) * 40).Take(40).ToListAsync();
+        var size = await prefs.PageSizeAsync(User.GetUserId(), "stock-tx", 40);
+        var items = await query.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).Skip((page - 1) * size).Take(size).ToListAsync();
         var ids = items.Select(i => i.Id).ToList();
         ViewBag.Values = (await _db.StockLines.Where(l => ids.Contains(l.StockTransactionId)).Select(l => new { l.StockTransactionId, l.Quantity, l.UnitCost }).ToListAsync())
             .GroupBy(x => x.StockTransactionId).ToDictionary(g => g.Key, g => g.Sum(x => Math.Abs(x.Quantity * x.UnitCost)));
         ViewBag.Warehouses = await _db.Warehouses.OrderBy(w => w.Type).ToListAsync();
         ViewBag.Type = type; ViewBag.WarehouseId = warehouseId; ViewBag.From = f; ViewBag.To = t.AddDays(-1);
-        return View(new PagedList<StockTransaction>(items, total, page, 40));
+        return View(new PagedList<StockTransaction>(items, total, page, size));
     }
 
     public async Task<IActionResult> Transaction(int id)

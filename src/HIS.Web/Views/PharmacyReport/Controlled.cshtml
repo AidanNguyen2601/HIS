@@ -9,7 +9,7 @@
 @if (drugs.Count == 0) { <div class="alert alert-info">@L("Chưa có thuốc nào được đánh dấu kiểm soát đặc biệt (sửa trong danh mục thuốc).")</div> }
 else { <div class="mb-2 small text-muted">@L("Thuốc theo dõi"): @string.Join(", ", drugs.Select(d => d.Name))</div> }
 <div class="card">
-    <table class="table table-sm mb-0">
+    <table data-grid="controlled" class="table table-sm mb-0">
         <thead><tr><th>@L("Thời gian")</th><th>@L("Thuốc")</th><th>@L("Lô")</th><th>@L("Phiếu")</th><th>@L("Loại")</th><th>@L("Kho")</th><th>@L("Người bệnh")</th><th class="num">@L("Số lượng")</th><th>@L("Người thực hiện")</th></tr></thead>
         <tbody>
         @foreach (var l in Model)

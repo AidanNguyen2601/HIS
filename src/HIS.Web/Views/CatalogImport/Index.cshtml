@@ -16,7 +16,7 @@
     <div class="small text-muted mt-1">@L("Dòng đầu là tiêu đề cột như tệp mẫu. Mã đã có thì cập nhật, mã mới thì thêm; ô để trống giữ giá trị cũ. Cột effective_date là ngày hiệu lực của giá (dd/MM/yyyy).")</div>
 </div></div>
 <div class="card"><div class="card-header">@L("Giá chờ đến ngày hiệu lực")</div>
-    <table class="table table-sm mb-0">
+    <table data-grid="price-pending" class="table table-sm mb-0">
         <thead><tr><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Hiệu lực từ")</th><th class="num">@L("Giá BHYT / đơn giá")</th><th class="num">@L("Giá thu phí")</th><th>@L("Người nạp")</th></tr></thead>
         <tbody>
         @foreach (var p in pending)

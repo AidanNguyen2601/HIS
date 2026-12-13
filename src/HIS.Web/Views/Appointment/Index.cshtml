@@ -22,7 +22,7 @@
     <a class="btn btn-outline-secondary ms-auto" asp-controller="Queue" asp-action="Display" target="_blank">@L("Mở màn hình gọi số")</a>
 </form>
 <div class="card"><div class="table-responsive">
-    <table class="table table-hover mb-0">
+    <table data-grid="appointments" class="table table-hover mb-0">
         <thead><tr><th>@L("Giờ")</th><th>@L("Số hẹn")</th><th>@L("Người bệnh")</th><th>@L("Điện thoại")</th><th>@L("Phòng")</th><th>@L("Lý do")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var a in Model)

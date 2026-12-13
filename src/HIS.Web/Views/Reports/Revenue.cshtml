@@ -17,7 +17,7 @@
 @foreach (var (title, rows) in new[] { (L("Theo nhóm chi phí"), byGroup), (L("Theo khoa"), byDept), (L("Theo đối tượng – loại hình"), byCat) })
 {
     <div class="card mb-3"><div class="card-header">@title</div>
-        <table class="table table-sm mb-0 report-table">
+        <table data-grid="revenue" class="table table-sm mb-0 report-table">
             <thead><tr><th>@L("Nội dung")</th><th class="num">@L("Tổng chi phí")</th><th class="num">@L("BHYT trả")</th><th class="num">@L("Người bệnh trả")</th><th style="width:30%">@L("Tỷ trọng")</th></tr></thead>
             @foreach (var r in rows) { <tr><td>@r.Label</td><td class="num">@r.Total.ToMoney()</td><td class="num">@r.Insurance.ToMoney()</td><td class="num">@r.Patient.ToMoney()</td><td><partial name="_PctBar" model="@(total == 0 ? 0 : Math.Round(r.Total * 100 / total, 1))" /></td></tr> }
             @if (!rows.Any()) { <tr><td colspan="5" class="text-muted">@L("Không có dữ liệu.")</td></tr> }

@@ -30,13 +30,14 @@ public class PatientsController : Controller
         return query;
     }
 
-    public async Task<IActionResult> Index(string? q, int page = 1)
+    public async Task<IActionResult> Index([FromServices] PreferenceService prefs, string? q, int page = 1)
     {
         var query = Filter(_db, q);
         var total = await query.CountAsync();
-        var items = await query.OrderByDescending(p => p.Id).Skip((Math.Max(1, page) - 1) * 30).Take(30).ToListAsync();
+        var size = await prefs.PageSizeAsync(User.GetUserId(), "patients", 30);
+        var items = await query.OrderByDescending(p => p.Id).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync();
         ViewBag.Q = q;
-        return View(new PagedList<Patient>(items, total, Math.Max(1, page), 30));
+        return View(new PagedList<Patient>(items, total, Math.Max(1, page), size));
     }
 
     [Authorize(Roles = AppRoles.MedicalRecord + "," + AppRoles.Receptionist + "," + AppRoles.Cashier)]

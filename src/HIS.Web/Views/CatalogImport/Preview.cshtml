@@ -11,7 +11,7 @@
     <a class="btn btn-link" asp-action="Index">@L("Hủy")</a>
 </form>
 <div class="card">
-    <table class="table table-sm mb-0">
+    <table data-grid="import-preview" class="table table-sm mb-0">
         <thead><tr><th>@L("Dòng")</th><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Thao tác")</th><th>@L("Lỗi")</th></tr></thead>
         <tbody>
         @foreach (var r in Model.Rows.OrderBy(r => r.Error == null).ThenBy(r => r.Line).Take(500))

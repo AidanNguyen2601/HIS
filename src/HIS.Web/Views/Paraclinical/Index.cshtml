@@ -17,7 +17,7 @@
     <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card">
-    <table class="table table-hover table-sm mb-0">
+    <table data-grid="paraclinical" class="table table-hover table-sm mb-0">
         <thead><tr><th>@L("Chỉ định lúc")</th><th>@L("Phiếu")</th><th>@L("Bệnh nhân")</th><th>@L("Dịch vụ")</th><th>@L("Khoa chỉ định")</th><th>@L("Thanh toán")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var i in Model)

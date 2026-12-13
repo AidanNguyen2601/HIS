@@ -1,4 +1,5 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@inject PreferenceService Prefs
 <!DOCTYPE html>
 <html lang="@Lang.Code" data-user="@User.GetUserId()">
 <head>
@@ -58,6 +59,9 @@
 <partial name="_UiSettings" />
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script type="application/json" id="userPrefs">@Html.Raw(await Prefs.JsonAsync(User.GetUserId()))</script>
+<script src="~/js/prefs.js" asp-append-version="true"></script>
+<script src="~/js/grid.js" asp-append-version="true"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/session.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

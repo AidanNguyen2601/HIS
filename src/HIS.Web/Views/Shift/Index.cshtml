@@ -31,7 +31,7 @@ else
 }
 </div></div>
 <div class="card"><div class="card-header">@L("Ca đã chốt")</div>
-    <table class="table table-sm mb-0">
+    <table data-grid="shifts" class="table table-sm mb-0">
         <thead><tr><th>@L("Ca")</th><th>@L("Thu ngân")</th><th>@L("Thời gian")</th><th class="num">@L("Phải có")</th><th class="num">@L("Đếm được")</th><th class="num">@L("Lệch")</th><th class="num">@L("Thẻ")</th><th class="num">@L("Chuyển khoản")</th><th>@L("Ghi chú")</th></tr></thead>
         <tbody>
         @foreach (var s in Model)

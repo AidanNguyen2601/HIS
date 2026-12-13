@@ -5,7 +5,7 @@
 }
 <div class="mb-2"><a asp-action="Usage">@L("Báo cáo sử dụng kháng sinh")</a></div>
 <div class="card mb-3"><div class="card-header">@L("Chờ duyệt")</div>
-    <table class="table table-sm mb-0 align-middle"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Chỉ định")</th><th></th></tr></thead><tbody>
+    <table data-grid="antibiotic-pending" class="table table-sm mb-0 align-middle"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Chỉ định")</th><th></th></tr></thead><tbody>
     @foreach (var r in Model)
     {
         var rx = r.Prescription!;
@@ -26,7 +26,7 @@
     </tbody></table>
 </div>
 <div class="card"><div class="card-header">@L("Đã xử lý gần đây")</div>
-    <table class="table table-sm mb-0"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Trạng thái")</th><th>@L("Người duyệt")</th></tr></thead><tbody>
+    <table data-grid="antibiotic-done" class="table table-sm mb-0"><thead><tr><th>@L("Đơn")</th><th>@L("Người bệnh")</th><th>@L("Thuốc")</th><th>@L("Trạng thái")</th><th>@L("Người duyệt")</th></tr></thead><tbody>
     @foreach (var r in done)
     {
         <tr><td>@r.Prescription!.Number</td><td>@r.Prescription.Encounter!.Patient!.FullName</td><td>@r.Drug!.Name</td>

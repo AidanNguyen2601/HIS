@@ -10,7 +10,7 @@
     <form asp-action="Test" method="post"><button class="btn btn-sm btn-outline-primary">@L("Gửi thử")</button></form>
 </div></div>
 <div class="card">
-    <table class="table table-sm mb-0">
+    <table data-grid="alerts" class="table table-sm mb-0">
         <thead><tr><th>@L("Thời gian")</th><th>@L("Nội dung")</th><th>@L("Đã gửi")</th><th>@L("Lỗi gửi")</th></tr></thead>
         <tbody>
         @foreach (var e in Model)

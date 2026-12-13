@@ -22,7 +22,7 @@
         </div>
     </form>
 }
-<div class="card"><table class="table table-sm mb-0">
+<div class="card"><table data-grid="equipment-log" class="table table-sm mb-0">
     <thead><tr><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Nội dung")</th><th class="num">@L("Chi phí")</th><th>@L("Người ghi")</th></tr></thead>
     <tbody>
     @foreach (var l in logs) { <tr><td>@l.Date.ToDate()</td><td>@l.Kind.GetDisplayName()</td><td>@l.Note</td><td class="num">@l.Cost.ToMoney()</td><td>@l.CreatedBy?.DisplayName</td></tr> }

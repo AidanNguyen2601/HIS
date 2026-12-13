@@ -11,7 +11,7 @@
     <a class="btn btn-primary ms-auto" asp-action="Create">+ @L("Tiếp đón")</a>
 </form>
 <div class="card">
-    <table class="table table-hover table-sm mb-0">
+    <table data-grid="reception" class="table table-hover table-sm mb-0">
         <thead><tr><th>STT</th><th>@L("Mã LK")</th><th>@L("Giờ")</th><th>@L("Bệnh nhân")</th><th>@L("Đối tượng")</th><th>@L("Phòng khám")</th><th>@L("Bác sĩ")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)

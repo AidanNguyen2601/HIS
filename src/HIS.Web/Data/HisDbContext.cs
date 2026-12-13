@@ -12,6 +12,7 @@ public partial class HisDbContext : DbContext
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<Bed> Beds => Set<Bed>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
     public DbSet<Icd10> Icds => Set<Icd10>();
     public DbSet<ServiceItem> Services => Set<ServiceItem>();
     public DbSet<LabParameter> LabParameters => Set<LabParameter>();
@@ -77,6 +78,7 @@ public partial class HisDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
+        mb.Entity<UserPreference>().HasIndex(p => new { p.UserId, p.Key }).IsUnique();
 
         mb.Entity<Department>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<Room>().HasIndex(x => x.Code).IsUnique();

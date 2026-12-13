@@ -82,7 +82,7 @@
     </div>
     <div class="col-lg-8">
         <div class="card"><div class="card-header">@L("Lịch sử khám chữa bệnh")</div>
-            <table class="table table-sm table-hover mb-0">
+            <table data-grid="patient-visits" class="table table-sm table-hover mb-0">
                 <thead><tr><th>@L("Mã LK")</th><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Đối tượng")</th><th>@L("Khoa")</th><th>@L("Chẩn đoán")</th><th>@L("Trạng thái")</th><th class="num">@L("Chi phí")</th></tr></thead>
                 <tbody>
                 @foreach (var e in encs)

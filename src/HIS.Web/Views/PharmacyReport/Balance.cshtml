@@ -8,7 +8,7 @@
     <a class="btn btn-link" asp-action="Controlled">@L("Sổ thuốc kiểm soát đặc biệt")</a>
 </form>
 <div class="card">
-    <table class="table table-sm mb-0">
+    <table data-grid="balance" class="table table-sm mb-0">
         <thead><tr><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Đơn vị")</th><th class="num">@L("Tồn đầu")</th><th class="num">@L("Nhập")</th><th class="num">@L("Xuất")</th><th class="num">@L("Tồn cuối")</th></tr></thead>
         <tbody>
         @foreach (var r in Model) { <tr><td>@r.Drug.Code</td><td>@r.Drug.Name</td><td>@r.Drug.Unit</td><td class="num">@r.Opening.ToQty()</td><td class="num">@r.In.ToQty()</td><td class="num">@r.Out.ToQty()</td><td class="num">@r.Closing.ToQty()</td></tr> }

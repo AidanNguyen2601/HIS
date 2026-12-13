@@ -10,7 +10,7 @@
     <div class="ms-auto">@L("Đang chờ: {0}", waiting.Count)</div>
 </form>
 @if (!Cfg.Value.KioskEnabled) { <div class="alert alert-info">@L("Kiosk đang tắt. Bật bằng cấu hình His:KioskEnabled.")</div> }
-<div class="card"><table class="table table-sm mb-0">
+<div class="card"><table data-grid="tickets" class="table table-sm mb-0">
     <thead><tr><th class="num">@L("Số")</th><th>@L("Ưu tiên")</th><th>@L("Lịch hẹn")</th><th>@L("Lấy lúc")</th><th>@L("Gọi lúc")</th><th>@L("Người gọi")</th></tr></thead>
     <tbody>
     @foreach (var t in waiting.Concat(Model.Where(t => t.CalledAt != null).OrderByDescending(t => t.CalledAt)))

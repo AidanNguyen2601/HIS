@@ -11,7 +11,7 @@
     <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card">
-    <table class="table table-hover table-sm mb-0">
+    <table data-grid="stock-tx" data-grid-server="@Model.Page,@Model.TotalPages,@Model.TotalCount" data-grid-size="@Model.PageSize" class="table table-hover table-sm mb-0">
         <thead><tr><th>@L("Số phiếu")</th><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Kho")</th><th>@L("Đối ứng")</th><th class="num">@L("Giá trị")</th><th>@L("Người lập")</th><th>@L("Ghi chú")</th></tr></thead>
         @foreach (var t in Model.Items)
         {

@@ -13,7 +13,7 @@
     </div>
 </form>
 <div class="mb-2"><a asp-action="Index" asp-route-all="@(!(bool)ViewBag.All)">@((bool)ViewBag.All ? L("Chỉ túi còn trong kho, đã phát") : L("Xem tất cả"))</a></div>
-<div class="card"><table class="table table-sm mb-0 align-middle">
+<div class="card"><table data-grid="blood" class="table table-sm mb-0 align-middle">
     <thead><tr><th>@L("Mã túi máu")</th><th>@L("Chế phẩm")</th><th>@L("Nhóm")</th><th class="num">ml</th><th>@L("Hạn dùng")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
     <tbody>
     @foreach (var u in Model)

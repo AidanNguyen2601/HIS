@@ -5,7 +5,7 @@
     <button class="btn btn-outline-primary">@L("Tìm")</button>
 </form>
 <div class="card mb-3"><div class="card-header">@L("Kho bệnh án")</div>
-    <table class="table table-sm mb-0">
+    <table data-grid="archive" class="table table-sm mb-0">
         <thead><tr><th>@L("Số lưu")</th><th>@L("Hồ sơ")</th><th>@L("Người bệnh")</th><th>@L("Vị trí")</th><th>@L("Tình trạng mượn")</th></tr></thead>
         <tbody>
         @foreach (var a in Model)

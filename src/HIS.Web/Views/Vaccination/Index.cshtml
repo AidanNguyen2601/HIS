@@ -16,13 +16,13 @@
 else if (!string.IsNullOrWhiteSpace((string?)ViewBag.Q)) { <div class="alert alert-info">@L("Không tìm thấy. Đăng ký người bệnh ở tiếp đón trước.")</div> }
 
 <div class="card mb-3"><div class="card-header">@L("Chờ tiêm hôm nay")</div>
-    <table class="table table-sm mb-0"><thead><tr><th>@L("Người bệnh")</th><th>@L("Vắc xin")</th><th>@L("Mũi")</th><th></th></tr></thead><tbody>
+    <table data-grid="vaccine-today" class="table table-sm mb-0"><thead><tr><th>@L("Người bệnh")</th><th>@L("Vắc xin")</th><th>@L("Mũi")</th><th></th></tr></thead><tbody>
     @foreach (var v in waiting) { <tr><td>@v.Patient!.FullName</td><td>@v.Vaccine</td><td>@v.DoseNo</td><td class="text-end"><a asp-action="Patient" asp-route-id="@v.PatientId">@L("Mở")</a></td></tr> }
     @if (waiting.Count == 0) { <tr><td colspan="4" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
     </tbody></table>
 </div>
 <div class="card"><div class="card-header">@L("Đến hẹn mũi sau (trong 14 ngày tới, gồm quá hạn)")</div>
-    <table class="table table-sm mb-0"><thead><tr><th>@L("Ngày hẹn")</th><th>@L("Người bệnh")</th><th>@L("Điện thoại")</th><th>@L("Vắc xin")</th><th>@L("Mũi đã tiêm")</th><th></th></tr></thead><tbody>
+    <table data-grid="vaccine-due" class="table table-sm mb-0"><thead><tr><th>@L("Ngày hẹn")</th><th>@L("Người bệnh")</th><th>@L("Điện thoại")</th><th>@L("Vắc xin")</th><th>@L("Mũi đã tiêm")</th><th></th></tr></thead><tbody>
     @foreach (var v in Model)
     {
         <tr class="@(v.NextDueDate < DateTime.Today ? "table-warning" : "")"><td>@v.NextDueDate.ToDate()</td><td>@v.Patient!.FullName</td><td>@v.Patient.Phone</td><td>@v.Vaccine</td><td>@v.DoseNo</td>

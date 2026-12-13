@@ -15,7 +15,7 @@
     <span class="ms-auto">@L("Giá trị tồn"): <b>@Model.Sum(r => r.Value).ToMoney()</b> @L("đ")</span>
 </form>
 <div class="card">
-    <table class="table table-hover table-sm mb-0">
+    <table data-grid="stock" class="table table-hover table-sm mb-0">
         <thead><tr><th>@L("Mã")</th><th>@L("Tên thuốc")</th><th>@L("Hoạt chất")</th><th>@L("ĐVT")</th><th class="num">@L("Tồn còn hạn")</th><th class="num">@L("Đơn chờ cấp")</th><th class="num">@L("Khả dụng")</th><th class="num">@L("Hết hạn")</th><th>@L("Hạn gần nhất")</th><th class="num">@L("Tồn tối thiểu")</th><th></th></tr></thead>
         <tbody>
         @foreach (var r in Model)

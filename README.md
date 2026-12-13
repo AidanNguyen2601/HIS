@@ -59,6 +59,14 @@ docker exec his-web dotnet HIS.Web.dll seed-demo
 - Người bệnh, số thẻ BHYT, số điện thoại, hợp đồng thầu đều là giả; chữ ký bệnh án do trình nạp tạo, không qua nhập mật khẩu.
 - Ngày tháng tính lùi từ ngày nạp; màn hình chờ, lịch mổ, lịch hẹn chỉ "đúng hôm nay" trong ngày nạp.
 
+## Lưới dữ liệu và trang yêu thích
+
+- **Cột:** ở các bảng danh sách, nút "Cột" cho ẩn / hiện, đặt độ rộng, đổi vị trí; kéo tiêu đề để đổi chỗ, kéo mép tiêu đề để đổi độ rộng; "Khôi phục mặc định" để trả lại.
+- **Phân trang:** người dùng chọn 10 / 25 / 50 / 100 / Tất cả hoặc nhập số khác, mặc định 25. Bốn danh sách phân trang ở máy chủ (hồ sơ bệnh nhân, ICD-10, phiếu kho, nhật ký truy cập) giữ mặc định riêng và tối đa 200 dòng mỗi trang. Các danh sách khác phân trang trên những dòng máy chủ đã trả về, nên giới hạn sẵn có (ví dụ 300 dòng mới nhất) vẫn áp dụng. Khi in thì in đủ mọi dòng; cột đang ẩn thì không in.
+- **Yêu thích:** ngôi sao cạnh mục menu hoặc cạnh tên trang.
+- Cài đặt lưu trong CSDL theo từng tài khoản (bảng `UserPreferences`). Cấu hình màu sắc, vị trí menu vẫn lưu trên trình duyệt như trước.
+- Thêm lưới cho bảng mới: đặt `data-grid="tên-riêng"` lên `<table>` có một dòng tiêu đề (`wwwroot/js/grid.js`). Bảng nhập liệu, mẫu in, bảng nhiều tầng tiêu đề không dùng.
+
 ## Ngôn ngữ (Việt / Anh)
 
 Bấm lá cờ trên thanh trên cùng, ở trang đăng nhập hoặc cổng người bệnh. Lựa chọn được nhớ theo trình duyệt (cookie `HIS.Lang`), mặc định là tiếng Việt.
