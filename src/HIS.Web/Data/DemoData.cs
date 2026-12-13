@@ -24,14 +24,16 @@ public partial class DemoData
         var db = demo._db;
         var empty = !await db.Encounters.AnyAsync();
         // CSDL đã có hồ sơ thì chỉ được bổ sung khi chính trình nạp này tạo ra chúng, và mỗi phần chỉ một lần
-        if (!empty && (!await db.AuditLogs.AnyAsync(a => a.Action == Marker) || await db.AuditLogs.AnyAsync(a => a.Action == ExtrasMarker)))
+        var hasExtras = !empty && await db.AuditLogs.AnyAsync(a => a.Action == ExtrasMarker);
+        if (!empty && (!await db.AuditLogs.AnyAsync(a => a.Action == Marker) || (hasExtras && await db.AuditLogs.AnyAsync(a => a.Action == WavesMarker))))
         {
             logger.LogError("CSDL đã có hồ sơ khám và không còn phần dữ liệu mẫu nào để nạp.");
             return false;
         }
         await using var tx = await db.Database.BeginTransactionAsync();
         if (empty) await demo.LoadAsync();
-        await demo.ExtrasAsync();
+        if (!hasExtras) await demo.ExtrasAsync();
+        await demo.WavesAsync();
         await tx.CommitAsync();
         logger.LogInformation("Đã nạp dữ liệu mẫu: {Encounters} hồ sơ khám, {Patients} người bệnh.",
             await db.Encounters.CountAsync(), await db.Patients.CountAsync());

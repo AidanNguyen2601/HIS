@@ -1,0 +1,45 @@
+@model List<CashShift>
+@{
+    ViewData["Title"] = L("Ca thu ngân");
+    var shift = ViewBag.Shift as CashShift;
+}
+<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" asp-action="Reconcile">@L("Đối chiếu chuyển khoản / thẻ")</a></div>
+<div class="card mb-3"><div class="card-body">
+@if (shift == null)
+{
+    <form asp-action="Open" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+        <span>@L("Tiền mặt đầu ca")</span>
+        <input name="openingFloat" type="number" min="0" step="1000" value="0" class="form-control" style="max-width:200px" />
+        <button class="btn btn-primary">@L("Mở ca")</button>
+    </form>
+}
+else
+{
+    var t = ((decimal Cash, decimal Card, decimal Transfer))ViewBag.Totals;
+    <div class="mb-2"><b>@shift.Number</b> · @L("mở lúc") @shift.OpenedAt.ToDateTime() · @L("đầu ca") @shift.OpeningFloat.ToMoney()</div>
+    <div class="d-flex flex-wrap gap-4 mb-3">
+        <div>@L("Tiền mặt thu ròng"): <b>@t.Cash.ToMoney()</b></div>
+        <div>@L("Thẻ ngân hàng"): <b>@t.Card.ToMoney()</b></div>
+        <div>@L("Chuyển khoản / QR"): <b>@t.Transfer.ToMoney()</b></div>
+        <div>@L("Tiền mặt phải có"): <b>@((shift.OpeningFloat + t.Cash).ToMoney())</b></div>
+    </div>
+    <form asp-action="Close" method="post" class="d-flex flex-wrap gap-2 align-items-center" data-confirm="@L("Chốt ca này?")">
+        <input name="countedCash" type="number" step="1" min="0" required class="form-control" style="max-width:200px" placeholder="@L("Tiền mặt đếm được")" />
+        <input name="note" class="form-control" style="max-width:360px" placeholder="@L("Ghi chú (bắt buộc nếu lệch)")" />
+        <button class="btn btn-primary">@L("Chốt ca")</button>
+    </form>
+}
+</div></div>
+<div class="card"><div class="card-header">@L("Ca đã chốt")</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Ca")</th><th>@L("Thu ngân")</th><th>@L("Thời gian")</th><th class="num">@L("Phải có")</th><th class="num">@L("Đếm được")</th><th class="num">@L("Lệch")</th><th class="num">@L("Thẻ")</th><th class="num">@L("Chuyển khoản")</th><th>@L("Ghi chú")</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            var diff = s.CountedCash - s.ExpectedCash;
+            <tr><td>@s.Number</td><td>@s.Cashier?.FullName</td><td>@s.OpenedAt.ToDateTime() → @s.ClosedAt.ToDateTime()</td><td class="num">@s.ExpectedCash.ToMoney()</td>
+                <td class="num">@s.CountedCash.ToMoney()</td><td class="num @(diff != 0 ? "bad" : "")">@diff.ToMoney()</td><td class="num">@s.CardTotal.ToMoney()</td><td class="num">@s.TransferTotal.ToMoney()</td><td class="small">@s.Note</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

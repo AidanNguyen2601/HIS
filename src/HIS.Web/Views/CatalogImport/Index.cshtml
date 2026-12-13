@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = L("Nạp danh mục từ tệp");
+    var pending = (List<PriceSchedule>)ViewBag.Pending;
+    var kinds = User.InAny(AppRoles.Managers) ? Enum.GetValues<CatalogKind>() : new[] { CatalogKind.Drug };
+}
+<div class="card mb-3"><div class="card-body">
+    <form asp-action="Preview" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label">@L("Danh mục")</label>
+            <select name="kind" class="form-select">@foreach (var k in kinds) { <option value="@k">@k.GetDisplayName()</option> }</select></div>
+        <div class="col-md-5"><label class="form-label">@L("Tệp .xlsx hoặc .csv (UTF-8)")</label><input type="file" name="file" accept=".xlsx,.csv" class="form-control" required /></div>
+        <div class="col-md-3"><button class="btn btn-primary">@L("Xem trước")</button></div>
+    </form>
+    <div class="mt-2 small">@L("Tệp mẫu"):
+        @foreach (var k in kinds) { <a class="me-3" asp-action="Template" asp-route-kind="@k">@k.GetDisplayName()</a> }
+    </div>
+    <div class="small text-muted mt-1">@L("Dòng đầu là tiêu đề cột như tệp mẫu. Mã đã có thì cập nhật, mã mới thì thêm; ô để trống giữ giá trị cũ. Cột effective_date là ngày hiệu lực của giá (dd/MM/yyyy).")</div>
+</div></div>
+<div class="card"><div class="card-header">@L("Giá chờ đến ngày hiệu lực")</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Hiệu lực từ")</th><th class="num">@L("Giá BHYT / đơn giá")</th><th class="num">@L("Giá thu phí")</th><th>@L("Người nạp")</th></tr></thead>
+        <tbody>
+        @foreach (var p in pending)
+        {
+            <tr><td>@(p.ServiceItem?.Code ?? p.Drug?.Code)</td><td>@(p.ServiceItem?.Name ?? p.Drug?.Name)</td><td>@p.EffectiveFrom.ToDate()</td>
+                <td class="num">@p.BhytPrice.ToMoney()</td><td class="num">@(p.ServiceItemId != null ? p.FeePrice.ToMoney() : "")</td><td>@p.CreatedBy?.FullName</td></tr>
+        }
+        @if (pending.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Không có giá chờ áp dụng.")</td></tr> }
+        </tbody>
+    </table>
+</div>

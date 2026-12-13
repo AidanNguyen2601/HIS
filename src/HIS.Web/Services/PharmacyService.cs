@@ -48,7 +48,7 @@ public class PharmacyService
         var prefix = type switch
         {
             StockTxType.Receipt => "PN", StockTxType.TransferOut => "XC", StockTxType.TransferIn => "NC",
-            StockTxType.DispenseOutpatient => "CPN", StockTxType.DispenseInpatient => "CPT", StockTxType.Adjust => "KK", StockTxType.Consume => "XVT", StockTxType.ConsumeReturn => "HVT", _ => "XH"
+            StockTxType.DispenseOutpatient => "CPN", StockTxType.DispenseInpatient => "CPT", StockTxType.Adjust => "KK", StockTxType.Consume => "XVT", StockTxType.ConsumeReturn => "HVT", StockTxType.DepartmentIssue => "XK", StockTxType.DepartmentReturn => "HK", _ => "XH"
         };
         return await DocNumbers.NextAsync(_db, _db.StockTransactions.Select(t => t.Number), prefix, date);
     }

@@ -15,9 +15,35 @@ $source = (Resolve-Path -LiteralPath $File).Path
 
 function Invoke-Db { docker exec $DbContainer @args; if ($LASTEXITCODE -ne 0) { throw "Lệnh thất bại: $($args -join ' ')" } }
 
-docker cp $source "${DbContainer}:/tmp/restore.dump"
+# Mật khẩu mã hóa bản sao lưu: biến môi trường, rồi .env, cuối cùng hỏi người dùng
+function Get-Passphrase {
+    if ($env:HIS_BACKUP_PASSPHRASE) { return $env:HIS_BACKUP_PASSPHRASE }
+    $envFile = Join-Path $PSScriptRoot '.env'
+    if (Test-Path $envFile) {
+        foreach ($line in Get-Content -Encoding UTF8 $envFile) {
+            if ($line -match '^\s*HIS_BACKUP_PASSPHRASE\s*=\s*(.+?)\s*$') { return $Matches[1].Trim('"', "'") }
+        }
+    }
+    return $null
+}
+
+$encrypted = $source.EndsWith('.gpg')
+$passphrase = Get-Passphrase
+if ($encrypted -and -not $passphrase) {
+    $secure = Read-Host 'Mật khẩu mã hóa bản sao lưu' -AsSecureString
+    $passphrase = (New-Object System.Net.NetworkCredential('', $secure)).Password
+}
+$env:BACKUP_PASSPHRASE = $passphrase
+
+docker cp $source "${DbContainer}:/tmp/restore.dump$(if ($encrypted) { '.gpg' })"
 if ($LASTEXITCODE -ne 0) { throw "Không chép được bản sao lưu vào container $DbContainer (container đang chạy chưa?)" }
+docker cp (Join-Path $PSScriptRoot 'ops\backup.sh') "${DbContainer}:/tmp/backup.sh"
+if ($LASTEXITCODE -ne 0) { throw 'Không chép được ops\backup.sh vào container.' }
 try {
+    if ($encrypted) {
+        docker exec -e BACKUP_PASSPHRASE $DbContainer bash /tmp/backup.sh decrypt /tmp/restore.dump.gpg /tmp/restore.dump
+        if ($LASTEXITCODE -ne 0) { throw 'Không giải mã được: sai mật khẩu hoặc tệp hỏng. Dữ liệu chưa bị thay đổi.' }
+    }
     # Luôn khôi phục thử trước: bản hỏng thì dừng ở đây, dữ liệu thật chưa bị đụng
     Invoke-Db dropdb -U $User --if-exists his_restore_check
     Invoke-Db createdb -U $User his_restore_check
@@ -38,6 +64,11 @@ try {
     $safety = "truoc_khoi_phuc_$(Get-Date -Format yyyyMMdd_HHmmss).dump"
     Invoke-Db pg_dump -U $User -Fc -f "/tmp/$safety" $Database
     New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'backups') | Out-Null
+    if ($passphrase) {
+        docker exec -e BACKUP_PASSPHRASE $DbContainer bash /tmp/backup.sh encrypt "/tmp/$safety" "/tmp/$safety.gpg"
+        if ($LASTEXITCODE -ne 0) { throw 'Không mã hóa được bản sao an toàn – dừng, chưa thay đổi gì.' }
+        $safety = "$safety.gpg"
+    }
     docker cp "${DbContainer}:/tmp/$safety" (Join-Path $PSScriptRoot "backups\$safety")
     if ($LASTEXITCODE -ne 0) { throw 'Không lưu được bản sao an toàn – dừng, chưa thay đổi gì.' }
     Write-Host "Đã lưu dữ liệu hiện tại vào backups\$safety"
@@ -53,4 +84,7 @@ try {
     docker start $WebContainer | Out-Null
     Write-Host 'Khôi phục xong.' -ForegroundColor Green
 }
-finally { docker exec $DbContainer sh -c 'rm -f /tmp/restore.dump /tmp/db-app-role.sql /tmp/truoc_khoi_phuc_*.dump' | Out-Null }
+finally {
+    $env:BACKUP_PASSPHRASE = $null
+    docker exec $DbContainer sh -c 'rm -rf /tmp/restore.dump /tmp/restore.dump.gpg /tmp/db-app-role.sql /tmp/backup.sh /tmp/gnupg /tmp/truoc_khoi_phuc_*' | Out-Null
+}

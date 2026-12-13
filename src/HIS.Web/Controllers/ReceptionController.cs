@@ -44,12 +44,25 @@ public class ReceptionController : Controller
             .Select(s => new SelectListItem(L("{0} – BHYT {1} / thu phí {2}", s.Name, s.BhytPrice.ToMoney(), s.FeePrice.ToMoney()), s.Id.ToString())).ToList();
     }
 
+    /// <summary>Đầu đọc mã QR trên CCCD gắn chip gõ chuỗi vào ô rồi Enter. Dùng POST để số định danh không nằm trên địa chỉ.</summary>
+    [HttpPost]
+    public async Task<IActionResult> ScanCccd(string? qr)
+    {
+        var card = CccdQr.Parse(qr) ?? throw new BusinessException(L("Không đọc được mã QR trên CCCD."));
+        var existing = await _db.Patients.Where(p => p.IdentityNo == card.IdentityNo && p.MergedIntoId == null).Select(p => (int?)p.Id).FirstOrDefaultAsync();
+        if (existing != null) return RedirectToAction(nameof(Create), new { patientId = existing });
+        TempData["Cccd"] = qr;
+        return RedirectToAction(nameof(Create));
+    }
+
     /// <summary>Tiếp đón: tìm bệnh nhân cũ (q) hoặc nhập mới; patientId = dùng hồ sơ cũ</summary>
     public async Task<IActionResult> Create(string? q, int? patientId, int? appointmentId)
     {
         var vm = new ReceptionViewModel();
         var appointment = appointmentId.HasValue ? await _db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId && a.Status == AppointmentStatus.Booked) : null;
         if (appointment != null) patientId ??= appointment.PatientId;
+        if (patientId == null && TempData["Cccd"] is string qr && CccdQr.Parse(qr) is { } card)
+            vm.Patient = new Patient { IdentityNo = card.IdentityNo, FullName = card.FullName, DateOfBirth = card.DateOfBirth, Gender = card.Gender, Address = card.Address };
         if (patientId.HasValue)
         {
             var p = await _db.Patients.FindAsync(patientId.Value);

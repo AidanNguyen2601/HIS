@@ -53,7 +53,7 @@ Sau khi hệ thống đã chạy, nạp hồ sơ giả cho mọi nghiệp vụ (
 docker exec his-web dotnet HIS.Web.dll seed-demo
 ```
 
-- Chỉ chạy khi CSDL **chưa có hồ sơ khám nào** (hoặc để bổ sung một lần cho dữ liệu mẫu đã nạp); hỏng giữa chừng thì không lưu gì.
+- Chỉ chạy khi CSDL **chưa có hồ sơ khám nào**, hoặc để bổ sung các phần mới cho dữ liệu mẫu đã nạp trước đó (mỗi phần một lần); hỏng giữa chừng thì không lưu gì.
 - Cổng người bệnh: thêm `HIS_PORTAL_ENABLED=true` vào `.env`; lệnh in ra mã bệnh nhân, mật khẩu mẫu và một mã kích hoạt để thử.
 - **Không dùng trên hệ thống thật**: hồ sơ bệnh án không xóa được. Muốn bỏ phải khôi phục bản sao lưu hoặc `run-his.cmd -Reset`.
 - Người bệnh, số thẻ BHYT, số điện thoại, hợp đồng thầu đều là giả; chữ ký bệnh án do trình nạp tạo, không qua nhập mật khẩu.
@@ -100,10 +100,34 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 - **Báo cáo**: doanh thu theo nhóm / khoa / đối tượng, hoạt động KCB (lượt, ngày điều trị bình quân, bệnh thường gặp, CLS), **nhật ký truy cập hồ sơ bệnh án**.
 - **Danh mục**: khoa phòng, buồng, giường (gắn dịch vụ ngày giường), dịch vụ kỹ thuật + chỉ số xét nghiệm, thuốc, tương tác thuốc, nhà cung cấp, ICD-10, người dùng.
 
+## Bổ sung: danh mục, biểu mẫu, y lệnh, dược, thu ngân, lưu trữ
+
+- **Nạp danh mục** (`/CatalogImport`): dịch vụ, thuốc – vật tư, ICD-10, ICD-9 CM từ `.xlsx` (trang đầu) hoặc `.csv` UTF-8 theo tệp mẫu. Xem trước; còn một dòng lỗi thì không nạp gì. `effective_date` trong tương lai thì giá chờ, ứng dụng kiểm tra mỗi giờ và áp khi tới ngày.
+- **Biểu mẫu bệnh án:** chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, ADR. **Là mẫu của hệ thống, không phải mẫu chính thức của Bộ Y tế / BHXH**: cần đối chiếu trước khi dùng, nhất là giấy có giá trị pháp lý.
+- **Thực hiện y lệnh:** điều dưỡng quét vòng tay (QR mã bệnh nhân), không ghi quá số đã cấp.
+- **Dược:** khoa dự trù, cấp theo lô (FEFO), hoàn trả; báo cáo nhập – xuất – tồn; sổ thuốc kiểm soát đặc biệt.
+- **Thu ngân:** mở / chốt ca, đối chiếu chuyển khoản và thẻ thủ công, ghi số hóa đơn đã phát hành ở phần mềm khác.
+- **Giám định:** kiểm tra trước khi lập lô, sổ xuất toán.
+- **Kế hoạch tổng hợp:** lưu trữ và cho mượn bệnh án, gộp hồ sơ trùng (không hoàn tác), tổng hợp theo chương ICD-10.
+- **Tiếp đón:** quét mã QR trên CCCD gắn chip để điền sẵn thông tin.
+
+**Chưa làm** (cần tài khoản, đặc tả hoặc thiết bị của bên thứ ba): tra cứu thẻ BHYT trên cổng BHXH, gửi XML lên cổng giám định, các bảng XML6–XML15, liên thông đơn thuốc quốc gia, phát hành hóa đơn điện tử, ký số bằng USB token / ký số từ xa, đọc chip CCCD / VNeID, cảnh báo qua email / tin nhắn.
+
+## Ký số của đơn vị
+
+Đặt tệp chứng thư PKCS#12 vào `certs/` (thư mục này không đưa lên git), thêm vào `.env` rồi chạy lại:
+
+```
+HIS_SIGNING_PFX=/app/certs/donvi.pfx
+HIS_SIGNING_PASSWORD=...
+```
+
+Khi có cấu hình, chữ ký xác nhận bệnh án và tệp XML giám định được ký thêm bằng khóa của **đơn vị** (không phải của từng bác sĩ). Người quản trị máy chủ đọc được tệp và mật khẩu này.
+
 ## Ký xác nhận, lịch sử sửa đổi, dữ liệu cá nhân
 
 - **Ký xác nhận bệnh án:** bác sĩ / quản trị nhập lại mật khẩu để ký hồ sơ đã kết thúc khám hoặc ra viện. Nội dung chuyên môn bị khóa; thu ngân và cấp phát vẫn làm được. Hủy chữ ký cần lý do, chỉ người ký hoặc ban giám đốc / quản trị. Hệ thống cảnh báo nếu nội dung không còn khớp bản đã ký.
-- **Đây không phải chữ ký số** có chứng thư CA; mã kiểm tra giúp phát hiện sửa dữ liệu nhưng không chống được người có toàn quyền CSDL.
+- Chưa cấu hình ký số thì đây **không phải chữ ký số** có chứng thư CA; mã kiểm tra giúp phát hiện sửa dữ liệu nhưng không chống được người có toàn quyền CSDL.
 - **Lịch sử sửa đổi:** mọi lần sửa / xóa dữ liệu bệnh án và thông tin bệnh nhân lưu giá trị cũ → mới.
 - **Dữ liệu cá nhân:** ghi nhận đồng ý / rút đồng ý trên trang bệnh nhân (không chặn khám chữa bệnh); CCCD, điện thoại được che trong danh sách.
 ## Vận hành
@@ -135,6 +159,8 @@ Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / b�
 - Nhập sai mật khẩu khi ký, hủy chữ ký bệnh án hoặc đổi mật khẩu tính chung vào bộ đếm trên; đến giới hạn thì tài khoản bị khóa và **mọi phiên của tài khoản đó bị đăng xuất**.
 - Phiên hết hạn khi không thao tác 30 phút (`HIS_IDLE_TIMEOUT_MINUTES`; thực tế có thể sớm hơn vài phút) hoặc khi đóng trình duyệt. Không còn "Ghi nhớ đăng nhập". Riêng màn hình đang tự tải lại (màn hình gọi số, phòng khám, danh sách cận lâm sàng đang chờ) vẫn giữ phiên: **rời máy phải đăng xuất hoặc khóa máy**.
 
+- **Xác thực 2 lớp** (TOTP): mỗi người tự bật ở menu tài khoản; quản trị gỡ khi mất điện thoại. Không bắt buộc theo vai trò. Khóa bí mật lưu trong CSDL dạng rõ, ai đọc được CSDL đều tạo được mã.
+
 ### Tài khoản CSDL
 
 Ứng dụng kết nối bằng `his_web`: sở hữu CSDL HIS (để tự chạy migration) nhưng không phải superuser. `his_app` là tài khoản quản trị, chỉ dùng cho sao lưu, khôi phục. `ops/db-app-role.sql` tạo và cập nhật `his_web` ở mỗi lần `docker compose up`, nên cài đặt đã có dữ liệu cũng được chuyển sang tự động; đổi mật khẩu ứng dụng bằng cách sửa `HIS_DB_APP_PASSWORD` rồi chạy lại. Chạy `docker compose` trực tiếp (không qua `run-his.cmd`) thì phải tự thêm `HIS_DB_APP_PASSWORD` vào `.env`.
@@ -143,7 +169,7 @@ Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / b�
 
 Bác sĩ, điều dưỡng chỉ mở được bệnh án khi: là bác sĩ điều trị, hồ sơ thuộc khoa hoặc phòng khám của khoa mình, khoa mình thực hiện dịch vụ được chỉ định, hoặc có tên trong ekip mổ. Ngoài phạm vi đó có **truy cập khẩn cấp** (ghi lý do, hiệu lực 12 giờ, vào nhật ký – cần người rà soát định kỳ). Người chưa được gán khoa bị coi là ngoài phạm vi.
 
-Giới hạn: các **danh sách** (phòng khám, nội trú, hồ sơ bệnh nhân) vẫn hiện tên và chẩn đoán chính của khoa khác; tiếp đón, thu ngân, dược sĩ, kỹ thuật viên, giám định và ban giám đốc không bị giới hạn theo khoa. Tắt bằng `HIS_DEPARTMENT_ACCESS=false`.
+Các danh sách (phòng khám, nội trú, hồ sơ bệnh nhân) ẩn chẩn đoán của khoa khác nhưng vẫn hiện tên. Tiếp đón, thu ngân, dược sĩ, kỹ thuật viên, giám định và ban giám đốc không bị giới hạn theo khoa. Tắt bằng `HIS_DEPARTMENT_ACCESS=false`.
 
 ### Nhiều người cùng thao tác
 
@@ -159,8 +185,9 @@ docker exec his-backup bash /backup.sh once                  # sao lưu ngay
 .\restore-his.ps1 -File backups\his_....dump -Apply          # thay CSDL đang dùng (hỏi xác nhận, tự sao lưu trước)
 ```
 
-- Bản sao lưu **chứa toàn bộ bệnh án, không mã hóa**: hạn chế quyền đọc thư mục.
-- Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: phải chép định kỳ sang thiết bị khác.
+- Bản sao lưu **chứa toàn bộ bệnh án**. Đặt `HIS_BACKUP_PASSPHRASE` trong `.env` để mã hóa AES-256 (tệp `.dump.gpg`; `restore-his.ps1` tự giải mã). **Cất mật khẩu ở nơi khác máy chủ: mất mật khẩu là mất bản sao lưu.** Bản cũ chưa mã hóa vẫn nằm đó cho tới khi hết hạn giữ.
+- Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: đặt `HIS_BACKUP_COPY_DIR` (ổ khác hoặc thư mục chia sẻ mà Docker truy cập được) để chép thêm một bản.
+- Quá 26 giờ không sao lưu được thì `docker ps` hiện `his-backup` là `unhealthy`; không có email hay tin nhắn cảnh báo.
 - Nên khôi phục thử định kỳ. `run-his.cmd -Reset` xóa CSDL nhưng không xóa `backups/`.
 
 ### Theo dõi

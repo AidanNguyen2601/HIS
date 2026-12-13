@@ -35,6 +35,7 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">@L("Đổi mật khẩu")</a></li>
+                    <li><a class="dropdown-item" asp-controller="Account" asp-action="TwoFactor">@L("Xác thực 2 lớp")</a></li>
                     <li><form asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item">@L("Đăng xuất")</button></form></li>
                 </ul>
             </div>

@@ -9,6 +9,10 @@ namespace HIS.Web.Models.Entities;
 /// </summary>
 public class EncounterSignature
 {
+    // ---- Chữ ký số trên mã kiểm tra (khi đã cấu hình chứng thư)
+    public string? DigitalSignature { get; set; }
+    public string? CertificateData { get; set; }
+    [StringLength(300)] public string? CertificateSubject { get; set; }
     public int Id { get; set; }
     public int EncounterId { get; set; }
     public Encounter? Encounter { get; set; }

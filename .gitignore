@@ -5,3 +5,7 @@ obj/
 deploy.log
 *.user
 backups/
+backups-copy/
+certs/
+*.pfx
+*.p12

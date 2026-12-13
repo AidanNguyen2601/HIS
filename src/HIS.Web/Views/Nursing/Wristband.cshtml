@@ -1,0 +1,13 @@
+@model Encounter
+@{ Lang.UseVietnamese(); }
+@{ var p = Model.Patient!; ViewData["Title"] = "Vòng tay " + p.Code; }
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">Quay lại bệnh án</a></div>
+<div class="d-flex gap-3 align-items-center border rounded p-2 bg-white text-dark" style="max-width:520px">
+    <img src="@ViewBag.Qr" alt="@p.Code" style="width:110px;height:110px" />
+    <div>
+        <div class="fw-bold fs-5">@p.FullName</div>
+        <div>@p.Code · @p.Gender.GetDisplayName() · @p.DateOfBirth.ToDate()</div>
+        <div>@Model.Department?.Name</div>
+        @if (!string.IsNullOrEmpty(p.Allergies)) { <div class="fw-bold text-danger">DỊ ỨNG: @p.Allergies</div> }
+    </div>
+</div>

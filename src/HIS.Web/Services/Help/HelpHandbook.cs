@@ -26,6 +26,11 @@ public static partial class HelpContent
                     ("Đặt menu trái / phải / trên / dưới, thu gọn, chọn màu và cỡ chữ.", "Put the menu left / right / top / bottom, collapse it, choose colours and font size."),
                     ("Cấu hình lưu trên trình duyệt, riêng cho từng tài khoản.", "Settings are saved in the browser, per account."),
                 }, "ui-settings"),
+                new(("Xác thực 2 lớp", "Two-factor sign-in"), new Text[]
+                {
+                    ("Mở menu tài khoản, chọn Xác thực 2 lớp, quét mã QR bằng ứng dụng Authenticator rồi nhập mật khẩu và mã 6 số.", "Open the account menu, choose Two-factor authentication, scan the QR code with an authenticator app, then enter your password and the 6-digit code."),
+                    ("Từ lần sau nhập thêm mã 6 số khi đăng nhập. Mất điện thoại thì nhờ quản trị gỡ.", "From then on enter the code at sign-in. If you lose the phone, ask an administrator to remove it."),
+                }, Link: TwoFactor),
             }),
 
         new("tiep-don", ("Tiếp đón và hồ sơ bệnh nhân", "Reception and patient records"),
@@ -47,6 +52,16 @@ public static partial class HelpContent
                     ("Sửa thông tin hành chính, xem lịch sử khám, ghi nhận đồng ý xử lý dữ liệu, cấp tài khoản cổng.", "Edit details, see visit history, record data consent and issue a portal account."),
                     ("Số CCCD và điện thoại được che trong danh sách.", "National ID and phone numbers are masked in lists."),
                 }, "patient-details", Patients),
+                new(("Quét mã CCCD", "Scanning the ID card"), new Text[]
+                {
+                    ("Ở trang tiếp đón, đặt con trỏ vào ô quét và dùng máy đọc mã vạch quét mã QR trên CCCD gắn chip: họ tên, ngày sinh, giới tính, địa chỉ được điền sẵn.", "On the registration page, put the cursor in the scan box and scan the QR code on the chip ID card: name, date of birth, gender and address are filled in."),
+                    ("Hệ thống không tra cứu thẻ BHYT trên cổng BHXH và không đọc chip.", "The system does not look up insurance cards online and does not read the chip."),
+                }, Link: ReceptionCreate),
+                new(("Gộp hồ sơ trùng", "Merging duplicate records"), new Text[]
+                {
+                    ("Chỉ quản trị / ban giám đốc. Đối chiếu hai hồ sơ cạnh nhau, ghi lý do rồi Gộp; lịch sử khám, dị ứng chuyển sang hồ sơ giữ lại.", "Administrators / management only. Compare the two files side by side, state why, then merge; history and allergies move to the kept file."),
+                    ("Không hoàn tác được. Hồ sơ cũ được giữ để dẫn sang hồ sơ mới.", "It cannot be undone. The old file is kept and redirects to the new one."),
+                }, "patient-merge", Merge),
             }),
 
         new("lich-hen", ("Lịch hẹn và màn hình gọi số", "Appointments and queue display"),
@@ -91,6 +106,30 @@ public static partial class HelpContent
                 {
                     ("Nhập lại mật khẩu để ký. Trang hiện người ký, giờ ký, mã kiểm tra và cảnh báo nếu nội dung bị thay đổi.", "Re-enter your password to sign. The page shows signer, time, check code and a warning if content changed."),
                 }, "signature"),
+            }),
+
+        new("bieu-mau", ("Biểu mẫu bệnh án và thực hiện y lệnh", "Record forms and medication administration"),
+            ("Giấy tờ điều trị và việc cho người bệnh dùng thuốc.", "Treatment documents and giving medication."),
+            new Section[]
+            {
+                new(("Biểu mẫu trong bệnh án", "Forms in the record"), new Text[]
+                {
+                    ("Mở bệnh án, bấm Biểu mẫu, chọn loại cần lập. Có thể sửa, in hoặc hủy (ghi lý do) khi bệnh án chưa ký.", "Open the record, press Record forms and pick a type. Forms can be edited, printed or cancelled (with a reason) until the record is signed."),
+                    ("Bản in luôn bằng tiếng Việt, có chỗ ký tay.", "Printouts are always in Vietnamese with signature lines."),
+                }, "clinical-forms", Inpatient),
+                new(("Điền biểu mẫu", "Filling in a form"), new Text[]
+                {
+                    ("Ô có dấu * là bắt buộc. Nội dung mẫu cần được đơn vị đối chiếu với mẫu chính thức trước khi dùng.", "Fields marked * are required. Check the templates against official forms before using them."),
+                }, "form-edit"),
+                new(("Thực hiện y lệnh", "Medication administration"), new Text[]
+                {
+                    ("Quét vòng tay trước mỗi lần cho thuốc; mã không khớp thì không ghi được.", "Scan the wristband before every dose; a wrong code is refused."),
+                    ("Không ghi quá số khoa Dược đã cấp. Không dùng thuốc thì chọn lý do và ghi chú.", "You cannot record more than was dispensed. For a dose not given, choose the status and give a note."),
+                }, "mar", Inpatient),
+                new(("Vòng tay người bệnh", "Patient wristband"), new Text[]
+                {
+                    ("In từ bệnh án nội trú; mã QR chứa mã bệnh nhân.", "Print it from the inpatient record; the QR code holds the patient code."),
+                }, "wristband"),
             }),
 
         new("can-lam-sang", ("Cận lâm sàng", "Paraclinical"),
@@ -147,6 +186,10 @@ public static partial class HelpContent
                 new(("Chuyển kho", "Stock transfer"), new Text[] { ("Cấp thuốc từ kho chính cho kho cấp phát, xuất theo FEFO.", "Supply dispensing stores from the main store, FEFO.") }, "stock-transfer", StockTransfer),
                 new(("Thuốc cận hạn", "Expiring drugs"), new Text[] { ("Lô sắp hết hạn hoặc đã hết hạn còn tồn.", "Lots expiring soon or expired with stock left.") }, "expiry", Expiry),
                 new(("Hợp đồng thầu", "Tender contracts"), new Text[] { ("Theo dõi số đã nhập và còn lại của từng mặt hàng trúng thầu.", "Track received and remaining quantity of each awarded item.") }, "tender", Tender),
+                new(("Dự trù thuốc của khoa", "Department requisitions"), new Text[] { ("Điều dưỡng, bác sĩ lập phiếu cho khoa mình; khoa Dược cấp hoặc từ chối.", "Nurses and doctors raise requisitions for their own department; pharmacy issues or rejects.") }, "requisition", Requisition),
+                new(("Cấp theo lô và hoàn trả", "Issue by lot and returns"), new Text[] { ("Phiếu đã cấp ghi rõ lô, hạn dùng; nhập số trả theo từng lô rồi Hoàn trả về kho.", "An issued requisition shows lots and expiry; enter returns per lot and send them back to the store.") }, "requisition-details"),
+                new(("Báo cáo nhập – xuất – tồn", "Stock movement report"), new Text[] { ("Tồn đầu, nhập, xuất, tồn cuối theo kho và khoảng ngày.", "Opening, in, out and closing by store and date range.") }, "drug-balance", StockBalance),
+                new(("Thuốc kiểm soát đặc biệt", "Controlled drugs"), new Text[] { ("Đánh dấu ở danh mục thuốc; sổ ghi mọi lần nhập, xuất, tồn. Không thay thế sổ theo mẫu quy định.", "Flag the drug in the catalogue; the register lists every movement and balance. It does not replace the prescribed register form.") }, "controlled", Controlled),
             }),
 
         new("vien-phi", ("Viện phí", "Billing"),
@@ -160,6 +203,8 @@ public static partial class HelpContent
                     ("Chọn hình thức tiền mặt, thẻ hoặc chuyển khoản; mã VietQR không tự đối soát.", "Choose cash, card or transfer; the VietQR code does not reconcile automatically."),
                 }, "billing-details"),
                 new(("Sổ thu tiền", "Cashbook"), new Text[] { ("Phiếu thu, chi theo ngày và hình thức; in lại phiếu.", "Receipts and payments by date and method; reprint.") }, "cashbook", Cashbook),
+                new(("Ca thu ngân", "Cashier shifts"), new Text[] { ("Mở ca với tiền đầu ca, chốt ca bằng số tiền đếm được; lệch phải ghi lý do.", "Open with the opening cash and close with the counted amount; differences need a note.") }, "shift", Shift),
+                new(("Đối chiếu chuyển khoản, thẻ", "Reconciling transfers and cards"), new Text[] { ("Đánh dấu khoản đã thấy trên sao kê. Không tự lấy sao kê từ ngân hàng.", "Tick the amounts seen on the statement. Bank statements are not fetched automatically.") }, "reconcile", Reconcile),
             }),
 
         new("giam-dinh", ("Giám định BHYT", "Insurance review"),
@@ -168,6 +213,7 @@ public static partial class HelpContent
             {
                 new(("Lập lô", "Creating a batch"), new Text[] { ("Chọn tháng quyết toán rồi Tạo lô XML cho hồ sơ chưa gửi.", "Choose the settlement month and create a batch of unsubmitted records.") }, "insurance", Insurance),
                 new(("Chi tiết lô", "Batch details"), new Text[] { ("Danh sách hồ sơ, xem trước XML, tải về hoặc gỡ lô.", "Records, XML preview, download or remove the batch.") }, "insurance-batch"),
+                new(("Sổ xuất toán", "Rejection ledger"), new Text[] { ("Ghi khoản bị từ chối của hồ sơ đã gửi, theo dõi giải trình đến khi được trả hoặc chấp nhận.", "Record rejected amounts for submitted records and follow them until recovered or accepted.") }, "rejections", Rejections),
             }),
 
         new("cong-nguoi-benh", ("Cổng người bệnh", "Patient portal"),
@@ -187,6 +233,8 @@ public static partial class HelpContent
                 new(("Doanh thu viện phí", "Fee revenue"), new Text[] { ("Chi phí theo ngày quyết toán; thực thu theo ngày lập phiếu.", "Costs by settlement date; collections by receipt date.") }, "revenue", Revenue),
                 new(("Hoạt động KCB", "Clinical activity"), new Text[] { ("Lượt khám, ngày điều trị bình quân, bệnh thường gặp, dịch vụ nhiều nhất.", "Visits, average stay, common diseases, top services.") }, "activity", Activity),
                 new(("Nhật ký truy cập", "Access log"), new Text[] { ("Ai xem, sửa bệnh án nào, khi nào, từ địa chỉ nào.", "Who viewed or changed which record, when and from where.") }, "audit", Audit),
+                new(("Tổng hợp kế hoạch", "Planning summary"), new Text[] { ("Bệnh tật theo chương ICD-10, kết quả điều trị, tình trạng ra viện. Số liệu nội bộ.", "Diseases by ICD-10 chapter, outcomes and discharge types. Internal figures.") }, "planning", Planning),
+                new(("Lưu trữ bệnh án", "Record archive"), new Text[] { ("Lưu kho, cho mượn, nhận trả bệnh án giấy.", "Archive, lend and receive back paper records.") }, "archive", Archive),
             }),
 
         new("danh-muc", ("Danh mục và người dùng", "Catalogs and users"),
@@ -196,6 +244,11 @@ public static partial class HelpContent
                 new(("Dịch vụ kỹ thuật", "Clinical services"), new Text[] { ("Mã, giá BHYT, giá thu phí, khoa thực hiện, chỉ số xét nghiệm.", "Code, insurance and self-pay price, performing department, lab parameters.") }, "services", Services),
                 new(("Danh mục thuốc", "Drug catalog"), new Text[] { ("Hoạt chất (dùng kiểm tra dị ứng, tương tác), tỷ lệ BHYT, tồn tối thiểu, đánh dấu vật tư.", "Ingredients (used for allergy and interaction checks), coverage rate, minimum stock, supply flag.") }, "drugs", Drugs),
                 new(("Người dùng", "Users"), new Text[] { ("Tạo tài khoản, gán vai trò và khoa, khóa tài khoản.", "Create accounts, assign role and department, lock accounts.") }, "users", Users),
+                new(("Nạp danh mục từ tệp", "Importing catalogues"), new Text[]
+                {
+                    ("Dịch vụ, thuốc – vật tư, ICD-10, ICD-9 CM từ tệp .xlsx hoặc .csv theo tệp mẫu; xem trước rồi mới nạp.", "Services, drugs and supplies, ICD-10 and ICD-9 CM from .xlsx or .csv templates; preview before importing."),
+                    ("Giá có ngày hiệu lực trong tương lai nằm ở danh sách chờ và tự áp khi tới ngày.", "Future-dated prices wait in a list and apply automatically on the day."),
+                }, "catalog-import", CatalogImport),
             }),
     };
 }

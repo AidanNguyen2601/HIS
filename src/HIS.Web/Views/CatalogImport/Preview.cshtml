@@ -1,0 +1,23 @@
+@model ImportPreview
+@{ ViewData["Title"] = L("Xem trước: {0}", Model.Kind.GetDisplayName()); }
+<div class="alert @(Model.Errors > 0 ? "alert-danger" : "alert-info") py-2">
+    @L("Thêm mới {0}, cập nhật {1}, lỗi {2}.", Model.Added, Model.Updated, Model.Errors)
+    @if (Model.Errors > 0) { <span>@L("Sửa tệp rồi tải lại; chưa nạp dòng nào.")</span> }
+</div>
+<form asp-action="Apply" method="post" class="mb-3">
+    <input type="hidden" name="kind" value="@Model.Kind" />
+    <input type="hidden" name="payload" value="@ViewBag.Payload" />
+    <button class="btn btn-primary" disabled="@(Model.Errors > 0)">@L("Nạp vào danh mục")</button>
+    <a class="btn btn-link" asp-action="Index">@L("Hủy")</a>
+</form>
+<div class="card">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Dòng")</th><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Thao tác")</th><th>@L("Lỗi")</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows.OrderBy(r => r.Error == null).ThenBy(r => r.Line).Take(500))
+        {
+            <tr class="@(r.Error != null ? "table-danger" : "")"><td>@r.Line</td><td>@r.Code</td><td>@r.Name</td><td>@(r.Action == "add" ? L("Thêm") : L("Cập nhật"))</td><td>@r.Error</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

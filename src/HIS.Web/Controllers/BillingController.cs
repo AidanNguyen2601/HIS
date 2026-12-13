@@ -106,6 +106,20 @@ public class BillingController : Controller
         return p == null ? NotFound() : View(p);
     }
 
+    /// <summary>Ghi số hóa đơn điện tử đã xuất trên phần mềm hóa đơn (chưa kết nối tự động)</summary>
+    [HttpPost]
+    public async Task<IActionResult> SetInvoice(int id, string? invoiceNo)
+    {
+        var p = await _db.Payments.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy phiếu."));
+        if (p.IsCancelled) throw new BusinessException(L("Phiếu đã hủy."));
+        invoiceNo = invoiceNo?.Trim();
+        if (invoiceNo is { Length: > 50 }) throw new BusinessException(L("Số hóa đơn dài quá 50 ký tự."));
+        p.InvoiceNo = string.IsNullOrEmpty(invoiceNo) ? null : invoiceNo;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = L("Đã lưu số hóa đơn cho phiếu {0}.", p.Number);
+        return RedirectToAction(nameof(Receipt), new { id });
+    }
+
     /// <summary>Bảng kê chi phí KCB (mẫu 01/BV)</summary>
     public async Task<IActionResult> Statement(int id) => View(await _billing.GetBillAsync(id));
 

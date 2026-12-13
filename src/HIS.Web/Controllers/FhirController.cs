@@ -135,7 +135,7 @@ public class FhirController : Controller
     {
         var value = identifier?.Split('|').Last().Trim();
         if (id == null && string.IsNullOrEmpty(value)) return Outcome(400, "required", "Bắt buộc _id hoặc identifier.");
-        var list = await _db.Patients.Where(p => (id != null && p.Id == id) || (value != null && (p.Code == value || p.IdentityNo == value || p.InsuranceCardNo == value)))
+        var list = await _db.Patients.Where(p => p.MergedIntoId == null).Where(p => (id != null && p.Id == id) || (value != null && (p.Code == value || p.IdentityNo == value || p.InsuranceCardNo == value)))
             .OrderBy(p => p.Id).Take(Limit).ToListAsync();
         await LogAsync("Patient", list.Count == 1 ? list[0].Id : null);
         return Bundle(list.Select(ToPatient));

@@ -1,0 +1,46 @@
+@model Encounter
+@{
+    ViewData["Title"] = L("Thực hiện y lệnh – {0}", Model.Patient!.FullName);
+    var items = (List<PrescriptionItem>)ViewBag.Items;
+    var log = (List<MedicationAdministration>)ViewBag.Log;
+}
+<div class="mb-2"><a asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← @L("Về bệnh án")</a> · @Model.Patient.Code · @Model.Department?.Name</div>
+@if (!string.IsNullOrEmpty(Model.Patient.Allergies)) { <div class="alert alert-danger py-2">⚠ @L("DỊ ỨNG"): @Model.Patient.Allergies</div> }
+<div class="card mb-3"><div class="card-header">@L("Y lệnh thuốc")</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Thuốc")</th><th>@L("Cách dùng")</th><th>@L("Ngày y lệnh")</th><th class="num">@L("Đã dùng / cấp")</th><th>@L("Ghi thực hiện")</th></tr></thead>
+        <tbody>
+        @foreach (var i in items)
+        {
+            var given = log.Where(a => a.PrescriptionItemId == i.Id && a.Status == AdministrationStatus.Given).Sum(a => a.Quantity);
+            var left = i.Quantity - given;
+            <tr><td>@i.Drug!.Name</td><td>@i.Dosage</td><td>@i.Prescription!.PrescribedAt.ToDateTime()</td><td class="num">@given.ToQty() / @i.Quantity.ToQty() @i.Drug.Unit</td>
+                <td>
+                @if (Model.Status != EncounterStatus.Admitted) { <span class="text-muted">—</span> }
+                else if (i.Prescription.Status != PrescriptionStatus.Dispensed) { <span class="badge text-bg-warning">@L("Chờ cấp phát")</span> }
+                else if (left <= 0) { <span class="badge text-bg-success">@L("Đã dùng hết")</span> }
+                else
+                {
+                    <form asp-action="Record" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-1">
+                        <input type="hidden" name="itemId" value="@i.Id" />
+                        <input name="patientCode" class="form-control form-control-sm" style="width:130px" placeholder="@L("Quét mã BN")" autocomplete="off" required />
+                        <input name="quantity" type="number" step="0.5" min="0" max="@left.Raw()" value="@Math.Min(1, left).Raw()" class="form-control form-control-sm" style="width:80px" />
+                        <select name="status" class="form-select form-select-sm" style="width:auto">@foreach (var s in Enum.GetValues<AdministrationStatus>()) { <option value="@s">@s.GetDisplayName()</option> }</select>
+                        <input name="note" class="form-control form-control-sm" style="width:150px" placeholder="@L("Ghi chú")" />
+                        <button class="btn btn-sm btn-primary">@L("Ghi")</button>
+                    </form>
+                }
+                </td></tr>
+        }
+        @if (items.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Chưa có y lệnh thuốc.")</td></tr> }
+        </tbody>
+    </table>
+</div>
+<div class="card"><div class="card-header">@L("Nhật ký thực hiện")</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Thời gian")</th><th>@L("Thuốc")</th><th class="num">@L("Số lượng")</th><th>@L("Trạng thái")</th><th>@L("Người thực hiện")</th><th>@L("Ghi chú")</th></tr></thead>
+        <tbody>
+        @foreach (var a in log) { <tr><td>@a.At.ToDateTime()</td><td>@a.PrescriptionItem!.Drug!.Name</td><td class="num">@a.Quantity.ToQty()</td><td>@a.Status.GetDisplayName()</td><td>@a.Nurse?.DisplayName</td><td>@a.Note</td></tr> }
+        </tbody>
+    </table>
+</div>

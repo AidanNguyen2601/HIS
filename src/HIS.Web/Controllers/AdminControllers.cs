@@ -51,12 +51,14 @@ public class UsersController : Controller
         var u = id == 0 ? new AppUser { CreatedAt = DateTime.Now } : await _db.Users.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy người dùng."));
         var self = id == User.GetUserId();
         var reset = !string.IsNullOrWhiteSpace(vm.Password);
-        var revoke = reset || u.Role != vm.Role || u.DepartmentId != vm.DepartmentId || u.IsActive != vm.IsActive || u.Username != username;
+        var revoke = vm.ResetTwoFactor || reset || u.Role != vm.Role || u.DepartmentId != vm.DepartmentId || u.IsActive != vm.IsActive || u.Username != username;
         u.Username = username; u.FullName = vm.FullName.Trim(); u.Role = vm.Role; u.Title = vm.Title; u.PractitionerCode = vm.PractitionerCode;
         u.DepartmentId = vm.DepartmentId; u.Phone = vm.Phone; u.IsActive = vm.IsActive;
         if (reset) { u.PasswordHash = _hasher.HashPassword(u, vm.Password!); u.MustChangePassword = !self; }
         // Lưu tài khoản cũng là mở khóa tạm do nhập sai
         u.FailedCount = 0; u.LockedUntil = null;
+        // Người dùng mất điện thoại: quản trị gỡ xác thực 2 lớp
+        if (vm.ResetTwoFactor) { u.TotpSecret = null; u.TotpLastStep = 0; revoke = true; }
         if (revoke) u.SecurityStamp = Guid.NewGuid().ToString("N");
         if (id == 0) _db.Users.Add(u);
         await _db.SaveChangesAsync();
@@ -73,6 +75,16 @@ public class ReportsController : Controller
 {
     private readonly HisDbContext _db;
     public ReportsController(HisDbContext db) => _db = db;
+
+    /// <summary>Tổng hợp kế hoạch: bệnh theo ICD-10 và kết quả điều trị của hồ sơ kết thúc trong kỳ (không phải mẫu báo cáo của Bộ Y tế)</summary>
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Planning(DateTime? from, DateTime? to)
+    {
+        var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        ViewBag.From = f; ViewBag.To = t.AddDays(-1);
+        return View(await _db.Encounters.Include(e => e.MainIcd).Include(e => e.Department)
+            .Where(e => e.Status != EncounterStatus.Cancelled && e.EndedAt >= f && e.EndedAt < t).AsNoTracking().ToListAsync());
+    }
 
     /// <summary>Doanh thu viện phí theo nhóm chi phí, khoa, đối tượng (theo ngày quyết toán)</summary>
     public async Task<IActionResult> Revenue(DateTime? from, DateTime? to)

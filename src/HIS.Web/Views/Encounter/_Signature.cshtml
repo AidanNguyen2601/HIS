@@ -11,6 +11,10 @@
         {
             <span class="badge text-bg-success">@L("Đã ký xác nhận – đã khóa")</span>
             <span class="small">@active.SignerName · @active.SignedAt.ToDateTime() · @L("mã kiểm tra") <code>@active.ContentHash[..16]</code></span>
+            @if (active.CertificateSubject != null)
+            {
+                <span class="badge text-bg-success" title="@active.CertificateSubject">@L("Đã ký số")</span>
+            }
             @if (Model.SignatureIntact == false)
             {
                 <span class="badge text-bg-danger">@L("Nội dung không còn khớp với bản đã ký")</span>

@@ -108,7 +108,7 @@ public static class DocNumbers
     {
         var head = $"BN{date:yy}";
         await db.LockAsync("number:patient");
-        var numbers = await db.Patients.Where(p => p.Code.StartsWith(head)).Select(p => p.Code).ToListAsync();
+        var numbers = await db.Patients.IgnoreQueryFilters().Where(p => p.Code.StartsWith(head)).Select(p => p.Code).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:000000}";
     }

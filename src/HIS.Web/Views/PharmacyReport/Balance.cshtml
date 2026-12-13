@@ -1,0 +1,18 @@
+@model List<HIS.Web.Controllers.BalanceRow>
+@{ ViewData["Title"] = L("Báo cáo nhập – xuất – tồn"); var warehouses = (List<Warehouse>)ViewBag.Warehouses; }
+<form method="get" class="toolbar">
+    <select name="warehouseId" class="form-select" style="max-width:260px">@foreach (var w in warehouses) { <option value="@w.Id" selected="@(w.Id == (int?)ViewBag.WarehouseId)">@w.Name</option> }</select>
+    <input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" style="max-width:170px" />
+    <input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" style="max-width:170px" />
+    <button class="btn btn-outline-primary">@L("Xem")</button>
+    <a class="btn btn-link" asp-action="Controlled">@L("Sổ thuốc kiểm soát đặc biệt")</a>
+</form>
+<div class="card">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Mã")</th><th>@L("Tên")</th><th>@L("Đơn vị")</th><th class="num">@L("Tồn đầu")</th><th class="num">@L("Nhập")</th><th class="num">@L("Xuất")</th><th class="num">@L("Tồn cuối")</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model) { <tr><td>@r.Drug.Code</td><td>@r.Drug.Name</td><td>@r.Drug.Unit</td><td class="num">@r.Opening.ToQty()</td><td class="num">@r.In.ToQty()</td><td class="num">@r.Out.ToQty()</td><td class="num">@r.Closing.ToQty()</td></tr> }
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+        </tbody>
+    </table>
+</div>

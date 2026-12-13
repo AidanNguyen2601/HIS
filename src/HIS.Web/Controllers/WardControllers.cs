@@ -13,7 +13,8 @@ namespace HIS.Web.Controllers;
 public class ExamController : Controller
 {
     private readonly HisDbContext _db;
-    public ExamController(HisDbContext db) => _db = db;
+    private readonly EncounterAccessService _access;
+    public ExamController(HisDbContext db, EncounterAccessService access) { _db = db; _access = access; }
 
     public async Task<IActionResult> Index(int? roomId, string? view)
     {
@@ -31,6 +32,7 @@ public class ExamController : Controller
         ViewBag.ClsStatus = (await _db.OrderItems.Where(i => encIds.Contains(i.ServiceOrder!.EncounterId) && i.Status != OrderItemStatus.Cancelled)
                 .Select(i => new { i.ServiceOrder!.EncounterId, i.Status }).ToListAsync())
             .GroupBy(x => x.EncounterId).ToDictionary(g => g.Key, g => (Done: g.Count(x => x.Status == OrderItemStatus.Completed), Total: g.Count()));
+        ViewBag.Hidden = await _access.HiddenAsync(User, encIds);
         ViewBag.Rooms = rooms; ViewBag.RoomId = roomId; ViewBag.View = view;
         return View(list);
     }
@@ -42,7 +44,8 @@ public class InpatientController : Controller
 {
     private readonly HisDbContext _db;
     private readonly InpatientService _inpatient;
-    public InpatientController(HisDbContext db, InpatientService inpatient) { _db = db; _inpatient = inpatient; }
+    private readonly EncounterAccessService _access;
+    public InpatientController(HisDbContext db, InpatientService inpatient, EncounterAccessService access) { _db = db; _inpatient = inpatient; _access = access; }
 
     public async Task<IActionResult> Index(int? departmentId)
     {
@@ -62,6 +65,7 @@ public class InpatientController : Controller
             .GroupBy(x => x.EncounterId).ToDictionary(g => g.Key, g => g.Sum(x => Math.Round(x.Quantity * x.UnitPrice, 0)));
         ViewBag.Departments = depts; ViewBag.DepartmentId = departmentId; ViewBag.Beds = beds; ViewBag.Occupied = occupied;
         ViewBag.Deposits = deposits; ViewBag.Costs = costs;
+        ViewBag.Hidden = await _access.HiddenAsync(User, ids);
         ViewBag.Patients = (await _db.Encounters.Include(e => e.Patient).Where(e => occupied.Values.Contains(e.Id)).ToListAsync()).ToDictionary(e => e.Id);
         return View(list);
     }
