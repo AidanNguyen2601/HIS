@@ -10,8 +10,8 @@
 <div class="text-end small">Mẫu 01/BV2</div>
 <partial name="_PrintHeader" model='"GIẤY CAM KẾT CHẤP THUẬN PHẪU THUẬT, THỦ THUẬT VÀ GÂY MÊ HỒI SỨC"' />
 <div class="fw-bold">I. BÁC SỸ:</div>
-<div>Tôi tên là: @Model.V("surgeon") · Khoa: @e.Department?.Name</div>
-<div>và Bác sỹ: @Model.V("anesthetist") (Khoa phẫu thuật Gây mê hồi sức)</div>
+<div>Tôi tên là: @(Model.Is("surgeon") ? Model.V("surgeon") : "…………………………") · Khoa: @e.Department?.Name</div>
+<div>và Bác sỹ: @(Model.Is("anesthetist") ? Model.V("anesthetist") : "…………………………") (Khoa phẫu thuật Gây mê hồi sức)</div>
 <div>Được phân công thực hiện phẫu thuật/thủ thuật/gây mê cho người bệnh: <b>@p.FullName</b></div>
 <div>Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</div>
 <div>Phẫu thuật, thủ thuật: <b>@Model.V("procedure")</b></div>

@@ -7,8 +7,7 @@
     <div><label class="form-label small mb-0">@L("Thao tác")</label><input name="action" value="@ViewBag.Action" class="form-control" placeholder="@L("VD: Xem bệnh án")" /></div>
     <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
-<div class="card"><table data-grid="audit" data-grid-server="@Model.Page,@Model.TotalPages,@Model.TotalCount" data-grid-size="@Model.PageSize" class="table table-sm mb-0 small">
+<div class="card"><table data-grid="audit" class="table table-sm mb-0 small">
     <thead><tr><th>@L("Thời gian")</th><th>@L("Tài khoản")</th><th>@L("Thao tác")</th><th>@L("Đối tượng")</th><th>@L("Bệnh nhân")</th><th>@L("Chi tiết")</th><th>IP</th></tr></thead>
     @foreach (var a in Model.Items) { <tr><td class="text-nowrap">@a.At.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@a.Username</td><td>@L(a.Action)</td><td>@a.Entity @a.EntityId</td><td>@(a.PatientId is int pid ? pts.GetValueOrDefault(pid) : "")</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
 </table></div>
-<partial name="_Pager" model="(Model.Page, Model.TotalPages)" />

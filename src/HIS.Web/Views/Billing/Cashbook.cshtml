@@ -2,19 +2,21 @@
 @{
     ViewData["Title"] = L("Sổ thu tiền viện phí");
     var cashiers = (List<AppUser>)ViewBag.Cashiers;
-    var act = Model.Where(p => !p.IsCancelled).ToList();
+    var totals = (Dictionary<PaymentKind, (decimal Sum, int Count)>)ViewBag.Totals;
+    var received = totals.Where(t => t.Key != PaymentKind.Refund).Sum(t => t.Value.Sum);
+    var refunded = totals.GetValueOrDefault(PaymentKind.Refund).Sum;
 }
 <form class="toolbar no-print" method="get">
     <div><label class="form-label small mb-0">@L("Từ")</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
     <div><label class="form-label small mb-0">@L("Đến")</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
     <div><label class="form-label small mb-0">@L("Thu ngân")</label><select name="cashierId" class="form-select"><option value="">@L("Tất cả")</option>@foreach (var c in cashiers) { <option value="@c.Id" selected="@(c.Id == (int?)ViewBag.CashierId)">@c.FullName</option> }</select></div>
     <button class="btn btn-outline-primary">@L("Xem")</button>
-    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@L("In")</button>
+    <button type="button" class="btn btn-outline-secondary" data-grid-print="cashbook">@L("In")</button>
 </form>
 <div class="row g-3 mb-3">
     @foreach (PaymentKind k in Enum.GetValues<PaymentKind>())
     {
-        <div class="col-md-3"><div class="card kpi"><div class="label">@k.GetDisplayName()</div><div class="value @(k == PaymentKind.Refund ? "bad" : "")">@act.Where(p => p.Kind == k).Sum(p => p.Amount).ToMoney()</div><div class="sub">@act.Count(p => p.Kind == k) @L("phiếu")</div></div></div>
+        <div class="col-md-3"><div class="card kpi"><div class="label">@k.GetDisplayName()</div><div class="value @(k == PaymentKind.Refund ? "bad" : "")">@totals.GetValueOrDefault(k).Sum.ToMoney()</div><div class="sub">@totals.GetValueOrDefault(k).Count @L("phiếu")</div></div></div>
     }
 </div>
 <div class="card">
@@ -25,7 +27,7 @@
             <tr class="@(p.IsCancelled ? "text-decoration-line-through text-muted" : "")"><td><a asp-action="Receipt" asp-route-id="@p.Id">@p.Number</a></td><td>@p.PaidAt.ToDateTime()</td><td>@p.Encounter!.Patient!.FullName</td><td>@p.Encounter.Number</td>
                 <td>@p.Kind.GetDisplayName()</td><td>@p.Method.GetDisplayName()</td><td class="num">@(p.Kind != PaymentKind.Refund ? p.Amount.ToMoney() : "")</td><td class="num">@(p.Kind == PaymentKind.Refund ? p.Amount.ToMoney() : "")</td><td>@p.Cashier?.FullName</td></tr>
         }
-        <tr class="fw-bold"><td colspan="6" class="text-end">@L("Cộng (không tính phiếu hủy)")</td><td class="num">@act.Where(p => p.Kind != PaymentKind.Refund).Sum(p => p.Amount).ToMoney()</td><td class="num">@act.Where(p => p.Kind == PaymentKind.Refund).Sum(p => p.Amount).ToMoney()</td><td></td></tr>
-        <tr class="fw-bold"><td colspan="6" class="text-end">@L("Thực thu")</td><td class="num" colspan="2">@act.Sum(p => p.SignedAmount).ToMoney()</td><td></td></tr>
+        <tr class="fw-bold"><td colspan="6" class="text-end">@L("Cộng (không tính phiếu hủy)")</td><td class="num">@received.ToMoney()</td><td class="num">@refunded.ToMoney()</td><td></td></tr>
+        <tr class="fw-bold"><td colspan="6" class="text-end">@L("Thực thu")</td><td class="num" colspan="2">@((received - refunded).ToMoney())</td><td></td></tr>
     </table>
 </div>

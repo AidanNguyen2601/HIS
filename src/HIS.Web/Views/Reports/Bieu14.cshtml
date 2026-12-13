@@ -1,6 +1,7 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
     ViewData["Title"] = L("Biểu 14: bệnh tật và tử vong theo ICD-10");
+    ViewData["PrintHeader"] = false;
     var rows = (List<HIS.Web.Services.Bieu14Row>)ViewBag.Rows;
     var total = (HIS.Web.Services.Bieu14Row)ViewBag.Total;
     var other = (HIS.Web.Services.Bieu14Row)ViewBag.Unclassified;
@@ -17,8 +18,18 @@
 <div class="small mb-1">Biểu 14/BCT · Tên cơ sở y tế: <b>@Cfg.Value.HospitalName</b></div>
 <h5 class="text-center fw-bold">TÌNH HÌNH BỆNH TẬT VÀ TỬ VONG TẠI BỆNH VIỆN THEO ICD 10</h5>
 <div class="text-center small mb-2">Từ ngày @(((DateTime)ViewBag.From).ToDate()) đến ngày @(((DateTime)ViewBag.To).ToDate())</div>
+<style>
+    /* 20 cột: in ngang, chữ nhỏ, không để bảng bị cắt bên phải */
+    @@media print {
+        @@page { size: A4 landscape; margin: 8mm; }
+        .table-responsive { overflow: visible !important; }
+        .bieu14 { font-size: 8px !important; }
+        .bieu14 th, .bieu14 td { padding: 1px 2px; min-width: 0 !important; }
+        .bieu14 td:nth-child(2) { width: 24%; }
+    }
+</style>
 <div class="table-responsive">
-<table class="table table-sm table-bordered small align-middle">
+<table class="table table-sm table-bordered small align-middle bieu14">
     <thead class="text-center">
         <tr><th rowspan="4">TT</th><th rowspan="4">Tên bệnh/nhóm bệnh</th><th rowspan="4">Mã ICD 10</th><th colspan="6">Tại khoa khám bệnh</th><th colspan="11">Điều trị nội trú</th></tr>
         <tr><th rowspan="3">Tổng số</th><th rowspan="2" colspan="2">Trong đó</th><th rowspan="3">BN nặng xin về</th><th rowspan="3">Tử vong trước viện</th><th rowspan="3">Tử vong tại viện</th>

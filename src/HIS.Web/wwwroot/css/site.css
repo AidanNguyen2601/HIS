@@ -159,3 +159,22 @@ dl.info dt { color: #64748b; font-weight: 500; }
 .help-flow li { margin-bottom: .75rem; padding-left: .25rem; }
 .help-flow li::marker { font-weight: 700; }
 .help-shot { max-width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 6px; }
+
+/* ----- Bản in trên khổ A4 ----- */
+@media print {
+    /* Thẻ Bootstrap là khối flex, trình duyệt không giữ được break-inside bên trong: in thì trả về khối thường */
+    .app, .main, .paper, .paper > .card-body { display: block !important; }
+    /* Hàng chữ ký dựng như một dòng bảng thì mới giữ nguyên khối, không để tên rơi sang trang sau */
+    .form-sheet .sign, .sign { display: table; width: 100%; table-layout: fixed; break-inside: avoid; }
+    .form-sheet .sign > div, .sign > div { display: table-cell; vertical-align: top; min-width: 0; }
+    /* Không cắt đôi một dòng bảng */
+    tr { break-inside: avoid; }
+    .content a { color: inherit; text-decoration: none; }
+    /* Khổ giấy hẹp hơn ngưỡng md nên các ô số liệu sẽ xếp dọc: giữ chúng trên cùng hàng */
+    .content .col-md-2 { flex: 0 0 auto; width: 33.333%; }
+    .content .col-md-3 { flex: 0 0 auto; width: 25%; }
+    .statement { font-size: 11px; }
+    .statement th, .statement td { padding: 2px 3px; }
+    .statement td.num { white-space: nowrap; }
+    .statement th:nth-child(2), .statement td:nth-child(2) { min-width: 170px; }
+}

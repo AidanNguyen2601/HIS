@@ -78,6 +78,8 @@ public partial class HisDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
+        // Lọc cột không phân biệt dấu (Infrastructure/ServerGrid.cs); extension thuộc loại "trusted" nên tài khoản sở hữu CSDL tự tạo được
+        mb.HasPostgresExtension("unaccent");
         mb.Entity<UserPreference>().HasIndex(p => new { p.UserId, p.Key }).IsUnique();
 
         mb.Entity<Department>().HasIndex(x => x.Code).IsUnique();
@@ -111,6 +113,11 @@ public partial class HisDbContext : DbContext
         mb.Entity<Encounter>().HasIndex(x => x.Number).IsUnique();
         mb.Entity<Encounter>().HasIndex(x => new { x.Status, x.Type });
         mb.Entity<Encounter>().HasIndex(x => x.ReceivedAt);
+        // Trang chủ, báo cáo và sổ quỹ lọc theo các mốc ngày này
+        mb.Entity<Encounter>().HasIndex(x => x.SettledAt);
+        mb.Entity<Encounter>().HasIndex(x => x.EndedAt);
+        mb.Entity<Payment>().HasIndex(x => x.PaidAt);
+        mb.Entity<ServiceOrderItem>().HasIndex(x => x.ResultAt);
         mb.Entity<ServiceOrder>().HasIndex(x => x.Number).IsUnique();
         mb.Entity<Prescription>().HasIndex(x => x.Number).IsUnique();
         mb.Entity<StockTransaction>().HasIndex(x => x.Number).IsUnique();

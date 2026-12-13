@@ -1,6 +1,17 @@
 @using HIS.Web.Services.Help
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @model PageLink
-@if (HelpAccess.CanOpen(User, Model.Url))
+@{
+    // Trang của tính năng đang tắt trả 404: không đưa liên kết tới đó
+    var off = Model.Url.StartsWith("/Kiosk") && !Cfg.Value.KioskEnabled
+        || Model.Url.StartsWith("/Booking") && !Cfg.Value.OnlineBookingEnabled
+        || Model.Url.StartsWith("/Portal") && !Cfg.Value.PortalEnabled;
+}
+@if (off)
+{
+    <span class="btn btn-sm btn-outline-secondary disabled">@Model.Label · @L("tính năng đang tắt")</span>
+}
+else if (HelpAccess.CanOpen(User, Model.Url))
 {
     <a class="btn btn-sm btn-outline-primary" href="@Model.Url">@Model.Label →</a>
 }

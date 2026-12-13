@@ -1999,5 +1999,8 @@
   "Phản ứng sau tiêm": "Reaction after vaccination",
   "Chưa có mũi tiêm nào.": "No doses recorded.",
   "Biểu mẫu sản khoa chỉ lập cho người bệnh nữ.": "Obstetric forms can only be created for female patients.",
-  "Cài đặt không hợp lệ.": "Invalid setting."
+  "Cài đặt không hợp lệ.": "Invalid setting.",
+  "tính năng đang tắt": "feature turned off",
+  "Dữ liệu xuất không hợp lệ.": "Invalid export data.",
+  "Từ ngày {0} đến ngày {1}": "From {0} to {1}"
 }

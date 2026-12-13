@@ -1,7 +1,6 @@
 @model FormPrint
-@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{ var p = Model.Patient; var e = Model.Encounter; var at = Model.D("at"); }
-<div class="d-flex justify-content-between small"><div><b class="text-uppercase">@Cfg.Value.HospitalName</b><div>Khoa: @e.Department?.Name</div></div><div class="text-end">MS: 27/BV-02<div>Số vào viện: @e.Number</div></div></div>
+@{ ViewData["FormNo"] = "MS: 27/BV-02 · Số vào viện: " + e.Number; }
 <partial name="_PrintHeader" model='"TRÍCH BIÊN BẢN HỘI CHẨN " + Model.V("mode").ToUpperInvariant()' />
 <div>- Họ tên người bệnh: <b>@p.FullName</b> · Tuổi: @p.Age · @p.Gender.GetDisplayName()</div>
 <div>- Đã điều trị từ ngày @((e.AdmittedAt ?? e.ReceivedAt).ToDate()) đến ngày @((e.EndedAt ?? Model.SignedOn).ToDate())</div>

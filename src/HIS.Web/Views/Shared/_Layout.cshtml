@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
     <script src="~/js/ui-settings.js" asp-append-version="true"></script>
 </head>
-<body>
+<body data-export="@(Cfg.Value.CanExport(User) ? "1" : "0")">
 <div class="app">
     <aside class="sidebar" id="sidebar">
         <a class="brand" asp-controller="Home" asp-action="Index">HIS <span>@L("Bệnh viện")</span></a>
@@ -50,6 +50,14 @@
             @if (TempData["Error"] is string err)
             {
                 <div class="alert alert-danger alert-dismissible fade show no-print">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            }
+            @if (ViewData["PrintHeader"] is not false && ViewBag.From is DateTime periodFrom && ViewBag.To is DateTime periodTo)
+            {
+                <div class="d-none d-print-block text-center mb-3">
+                    <div class="text-uppercase fw-bold text-start small">@Cfg.Value.HospitalName</div>
+                    <h5 class="fw-bold text-uppercase mb-1">@ViewData["Title"]</h5>
+                    <div class="small">@L("Từ ngày {0} đến ngày {1}", periodFrom.ToDate(), periodTo.ToDate())</div>
+                </div>
             }
             @RenderBody()
         </main>

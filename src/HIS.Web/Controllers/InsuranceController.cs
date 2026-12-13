@@ -23,17 +23,24 @@ public class InsuranceController : Controller
         var y = year ?? DateTime.Today.Year; var m = month ?? DateTime.Today.Month;
         var from = new DateTime(y, m, 1); var to = from.AddMonths(1);
         ViewBag.Year = y; ViewBag.Month = m;
-        ViewBag.Records = await _db.Encounters.Include(e => e.Patient).Include(e => e.MainIcd).Include(e => e.BhytBatch)
-            .Where(e => e.Category == PatientCategory.Bhyt && e.Status == EncounterStatus.Settled && e.SettledAt >= from && e.SettledAt < to)
-            .OrderBy(e => e.SettledAt).ToListAsync();
+        var records = _db.Encounters.Include(e => e.Patient).Include(e => e.MainIcd).Include(e => e.BhytBatch)
+            .Where(e => e.Category == PatientCategory.Bhyt && e.Status == EncounterStatus.Settled && e.SettledAt >= from && e.SettledAt < to);
+        // Số hồ sơ chưa gửi tính trên cả tháng (nút "Tạo lô"), dòng cộng tính trên các hồ sơ khớp bộ lọc cột
+        ViewBag.Count = await records.CountAsync();
+        ViewBag.Pending = await records.CountAsync(e => e.BhytBatchId == null);
+        var grid = Grids.InsuranceRecords;
+        var filtered = grid.Filter(records, Request);
+        ViewBag.TotalCost = await filtered.SumAsync(e => e.TotalCost);
+        ViewBag.InsurancePays = await filtered.SumAsync(e => e.InsurancePays);
+        ViewBag.Records = (await grid.PageAsync(filtered, HttpContext, 50, x => x.OrderBy(e => e.SettledAt))).Items.ToList();
         ViewBag.Issues = await _xml.ValidateAsync(y, m);
         return View(await _db.BhytBatches.Include(b => b.CreatedBy).OrderByDescending(b => b.CreatedAt).Take(50).ToListAsync());
     }
 
     /// <summary>Sổ theo dõi xuất toán sau giám định</summary>
     public async Task<IActionResult> Rejections() =>
-        View(await _db.BhytRejections.Include(r => r.Encounter).ThenInclude(e => e!.Patient).Include(r => r.RecordedBy)
-            .OrderByDescending(r => r.RecordedAt).Take(300).ToListAsync());
+        View((await Grids.Rejections.ApplyAsync(_db.BhytRejections.Include(r => r.Encounter).ThenInclude(e => e!.Patient).Include(r => r.RecordedBy),
+            HttpContext, 50, x => x.OrderByDescending(r => r.RecordedAt))).Items.ToList());
 
     [HttpPost]
     public async Task<IActionResult> AddRejection(string? number, decimal amount, string? reason)

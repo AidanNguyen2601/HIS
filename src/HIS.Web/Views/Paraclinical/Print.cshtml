@@ -29,5 +29,5 @@
     else { <div class="pre border rounded p-2 mb-2">@Model.ResultText</div> }
     <div><b>Kết luận:</b> @Model.Conclusion</div>
     <div class="sign"><div><i>&nbsp;</i><b>Người thực hiện</b><div class="mt-5">@Model.PerformedBy?.DisplayName</div></div>
-        <div><i>Ngày @(Model.ResultAt?.Day) tháng @(Model.ResultAt?.Month) năm @(Model.ResultAt?.Year)</i><b>Người duyệt kết quả</b><div class="mt-5">@Model.ApprovedBy?.DisplayName</div></div></div>
+        <div><i>Ngày @(Model.ResultAt?.Day.ToString() ?? "……") tháng @(Model.ResultAt?.Month.ToString() ?? "……") năm @(Model.ResultAt?.Year.ToString() ?? "……")</i><b>Người duyệt kết quả</b><div class="mt-5">@Model.ApprovedBy?.DisplayName</div></div></div>
 </div></div>

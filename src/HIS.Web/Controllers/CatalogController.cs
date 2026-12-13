@@ -153,6 +153,8 @@ public class CatalogController : Controller
     public async Task<IActionResult> EditDrug(int id, Drug m)
     {
         m.Id = id;
+        // Vật tư y tế không có đường dùng; với thuốc thì vẫn bắt buộc (XML BHYT cần DUONG_DUNG)
+        if (m.IsSupply) { ModelState.Remove(nameof(Drug.Route)); m.Route ??= ""; }
         return await SaveAsync(m, id, "thuốc", m.Name) ? RedirectToAction(nameof(Drugs)) : View(m);
     }
 
@@ -188,14 +190,12 @@ public class CatalogController : Controller
 
     // ------------------------------------------------ ICD-10
     [Authorize(Roles = AppRoles.Managers)]
-    public async Task<IActionResult> Icd([FromServices] PreferenceService prefs, string? q, int page = 1)
+    public async Task<IActionResult> Icd(string? q)
     {
         var query = _db.Icds.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q)) { var p = Search.Pattern(q); query = query.Where(i => EF.Functions.ILike(i.Code, p) || EF.Functions.ILike(i.Name, p)); }
-        var total = await query.CountAsync(); page = Math.Max(1, page);
         ViewBag.Q = q;
-        var size = await prefs.PageSizeAsync(User.GetUserId(), "icd", 50);
-        return View(new PagedList<Icd10>(await query.OrderBy(i => i.Code).Skip((page - 1) * size).Take(size).ToListAsync(), total, page, size));
+        return View(await Grids.Icd.ApplyAsync(query, HttpContext, 50, x => x.OrderBy(i => i.Code)));
     }
 
     [Authorize(Roles = AppRoles.Managers), HttpPost]

@@ -14,7 +14,7 @@
 <div>- Nam/Nữ: @p.Gender.GetDisplayName() · Năm sinh: @p.DateOfBirth.Year</div>
 <div>- Địa chỉ: @p.Address</div>
 <div>- Dân tộc: @p.Ethnicity · Quốc tịch: @(p.Nationality == "000" ? "Việt Nam" : p.Nationality)</div>
-<div>- Nghề nghiệp: @p.Occupation · Nơi làm việc: ……………………</div>
+<div>- Nghề nghiệp: @(string.IsNullOrWhiteSpace(p.Occupation) ? "……………………" : p.Occupation) · Nơi làm việc: ……………………</div>
 <div>- Số thẻ bảo hiểm y tế: @(e.CardNo ?? "……………………")</div>
 <div>- Thời hạn sử dụng của thẻ bảo hiểm y tế đến @FormPrint.LongDate(e.CardTo)</div>
 <div>- Đã được khám bệnh, điều trị:</div>

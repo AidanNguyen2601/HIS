@@ -37,7 +37,7 @@ public class BillingController : Controller
             var p = Search.Pattern(q);
             query = query.Where(e => EF.Functions.ILike(e.Patient!.FullName, p) || e.Number == q.Trim() || e.Patient.Code == q.Trim().ToUpper());
         }
-        var list = await query.OrderBy(e => e.EndedAt ?? e.ReceivedAt).Take(200).ToListAsync();
+        var list = (await Grids.Billing(tab == "settled").ApplyAsync(query, HttpContext, 50, x => x.OrderBy(e => e.EndedAt ?? e.ReceivedAt))).Items.ToList();
         ViewBag.Tab = tab; ViewBag.Q = q; ViewBag.Date = d;
         ViewBag.Counts = new Dictionary<string, int>
         {
@@ -131,6 +131,12 @@ public class BillingController : Controller
         if (cashierId.HasValue) query = query.Where(p => p.CashierId == cashierId);
         ViewBag.From = f; ViewBag.To = t.AddDays(-1); ViewBag.CashierId = cashierId;
         ViewBag.Cashiers = await _db.Users.Where(u => u.Role == AppRoles.Cashier || u.Role == AppRoles.Admin).OrderBy(u => u.FullName).ToListAsync();
-        return View(await query.OrderBy(p => p.PaidAt).ToListAsync());
+        // Dòng tổng tính trên mọi phiếu khớp bộ lọc, không chỉ trang đang xem
+        var grid = Grids.Cashbook;
+        var filtered = grid.Filter(query, Request);
+        ViewBag.Totals = await filtered.Where(p => !p.IsCancelled).GroupBy(p => p.Kind)
+            .Select(g => new { g.Key, Sum = g.Sum(p => p.Amount), Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => (x.Sum, x.Count));
+        return View((await grid.PageAsync(filtered, HttpContext, 50, x => x.OrderBy(p => p.PaidAt))).Items.ToList());
     }
 }

@@ -82,8 +82,19 @@ public class ReportsController : Controller
     {
         var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
         ViewBag.From = f; ViewBag.To = t.AddDays(-1);
-        return View(await _db.Encounters.Include(e => e.MainIcd).Include(e => e.Department)
-            .Where(e => e.Status != EncounterStatus.Cancelled && e.EndedAt >= f && e.EndedAt < t).AsNoTracking().ToListAsync());
+        // Cộng dồn trong CSDL: kỳ dài có hàng trăm nghìn hồ sơ, không tải từng hồ sơ về
+        var finished = _db.Encounters.Where(e => e.Status != EncounterStatus.Cancelled && e.EndedAt >= f && e.EndedAt < t);
+        var groups = await finished
+            .GroupBy(e => new { Chapter = e.MainIcd != null ? e.MainIcd.Chapter : null, e.Type, e.Result, e.DischargeType })
+            .Select(g => new PlanningGroup(g.Key.Chapter, g.Key.Type, g.Key.Result, g.Key.DischargeType, g.Count()))
+            .ToListAsync();
+        // Ngày điều trị tính theo Encounter.TreatmentDays nên lấy riêng hai mốc thời gian của hồ sơ nội trú
+        var stays = await finished.Where(e => e.Type == EncounterType.Inpatient && e.AdmittedAt != null)
+            .Select(e => new { Chapter = e.MainIcd != null ? e.MainIcd.Chapter : null, e.AdmittedAt, e.EndedAt })
+            .ToListAsync();
+        ViewBag.Days = stays.GroupBy(s => s.Chapter ?? "").ToDictionary(g => g.Key,
+            g => g.Sum(s => new Encounter { Type = EncounterType.Inpatient, AdmittedAt = s.AdmittedAt, EndedAt = s.EndedAt }.TreatmentDays));
+        return View(groups);
     }
 
     /// <summary>Biểu 14/BCT: bệnh tật và tử vong tại bệnh viện theo nhóm bệnh ICD-10</summary>
@@ -115,15 +126,21 @@ public class ReportsController : Controller
     public async Task<IActionResult> Revenue(DateTime? from, DateTime? to)
     {
         var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
+        // Một lần quét, cộng dồn theo mọi chiều cần xem; vài trăm dòng kết quả rồi gộp tiếp ở đây
         var charges = await _db.Charges.Where(c => !c.IsCancelled && c.Encounter!.Status == EncounterStatus.Settled && c.Encounter.SettledAt >= f && c.Encounter.SettledAt < t)
-            .Select(c => new { c.XmlGroup, Dept = c.Department != null ? c.Department.Name : L("(không xác định)"), c.Amount, c.InsurancePays, c.PatientCoPay, c.PatientSelfPay, Cat = c.Encounter!.Category, Type = c.Encounter.Type })
+            .GroupBy(c => new { c.XmlGroup, Dept = c.Department != null ? c.Department.Name : null, c.Encounter!.Category, c.Encounter.Type })
+            .Select(g => new { g.Key.XmlGroup, g.Key.Dept, g.Key.Category, g.Key.Type, Total = g.Sum(x => x.Amount), Insurance = g.Sum(x => x.InsurancePays), Patient = g.Sum(x => x.PatientCoPay + x.PatientSelfPay) })
             .ToListAsync();
         ViewBag.From = f; ViewBag.To = t.AddDays(-1);
-        ViewBag.ByGroup = charges.GroupBy(c => c.XmlGroup).Select(g => new RevenueRow(GroupName(g.Key), g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
-        ViewBag.ByDept = charges.GroupBy(c => c.Dept).Select(g => new RevenueRow(g.Key, g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
-        ViewBag.ByCat = charges.GroupBy(c => (c.Cat, c.Type)).Select(g => new RevenueRow($"{g.Key.Cat.GetDisplayName()} – {g.Key.Type.GetDisplayName()}", g.Sum(x => x.Amount), g.Sum(x => x.InsurancePays), g.Sum(x => x.PatientCoPay + x.PatientSelfPay))).OrderByDescending(r => r.Total).ToList();
-        var pays = await _db.Payments.Where(p => !p.IsCancelled && p.PaidAt >= f && p.PaidAt < t).Select(p => new { p.Kind, p.Method, p.Amount }).ToListAsync();
-        ViewBag.Cash = pays.GroupBy(p => p.Kind).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        List<RevenueRow> Rows<TKey>(Func<int, TKey> key, Func<TKey, string> label) => Enumerable.Range(0, charges.Count).GroupBy(key)
+            .Select(g => new RevenueRow(label(g.Key), g.Sum(i => charges[i].Total), g.Sum(i => charges[i].Insurance), g.Sum(i => charges[i].Patient)))
+            .OrderByDescending(r => r.Total).ThenBy(r => r.Label).ToList();
+        ViewBag.ByGroup = Rows(i => charges[i].XmlGroup, GroupName);
+        ViewBag.ByDept = Rows(i => charges[i].Dept, d => d ?? L("(không xác định)"));
+        ViewBag.ByCat = Rows(i => (charges[i].Category, charges[i].Type), k => $"{k.Category.GetDisplayName()} – {k.Type.GetDisplayName()}");
+        ViewBag.Cash = await _db.Payments.Where(p => !p.IsCancelled && p.PaidAt >= f && p.PaidAt < t)
+            .GroupBy(p => p.Kind).Select(g => new { g.Key, Sum = g.Sum(x => x.Amount) })
+            .ToDictionaryAsync(x => x.Key, x => x.Sum);
         return View();
     }
 
@@ -137,41 +154,50 @@ public class ReportsController : Controller
     public async Task<IActionResult> Activity(DateTime? from, DateTime? to)
     {
         var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
-        var encs = await _db.Encounters.Where(e => e.ReceivedAt >= f && e.ReceivedAt < t && e.Status != EncounterStatus.Cancelled)
-            .Select(e => new { e.Type, e.Category, e.IsEmergency, e.Result, e.DischargeType, Dept = e.Department!.Name, Icd = e.MainIcd != null ? e.MainIcd.Code + " – " + e.MainIcd.Name : null, e.AdmittedAt, e.EndedAt })
+        var received = _db.Encounters.Where(e => e.ReceivedAt >= f && e.ReceivedAt < t && e.Status != EncounterStatus.Cancelled);
+        var encs = await received
+            .GroupBy(e => new { e.Type, e.Category, e.IsEmergency, e.DischargeType, Dept = e.Department!.Name })
+            .Select(g => new { g.Key.Type, g.Key.Category, g.Key.IsEmergency, g.Key.DischargeType, g.Key.Dept, Count = g.Count() })
             .ToListAsync();
         ViewBag.From = f; ViewBag.To = t.AddDays(-1);
-        ViewBag.Total = encs.Count;
-        ViewBag.Outpatient = encs.Count(e => e.Type == EncounterType.Outpatient);
-        ViewBag.Inpatient = encs.Count(e => e.Type == EncounterType.Inpatient);
-        ViewBag.Bhyt = encs.Count(e => e.Category == PatientCategory.Bhyt);
-        ViewBag.Emergency = encs.Count(e => e.IsEmergency);
-        ViewBag.Transfers = encs.Count(e => e.DischargeType is DischargeType.Transfer or DischargeType.TransferByRequest);
-        var stays = encs.Where(e => e.Type == EncounterType.Inpatient && e.AdmittedAt != null && e.EndedAt != null).Select(e => (e.EndedAt!.Value.Date - e.AdmittedAt!.Value.Date).Days + 1).ToList();
+        ViewBag.Total = encs.Sum(e => e.Count);
+        ViewBag.Outpatient = encs.Where(e => e.Type == EncounterType.Outpatient).Sum(e => e.Count);
+        ViewBag.Inpatient = encs.Where(e => e.Type == EncounterType.Inpatient).Sum(e => e.Count);
+        ViewBag.Bhyt = encs.Where(e => e.Category == PatientCategory.Bhyt).Sum(e => e.Count);
+        ViewBag.Emergency = encs.Where(e => e.IsEmergency).Sum(e => e.Count);
+        ViewBag.Transfers = encs.Where(e => e.DischargeType is DischargeType.Transfer or DischargeType.TransferByRequest).Sum(e => e.Count);
+        var stays = (await received.Where(e => e.Type == EncounterType.Inpatient && e.AdmittedAt != null && e.EndedAt != null)
+            .Select(e => new { e.AdmittedAt, e.EndedAt }).ToListAsync())
+            .Select(e => (e.EndedAt!.Value.Date - e.AdmittedAt!.Value.Date).Days + 1).ToList();
         ViewBag.AvgStay = stays.Any() ? stays.Average() : 0;
-        ViewBag.ByDept = encs.GroupBy(e => e.Dept).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
-        ViewBag.TopIcd = encs.Where(e => e.Icd != null).GroupBy(e => e.Icd!).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).Take(15).ToList();
-        ViewBag.Cls = (await _db.OrderItems.Where(i => i.Status == OrderItemStatus.Completed && i.ResultAt >= f && i.ResultAt < t).Select(i => i.ServiceItem!.Name).ToListAsync())
-            .GroupBy(x => x).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).Take(15).ToList();
+        ViewBag.ByDept = encs.GroupBy(e => e.Dept).Select(g => (g.Key, g.Sum(x => x.Count))).OrderByDescending(x => x.Item2).ThenBy(x => x.Key).ToList();
+        ViewBag.TopIcd = (await received.Where(e => e.MainIcd != null)
+                .GroupBy(e => new { e.MainIcd!.Code, e.MainIcd.Name }).Select(g => new { g.Key.Code, g.Key.Name, Count = g.Count() })
+                .OrderByDescending(x => x.Count).ThenBy(x => x.Code).Take(15).ToListAsync())
+            .Select(x => (x.Code + " – " + x.Name, x.Count)).ToList();
+        ViewBag.Cls = (await _db.OrderItems.Where(i => i.Status == OrderItemStatus.Completed && i.ResultAt >= f && i.ResultAt < t)
+                .GroupBy(i => i.ServiceItem!.Name).Select(g => new { g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count).ThenBy(x => x.Key).Take(15).ToListAsync())
+            .Select(x => (x.Key, x.Count)).ToList();
         return View();
     }
 
     /// <summary>Nhật ký truy cập hồ sơ bệnh án & thao tác</summary>
     [Authorize(Roles = AppRoles.Managers)]
-    public async Task<IActionResult> Audit([FromServices] PreferenceService prefs, DateTime? from, DateTime? to, string? user, [FromQuery(Name = "action")] string? action, int page = 1)
+    public async Task<IActionResult> Audit(DateTime? from, DateTime? to, string? user, [FromQuery(Name = "action")] string? action)
     {
         var f = (from ?? DateTime.Today.AddDays(-7)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
         var query = _db.AuditLogs.Where(a => a.At >= f && a.At < t);
         if (!string.IsNullOrWhiteSpace(user)) query = query.Where(a => a.Username == user.Trim().ToLower());
         if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => EF.Functions.ILike(a.Action, Search.Pattern(action)));
-        var total = await query.CountAsync(); page = Math.Max(1, page);
         ViewBag.From = f; ViewBag.To = t.AddDays(-1); ViewBag.User = user; ViewBag.Action = action;
-        var size = await prefs.PageSizeAsync(User.GetUserId(), "audit", 50);
-        var items = await query.OrderByDescending(a => a.Id).Skip((page - 1) * size).Take(size).ToListAsync();
-        var pids = items.Where(a => a.PatientId != null).Select(a => a.PatientId!.Value).Distinct().ToList();
+        var page = await Grids.Audit.ApplyAsync(query, HttpContext, 50, x => x.OrderByDescending(a => a.Id));
+        var pids = page.Items.Where(a => a.PatientId != null).Select(a => a.PatientId!.Value).Distinct().ToList();
         ViewBag.Patients = await _db.Patients.Where(p => pids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.FullName);
-        return View(new PagedList<AuditLog>(items, total, page, size));
+        return View(page);
     }
 }
+
+public record PlanningGroup(string? Chapter, EncounterType Type, TreatmentResult? Result, DischargeType? DischargeType, int Count);
 
 public record RevenueRow(string Label, decimal Total, decimal Insurance, decimal Patient);

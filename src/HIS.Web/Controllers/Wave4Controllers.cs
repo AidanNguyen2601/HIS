@@ -1,3 +1,4 @@
+using HIS.Web.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -94,7 +95,7 @@ public class BloodController : Controller
         ViewBag.All = all;
         var query = _db.BloodUnits.AsQueryable();
         if (!all) query = query.Where(u => u.Status == BloodUnitStatus.InStock || u.Status == BloodUnitStatus.Issued);
-        return View(await query.OrderBy(u => u.Status).ThenBy(u => u.ExpiryDate).Take(500).ToListAsync());
+        return View((await Grids.Blood.ApplyAsync(query, HttpContext, 50, x => x.OrderBy(u => u.Status).ThenBy(u => u.ExpiryDate))).Items.ToList());
     }
 
     [HttpPost]
@@ -192,7 +193,8 @@ public class AntibioticController : Controller
             .Include(r => r.Prescription!).ThenInclude(p => p.Encounter!).ThenInclude(e => e.Patient)
             .Include(r => r.Prescription!).ThenInclude(p => p.Doctor)
             .Where(r => r.Prescription!.Status != PrescriptionStatus.Cancelled);
-        ViewBag.Done = await query.Where(r => r.Status != AntibioticStatus.Pending).OrderByDescending(r => r.ReviewedAt).Take(50).ToListAsync();
+        ViewBag.Done = (await Grids.AntibioticDone.ApplyAsync(query.Where(r => r.Status != AntibioticStatus.Pending), HttpContext, 50,
+            x => x.OrderByDescending(r => r.ReviewedAt))).Items.ToList();
         return View(await query.Where(r => r.Status == AntibioticStatus.Pending).OrderBy(r => r.RequestedAt).Take(200).ToListAsync());
     }
 
