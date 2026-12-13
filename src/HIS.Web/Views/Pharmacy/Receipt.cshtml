@@ -9,7 +9,7 @@
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
     <div class="card mb-3"><div class="card-body row g-2">
         <div class="col-md-3"><label class="form-label">Kho nhập</label><select name="warehouseId" class="form-select">@foreach (var w in whs.Where(w => w.Type == WarehouseType.Main)) { <option value="@w.Id">@w.Name</option> }</select></div>
-        <div class="col-md-4"><label class="form-label">Nhà cung cấp</label><select name="supplierId" class="form-select"><option value="0">— chọn —</option>@foreach (var s in sups) { <option value="@s.Id" selected="@(f != null && f.supplierId == s.Id)">@s.Name</option> }</select></div>
+        <div class="col-md-4"><label class="form-label">Nhà cung cấp</label><select name="supplierId" class="form-select"><option value="0">— chọn —</option>@foreach (var s in sups) { <option value="@s.Id" selected="@(f is not null && f.supplierId == s.Id)">@s.Name</option> }</select></div>
         <div class="col-md-2"><label class="form-label">Số hóa đơn</label><input name="invoiceNo" value="@(f?.invoiceNo)" class="form-control" /></div>
         <div class="col-md-3"><label class="form-label">Ghi chú</label><input name="note" value="@(f?.note)" class="form-control" /></div>
     </div></div>
