@@ -1,0 +1,6 @@
+# Reverse proxy HTTPS (bật bằng COMPOSE_PROFILES=https trong .env).
+# Tên miền công khai: Caddy tự xin chứng thư. Tên nội bộ / localhost: dùng CA nội bộ của Caddy.
+{$HIS_DOMAIN:localhost} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy {$HIS_UPSTREAM:his-web:8080}
+}

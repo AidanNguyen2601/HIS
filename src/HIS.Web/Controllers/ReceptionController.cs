@@ -15,7 +15,8 @@ public class ReceptionController : Controller
 {
     private readonly HisDbContext _db;
     private readonly ReceptionService _reception;
-    public ReceptionController(HisDbContext db, ReceptionService reception) { _db = db; _reception = reception; }
+    private readonly AppointmentService _appointments;
+    public ReceptionController(HisDbContext db, ReceptionService reception, AppointmentService appointments) { _db = db; _reception = reception; _appointments = appointments; }
 
     public async Task<IActionResult> Index(DateTime? date, string? q, EncounterStatus? status)
     {
@@ -43,9 +44,11 @@ public class ReceptionController : Controller
     }
 
     /// <summary>Tiếp đón: tìm bệnh nhân cũ (q) hoặc nhập mới; patientId = dùng hồ sơ cũ</summary>
-    public async Task<IActionResult> Create(string? q, int? patientId)
+    public async Task<IActionResult> Create(string? q, int? patientId, int? appointmentId)
     {
         var vm = new ReceptionViewModel();
+        var appointment = appointmentId.HasValue ? await _db.Appointments.FirstOrDefaultAsync(a => a.Id == appointmentId && a.Status == AppointmentStatus.Booked) : null;
+        if (appointment != null) patientId ??= appointment.PatientId;
         if (patientId.HasValue)
         {
             var p = await _db.Patients.FindAsync(patientId.Value);
@@ -53,6 +56,11 @@ public class ReceptionController : Controller
             vm.Patient = p;
             vm.CardNo = p.InsuranceCardNo; vm.CardFacility = p.InsuranceFacility; vm.CardFrom = p.InsuranceFrom; vm.CardTo = p.InsuranceTo;
             vm.Category = !string.IsNullOrEmpty(p.InsuranceCardNo) && p.InsuranceTo >= DateTime.Today ? PatientCategory.Bhyt : PatientCategory.Fee;
+        }
+        if (appointment != null)
+        {
+            vm.AppointmentId = appointment.Id; vm.ExamRoomId = appointment.RoomId; vm.Reason = appointment.Reason;
+            if (!patientId.HasValue) { vm.Patient.FullName = appointment.FullName; vm.Patient.Phone = appointment.Phone; vm.Category = PatientCategory.Fee; q ??= appointment.Phone; }
         }
         if (!string.IsNullOrWhiteSpace(q))
             ViewBag.Matches = await PatientsController.Filter(_db, q).OrderByDescending(p => p.Id).Take(20).ToListAsync();
@@ -71,6 +79,7 @@ public class ReceptionController : Controller
             var p = await _reception.SavePatientAsync(vm.Patient);
             var enc = await _reception.ReceiveAsync(p, new ReceptionInput(vm.Category, vm.CardNo, vm.CardFacility, vm.CardFrom, vm.CardTo,
                 vm.IsRightRoute, vm.ReferralFrom, vm.IsEmergency, vm.ExamRoomId, vm.ExamServiceId, vm.Reason));
+            if (vm.AppointmentId.HasValue) await _appointments.MarkArrivedAsync(vm.AppointmentId.Value, enc);
             TempData["Success"] = $"Đã tiếp đón {p.FullName} – mã hồ sơ {enc.Number}, số thứ tự {enc.QueueNo}.";
             return RedirectToAction(nameof(Ticket), new { id = enc.Id });
         }

@@ -34,6 +34,14 @@ public class ChargeService
         return c;
     }
 
+    /// <summary>Vật tư y tế: MA_NHOM 10</summary>
+    public Charge AddSupply(Encounter enc, Drug d, decimal qty, int? departmentId, int? doctorId, int stockTransactionId, DateTime at)
+    {
+        var c = AddDrug(enc, d, qty, departmentId, doctorId, null, at);
+        c.Source = ChargeSource.Supply; c.XmlGroup = 10; c.StockTransactionId = stockTransactionId;
+        return c;
+    }
+
     public Charge AddDrug(Encounter enc, Drug d, decimal qty, int? departmentId, int? doctorId, int? prescriptionItemId, DateTime at)
     {
         EnsureEditable(enc);
@@ -70,6 +78,7 @@ public class ReceptionService
         if (!string.IsNullOrWhiteSpace(form.IdentityNo))
         {
             var id = form.IdentityNo.Trim();
+            await _db.LockAsync("cccd:" + id);
             if (await _db.Patients.AnyAsync(p => p.IdentityNo == id && p.Id != form.Id))
                 throw new BusinessException($"Số CCCD {id} đã có trong hồ sơ bệnh nhân khác. Hãy tìm và dùng hồ sơ cũ.");
         }
@@ -83,7 +92,8 @@ public class ReceptionService
         p.FullName = form.FullName.Trim().ToUpper();
         p.DateOfBirth = form.DateOfBirth.Date; p.Gender = form.Gender;
         p.IdentityNo = string.IsNullOrWhiteSpace(form.IdentityNo) ? null : form.IdentityNo.Trim();
-        p.Phone = form.Phone; p.Address = form.Address; p.Ethnicity = string.IsNullOrWhiteSpace(form.Ethnicity) ? "Kinh" : form.Ethnicity;
+        p.Phone = form.Phone; p.Address = form.Address; p.Ethnicity = EthnicGroups.Canonical(form.Ethnicity);
+        p.Nationality = string.IsNullOrWhiteSpace(form.Nationality) ? EthnicGroups.Vietnam : form.Nationality.Trim();
         p.Occupation = form.Occupation; p.Allergies = form.Allergies; p.RelativeName = form.RelativeName; p.RelativePhone = form.RelativePhone;
         await _db.SaveChangesAsync();
         return p;
@@ -91,6 +101,7 @@ public class ReceptionService
 
     public async Task<Encounter> ReceiveAsync(Patient p, ReceptionInput input)
     {
+        await _db.LockAsync($"patient:{p.Id}");
         if (await _db.Encounters.AnyAsync(e => e.PatientId == p.Id && (e.Status == EncounterStatus.Waiting || e.Status == EncounterStatus.InExam || e.Status == EncounterStatus.Admitted)))
             throw new BusinessException($"Bệnh nhân {p.FullName} đang có lượt khám / điều trị chưa kết thúc.");
         var room = await _db.Rooms.FirstOrDefaultAsync(r => r.Id == input.ExamRoomId && r.Type == RoomType.Clinic && r.IsActive)
@@ -193,7 +204,7 @@ public class ClinicalService
         var now = DateTime.Now;
         var order = new ServiceOrder
         {
-            Number = await DocNumbers.NextAsync(_db.ServiceOrders.Select(o => o.Number), "CD", now), EncounterId = enc.Id, OrderedAt = now,
+            Number = await DocNumbers.NextAsync(_db, _db.ServiceOrders.Select(o => o.Number), "CD", now), EncounterId = enc.Id, OrderedAt = now,
             DoctorId = _me.Id, DepartmentId = enc.DepartmentId, Note = note
         };
         foreach (var s in services) order.Items.Add(new ServiceOrderItem { ServiceItemId = s.Id, Quantity = 1 });
@@ -241,6 +252,8 @@ public class ClinicalService
             if (da != null && db2 != null && da.Id != db2.Id && (drugs.Contains(da) || drugs.Contains(db2)))
                 warnings.Add($"Tương tác {r.Severity.GetDisplayName().ToLower()}: {da.Name} + {db2.Name} – {r.Description}");
         }
+        if (patient != null && await new ClinicalAlertService(_db).LatestEgfrAsync(patient) is { } kidney)
+            warnings.AddRange(ClinicalDecision.Renal(drugs, kidney.Egfr).Select(a => $"{a.Title}: {a.Detail}"));
         return warnings.Distinct().ToList();
     }
 
@@ -259,8 +272,9 @@ public class ClinicalService
         var wh = await _db.Warehouses.FirstOrDefaultAsync(w => w.IsActive && w.Type == (type == PrescriptionType.Inpatient ? WarehouseType.Inpatient : WarehouseType.Outpatient))
             ?? throw new BusinessException("Chưa cấu hình kho cấp phát.");
         var ids = items.Select(i => i.DrugId).ToList();
-        var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsActive).ToDictionaryAsync(d => d.Id);
+        var drugs = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsActive && !d.IsSupply).ToDictionaryAsync(d => d.Id);
         if (drugs.Count != ids.Count) throw new BusinessException("Có thuốc không hợp lệ hoặc đã ngừng sử dụng.");
+        await _db.LockAsync($"stock:{wh.Id}");
         // Tồn khả dụng = tồn lô còn hạn − đơn đã kê chưa cấp phát
         var lack = new List<string>();
         foreach (var i in items)
@@ -277,7 +291,7 @@ public class ClinicalService
         var now = DateTime.Now;
         var rx = new Prescription
         {
-            Number = await DocNumbers.NextAsync(_db.Prescriptions.Select(p => p.Number), type == PrescriptionType.Inpatient ? "YL" : "DT", now),
+            Number = await DocNumbers.NextAsync(_db, _db.Prescriptions.Select(p => p.Number), type == PrescriptionType.Inpatient ? "YL" : "DT", now),
             EncounterId = enc.Id, Type = type, PrescribedAt = now, DoctorId = _me.Id, DepartmentId = enc.DepartmentId, WarehouseId = wh.Id,
             Days = type == PrescriptionType.Inpatient ? 1 : days, Note = note
         };

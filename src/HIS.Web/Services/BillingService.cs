@@ -56,7 +56,7 @@ public class BillingService
         var now = DateTime.Now;
         var p = new Payment
         {
-            Number = await DocNumbers.NextAsync(_db.Payments.Select(x => x.Number), prefix, now), EncounterId = enc.Id, Kind = kind,
+            Number = await DocNumbers.NextAsync(_db, _db.Payments.Select(x => x.Number), prefix, now), EncounterId = enc.Id, Kind = kind,
             Method = method, Amount = amount, PaidAt = now, CashierId = _me.Id, Note = note
         };
         _db.Payments.Add(p);

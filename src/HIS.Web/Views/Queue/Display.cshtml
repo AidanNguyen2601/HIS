@@ -1,0 +1,57 @@
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Màn hình gọi số - HIS</title>
+    <style>
+        body { margin: 0; background: #0f172a; color: #f8fafc; font-family: "Segoe UI", Arial, sans-serif; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; font-size: 1.6rem; font-weight: 700; }
+        button { font-size: 1rem; padding: 6px 14px; border-radius: 8px; border: 1px solid #64748b; background: transparent; color: inherit; cursor: pointer; }
+        #rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; padding: 0 32px 32px; }
+        .room { background: #1e293b; border-radius: 16px; padding: 20px; text-align: center; }
+        .room h2 { margin: 0; font-size: 1.4rem; color: #93c5fd; }
+        .num { font-size: 7rem; font-weight: 800; line-height: 1.2; }
+        .next { font-size: 1.3rem; color: #cbd5e1; }
+        .room.fresh { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+<header><span>@Cfg.Value.HospitalName</span><span><button id="sound" type="button">Bật đọc số</button> <span id="clock"></span></span></header>
+<div id="rooms"></div>
+<script>
+(function () {
+    const box = document.getElementById('rooms'), seen = new Map();
+    let speak = false, first = true;
+    document.getElementById('sound').addEventListener('click', e => { speak = !speak; e.target.textContent = speak ? 'Tắt đọc số' : 'Bật đọc số'; });
+    function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; }
+    async function load() {
+        try {
+            const res = await fetch('/Queue/Data', { redirect: 'manual' });
+            if (!res.ok) return;
+            const rooms = await res.json();
+            box.replaceChildren(...rooms.map(r => {
+                const card = el('div', 'room', '');
+                if (r.calledAt && Date.now() - new Date(r.calledAt).getTime() < 15000) card.classList.add('fresh');
+                card.append(el('h2', '', r.room), el('div', 'num', r.current ?? '–'), el('div', 'next', r.next.length ? 'Tiếp theo: ' + r.next.join(' · ') : 'Không còn người chờ'));
+                if (r.callId && seen.get(r.roomId) !== r.callId) {
+                    seen.set(r.roomId, r.callId);
+                    if (!first && speak && window.speechSynthesis) {
+                        const u = new SpeechSynthesisUtterance('Mời số ' + r.current + ' vào ' + r.room);
+                        u.lang = 'vi-VN'; speechSynthesis.speak(u);
+                    }
+                }
+                return card;
+            }));
+            first = false;
+        } catch (e) { /* mất mạng tạm thời: giữ nội dung cũ */ }
+    }
+    const tick = () => document.getElementById('clock').textContent = new Date().toLocaleTimeString('vi-VN');
+    setInterval(tick, 1000); tick();
+    setInterval(load, 4000); load();
+})();
+</script>
+</body>
+</html>

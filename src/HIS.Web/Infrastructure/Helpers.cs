@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Infrastructure;
@@ -10,6 +11,9 @@ public static class FormatExtensions
 {
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
     public static string ToMoney(this decimal v) => v.ToString("N0", Vi);
+    /// <summary>Che dữ liệu định danh trong danh sách, chỉ giữ vài ký tự cuối</summary>
+    public static string Mask(this string? v, int visible = 4) =>
+        string.IsNullOrEmpty(v) ? "" : v.Length <= visible ? v : new string('•', 4) + v[^visible..];
     public static string ToQty(this decimal v) => v.ToString("#,##0.###", Vi);
     public static string ToPct(this decimal v) => v.ToString("0.#", Vi) + "%";
     public static string ToShortMoney(this decimal v) =>
@@ -100,13 +104,38 @@ public class BusinessExceptionFilter : Microsoft.AspNetCore.Mvc.Filters.IExcepti
 
     public void OnException(Microsoft.AspNetCore.Mvc.Filters.ExceptionContext context)
     {
-        if (context.Exception is not HIS.Web.Services.BusinessException ex) return;
+        var message = Describe(context.Exception);
+        if (message == null) return;
         var http = context.HttpContext;
-        _tempData.GetTempData(http)["Error"] = ex.Message;
+        // Phần mềm trung gian gọi API: trả mã lỗi thay vì chuyển trang
+        if (http.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Result = new Microsoft.AspNetCore.Mvc.ObjectResult(new { error = message }) { StatusCode = 409 };
+            context.ExceptionHandled = true;
+            return;
+        }
+        _tempData.GetTempData(http)["Error"] = message;
         var referer = http.Request.Headers.Referer.ToString();
         var back = Uri.TryCreate(referer, UriKind.Absolute, out var u) && u.Host == http.Request.Host.Host ? u.PathAndQuery : "/";
         context.Result = new Microsoft.AspNetCore.Mvc.LocalRedirectResult(back);
         context.ExceptionHandled = true;
+    }
+
+    private static string? Describe(Exception ex) => ex switch
+    {
+        HIS.Web.Services.BusinessException => ex.Message,
+        DbUpdateConcurrencyException => "Dữ liệu vừa được người khác thay đổi. Chưa lưu gì – tải lại trang rồi thực hiện lại.",
+        // 23505: trùng khóa duy nhất; 40001 / 40P01: hai giao dịch chặn nhau
+        _ when Postgres(ex)?.SqlState is "23505" => "Dữ liệu bị trùng (có thể do người khác vừa tạo). Chưa lưu gì – tải lại trang và kiểm tra.",
+        _ when Postgres(ex)?.SqlState is "40001" or "40P01" => "Hệ thống đang bận xử lý cùng dữ liệu. Chưa lưu gì – thử lại.",
+        _ => null
+    };
+
+    private static Npgsql.PostgresException? Postgres(Exception? ex)
+    {
+        for (; ex != null; ex = ex.InnerException)
+            if (ex is Npgsql.PostgresException p) return p;
+        return null;
     }
 }
 

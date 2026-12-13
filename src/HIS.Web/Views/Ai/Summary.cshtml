@@ -1,0 +1,18 @@
+@model Encounter
+@{
+    ViewData["Title"] = $"Nháp tóm tắt bằng AI – {Model.Number}";
+    var draft = ViewBag.Draft as string;
+}
+<div class="mb-2"><a asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← Bệnh án</a></div>
+@if (draft != null)
+{
+    <div class="card mb-3 border-warning"><div class="card-header">Bản nháp do AI soạn – phải đọc và kiểm tra trước khi dùng</div><div class="card-body">
+        <textarea class="form-control" rows="20" readonly>@draft</textarea>
+        <div class="small text-muted mt-2">Bản nháp không được lưu. Chép phần đã kiểm tra vào bệnh án; rời trang là mất.</div>
+    </div></div>
+}
+<div class="card"><div class="card-header">@(draft == null ? "Nội dung sẽ gửi" : "Nội dung đã gửi") cho dịch vụ AI bên ngoài (Anthropic)</div><div class="card-body">
+    <div class="alert alert-warning py-2 small">Họ tên, số giấy tờ, điện thoại, địa chỉ đã được lược bỏ tự động, <b>không bảo đảm tuyệt đối</b>. Đọc kỹ: nếu còn thông tin nhận diện, hãy sửa trong bệnh án trước rồi mới gửi.</div>
+    <pre class="border rounded p-2 bg-light" style="max-height:420px;overflow:auto;white-space:pre-wrap">@ViewBag.Input</pre>
+    <form asp-action="Summary" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary">@(draft == null ? "Gửi và soạn nháp" : "Soạn lại")</button></form>
+</div></div>

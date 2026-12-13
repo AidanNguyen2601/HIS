@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Storage;
 using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Data;
@@ -21,7 +24,7 @@ public static class DbSeeder
             {
                 using var scope = services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<HisDbContext>();
-                await db.Database.EnsureCreatedAsync();
+                await MigrateAsync(db, logger);
                 if (config.GetValue("Database:SeedOnStartup", true)) await SeedAsync(db);
                 logger.LogInformation("Cơ sở dữ liệu HIS sẵn sàng.");
                 return;
@@ -32,6 +35,26 @@ public static class DbSeeder
                 await Task.Delay(TimeSpan.FromSeconds(3));
             }
         }
+    }
+
+    /// <summary>
+    /// Áp dụng migrations. CSDL do bản cũ tạo bằng EnsureCreated đã có bảng nhưng chưa có lịch sử migration:
+    /// đánh dấu migration đầu tiên là đã áp dụng để chỉ chạy phần thay đổi về sau, giữ nguyên dữ liệu.
+    /// </summary>
+    private static async Task MigrateAsync(HisDbContext db, ILogger logger)
+    {
+        var creator = db.GetService<IRelationalDatabaseCreator>();
+        var history = db.GetService<IHistoryRepository>();
+        if (await creator.ExistsAsync() && await creator.HasTablesAsync() && !await history.ExistsAsync())
+        {
+            var baseline = db.Database.GetMigrations().First();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlRawAsync(history.GetCreateScript());
+            await db.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(baseline, ProductInfo.GetVersion())));
+            await tx.CommitAsync();
+            logger.LogInformation("CSDL có sẵn: đã đánh dấu migration gốc {Migration}.", baseline);
+        }
+        await db.Database.MigrateAsync();
     }
 
     private static async Task SeedAsync(HisDbContext db)
@@ -62,6 +85,8 @@ public static class DbSeeder
             new() { Code = "XN01", Name = "Phòng Xét nghiệm sinh hóa – huyết học", Department = dXn, Type = RoomType.Lab },
             new() { Code = "CD01", Name = "Phòng X-quang", Department = dCdha, Type = RoomType.Imaging },
             new() { Code = "CD02", Name = "Phòng Siêu âm – Điện tim", Department = dCdha, Type = RoomType.Imaging },
+            new() { Code = "PM01", Name = "Phòng mổ 1", Department = dNgoai, Type = RoomType.Operating },
+            new() { Code = "PTT01", Name = "Phòng thủ thuật Cấp cứu", Department = dCc, Type = RoomType.Operating },
         };
         var wards = new List<Room>
         {
@@ -206,6 +231,14 @@ public static class DbSeeder
             Dr("TPCN.01", "Vitamin tổng hợp (ngoài danh mục BHYT)", "Vitamin tổng hợp", "", "Viên", "Uống", 3_500, "", "Việt Nam", 0),
         };
         drugs[^1].IsBhyt = false;
+        // Vật tư y tế dùng chung kho theo lô với thuốc (giá, số đăng ký chỉ là dữ liệu mẫu)
+        foreach (var (code, name, kind, unit, price) in new[] { ("VT.001", "Bơm tiêm 5ml", "Bơm kim tiêm", "Cái", 900m), ("VT.002", "Găng tay phẫu thuật vô khuẩn", "Găng tay", "Đôi", 4_500m),
+                     ("VT.003", "Chỉ khâu tiêu 3/0", "Chỉ khâu", "Sợi", 38_000m), ("VT.004", "Gạc vô khuẩn 10x10cm", "Bông băng gạc", "Miếng", 1_100m) })
+        {
+            var vt = Dr(code, name, kind, "", unit, "", price, "", "Việt Nam", 100);
+            vt.IsSupply = true;
+            drugs.Add(vt);
+        }
         drugs.First(d => d.Code == "40.51").BhytRatePct = 100;
         db.Drugs.AddRange(drugs);
 

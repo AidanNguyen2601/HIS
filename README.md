@@ -6,15 +6,16 @@ ASP.NET Core MVC **.NET 11** + **PostgreSQL 19** (EF Core 11 / Npgsql 11), chạ
 
 1. Mở Docker Desktop.
 2. Nhấp đúp **`run-his.cmd`**. Script `deploy-his.ps1` sẽ:
-   - tạo file `.env` với mật khẩu PostgreSQL ngẫu nhiên (chỉ tạo lần đầu),
+   - tạo file `.env` với mật khẩu PostgreSQL ngẫu nhiên: tài khoản quản trị và tài khoản riêng của ứng dụng (chỉ tạo lần đầu),
    - chọn cổng trống: web **8150**, PostgreSQL **5433** (nếu bị chiếm thì tăng dần),
    - `docker compose up -d --build`, chờ web sẵn sàng rồi mở trình duyệt,
    - ghi nhật ký vào `deploy.log`.
-3. Đăng nhập `admin` / `Abc@123` rồi đổi mật khẩu.
+3. Đăng nhập `admin` / `Abc@123`; hệ thống **bắt đổi mật khẩu ngay** (tối thiểu 8 ký tự, có chữ và số). Làm việc này trước khi cho người khác truy cập: ai biết mật khẩu mẫu đều chiếm được tài khoản chưa đổi.
 
 Tham số: `run-his.cmd -Rebuild` (build lại không cache), `run-his.cmd -Reset` (xóa dữ liệu, tạo lại dữ liệu mẫu), `-NoBrowser`.
 
-Container: `his-web` (cổng 8150 → 8080) và `his-db` (`postgres:19`, cổng 5433 → 5432). Dữ liệu nằm trong volume `his_pgdata`, khóa cookie trong `his_keys`.
+Container: `his-web` (cổng 8150 → 8080), `his-db` (`postgres:19`, cổng 5433 → 5432), `his-db-setup` (chạy một lần khi khởi động rồi thoát) và `his-backup`. Dữ liệu nằm trong volume `his_pgdata`, khóa cookie trong `his_keys`.
+Cả hai cổng **mặc định chỉ mở cho chính máy chủ** (`127.0.0.1`); xem mục HTTPS để cho máy khác truy cập.
 Container khác tên với HRM / Healthcare nên chạy song song được.
 
 ## Chạy khi phát triển (không Docker)
@@ -24,9 +25,11 @@ cd src/HIS.Web
 dotnet run
 ```
 Cần PostgreSQL tại `localhost:5432`, user `his_app` / `His@Local2026` có quyền tạo database (sửa `ConnectionStrings:HisConnection` trong `appsettings.json`).
-Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp dữ liệu mẫu (`Database:SeedOnStartup`).
+Khi khởi động, ứng dụng tự áp dụng EF Core Migrations và nạp dữ liệu mẫu nếu CSDL trống (`Database:SeedOnStartup`).
 
 ## Tài khoản mẫu (mật khẩu `Abc@123`)
+
+Dữ liệu mẫu chỉ để dùng thử. Trước khi dùng thật: đổi mật khẩu hoặc khóa **mọi** tài khoản mẫu. Khi trình diễn muốn giữ nguyên mật khẩu mẫu, thêm vào `.env`: `HIS_REQUIRE_PASSWORD_CHANGE=false`, `HIS_SHOW_DEMO_ACCOUNTS=true`.
 
 | Tài khoản | Vai trò | Dùng để |
 |---|---|---|
@@ -42,6 +45,17 @@ Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp d�
 | thungan | Thu ngân | Thu trước, tạm ứng, quyết toán, hoàn ứng |
 | giamdinh | Giám định BHYT | Lập lô XML 130 |
 
+## Giao diện
+
+Nút ☰ trên thanh tiêu đề (hoặc **Ctrl+B**) ẩn / hiện menu. Nút cấu hình cạnh tên người dùng cho phép:
+
+- đặt menu ở **trái / phải / trên / dưới**;
+- thu gọn menu còn biểu tượng (trái / phải), đóng mở từng nhóm, mở hoặc đóng tất cả, mỗi lần chỉ mở một nhóm;
+- chọn bộ màu có sẵn hoặc tự chỉnh màu chủ đạo, nền menu, chữ menu, nền trang, chữ nội dung;
+- chỉnh cỡ chữ, phông chữ; khôi phục mặc định.
+
+Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng tài khoản (không đồng bộ giữa các máy). Trên màn hình hẹp, menu luôn là ngăn kéo trái / phải. Mã nguồn: `Views/Shared/_Menu.cshtml`, `_UiSettings.cshtml`, `wwwroot/js/ui-settings.js`, `wwwroot/css/layout.css`.
+
 ## Phân hệ & nghiệp vụ
 
 - **Tiếp đón**: tìm bệnh nhân cũ (họ tên, CCCD, SĐT, thẻ BHYT), kiểm tra thẻ BHYT 15 ký tự (mức hưởng theo ký tự thứ 3), hạn thẻ, đúng / không đúng tuyến, cấp cứu; cấp số thứ tự theo phòng khám; chặn tiếp đón trùng khi đang có lượt chưa kết thúc.
@@ -55,6 +69,123 @@ Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp d�
 - **Báo cáo**: doanh thu theo nhóm / khoa / đối tượng, hoạt động KCB (lượt, ngày điều trị bình quân, bệnh thường gặp, CLS), **nhật ký truy cập hồ sơ bệnh án**.
 - **Danh mục**: khoa phòng, buồng, giường (gắn dịch vụ ngày giường), dịch vụ kỹ thuật + chỉ số xét nghiệm, thuốc, tương tác thuốc, nhà cung cấp, ICD-10, người dùng.
 
+## Ký xác nhận, lịch sử sửa đổi, dữ liệu cá nhân
+
+- **Ký xác nhận bệnh án:** bác sĩ / quản trị nhập lại mật khẩu để ký hồ sơ đã kết thúc khám hoặc ra viện. Nội dung chuyên môn bị khóa; thu ngân và cấp phát vẫn làm được. Hủy chữ ký cần lý do, chỉ người ký hoặc ban giám đốc / quản trị. Hệ thống cảnh báo nếu nội dung không còn khớp bản đã ký.
+- **Đây không phải chữ ký số** có chứng thư CA; mã kiểm tra giúp phát hiện sửa dữ liệu nhưng không chống được người có toàn quyền CSDL.
+- **Lịch sử sửa đổi:** mọi lần sửa / xóa dữ liệu bệnh án và thông tin bệnh nhân lưu giá trị cũ → mới.
+- **Dữ liệu cá nhân:** ghi nhận đồng ý / rút đồng ý trên trang bệnh nhân (không chặn khám chữa bệnh); CCCD, điện thoại được che trong danh sách.
+## Vận hành
+
+- **Lịch hẹn, gọi số:** đặt hẹn theo phòng khám và khung giờ (giới hạn số lượt mỗi khung), tiếp đón trực tiếp từ lịch hẹn. Bác sĩ bấm "Gọi" ở trang Phòng khám; màn hình chờ `/Queue/Display` chỉ hiện số, không hiện tên, có thể bật đọc số bằng giọng của trình duyệt (cần giọng tiếng Việt trên máy). Màn hình cần đăng nhập bằng một tài khoản của hệ thống.
+- **Phẫu thuật – thủ thuật:** lên lịch từ chỉ định nhóm thủ thuật (chống trùng phòng, trùng người), ekip, bắt đầu (kiểm tra đóng tiền), tường trình; hoàn thành ca thì chỉ định có kết quả. Cần phòng loại "Phòng mổ / thủ thuật".
+- **Vật tư y tế:** khai báo trong danh mục thuốc với ô "Là vật tư y tế", dùng chung kho theo lô (FEFO); xuất cho người bệnh từ bệnh án thì tính phí (MA_NHOM 10), hoàn trả theo phiếu.
+- **Hợp đồng thầu:** hàng nhập từ nhà cung cấp đang có hợp đồng hiệu lực cho mặt hàng đó không được vượt đơn giá và số lượng trúng thầu. Mặt hàng không có hợp đồng vẫn nhập tự do.
+- **QR chuyển khoản:** trang viện phí hiện mã VietQR đúng số tiền còn phải thu. **Không tự đối soát** – thu ngân kiểm tra tiền đã về rồi mới lập phiếu thu. Chưa thử quét bằng ứng dụng ngân hàng thật.
+
+### API máy xét nghiệm / PACS
+
+Dành cho phần mềm trung gian; đây là API JSON, **không phải HL7 hay DICOM**, chưa thử với thiết bị thật. Bật bằng `His:IntegrationApiKey` (chuỗi ngẫu nhiên dài), gửi ở tiêu đề `X-Api-Key`, chỉ dùng qua HTTPS hoặc mạng nội bộ.
+
+| Lời gọi | Nội dung |
+|---|---|
+| `GET /api/integration/orders?kind=lab` (hoặc `imaging`) | Chỉ định chờ kết quả (người bệnh thu phí đã đóng tiền) |
+| `POST /api/integration/results` | `{"orderItemId":1,"results":[{"code":"CHOL","value":"6.1"}]}` hoặc `{"orderItemId":2,"resultText":"…","conclusion":"…","studyUrl":"https://…"}` |
+
+Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS.
+
+## An toàn dữ liệu và vận hành
+
+### Đăng nhập
+
+- Sai 5 lần liên tiếp thì khóa tạm 15 phút; giới hạn 30 lần đăng nhập mỗi phút theo địa chỉ IP. Quản trị mở khóa sớm bằng cách mở tài khoản và bấm Lưu.
+- Mật khẩu yếu, mật khẩu mẫu hoặc do quản trị đặt phải đổi ngay sau khi đăng nhập.
+- Khóa tài khoản, đổi vai trò / khoa / mật khẩu thì phiên đang mở hết hiệu lực ngay.
+- Nhập sai mật khẩu khi ký, hủy chữ ký bệnh án hoặc đổi mật khẩu tính chung vào bộ đếm trên; đến giới hạn thì tài khoản bị khóa và **mọi phiên của tài khoản đó bị đăng xuất**.
+- Phiên hết hạn khi không thao tác 30 phút (`HIS_IDLE_TIMEOUT_MINUTES`; thực tế có thể sớm hơn vài phút) hoặc khi đóng trình duyệt. Không còn "Ghi nhớ đăng nhập". Riêng màn hình đang tự tải lại (màn hình gọi số, phòng khám, danh sách cận lâm sàng đang chờ) vẫn giữ phiên: **rời máy phải đăng xuất hoặc khóa máy**.
+
+### Tài khoản CSDL
+
+Ứng dụng kết nối bằng `his_web`: sở hữu CSDL HIS (để tự chạy migration) nhưng không phải superuser. `his_app` là tài khoản quản trị, chỉ dùng cho sao lưu, khôi phục. `ops/db-app-role.sql` tạo và cập nhật `his_web` ở mỗi lần `docker compose up`, nên cài đặt đã có dữ liệu cũng được chuyển sang tự động; đổi mật khẩu ứng dụng bằng cách sửa `HIS_DB_APP_PASSWORD` rồi chạy lại. Chạy `docker compose` trực tiếp (không qua `run-his.cmd`) thì phải tự thêm `HIS_DB_APP_PASSWORD` vào `.env`.
+
+### Phân quyền theo khoa
+
+Bác sĩ, điều dưỡng chỉ mở được bệnh án khi: là bác sĩ điều trị, hồ sơ thuộc khoa hoặc phòng khám của khoa mình, khoa mình thực hiện dịch vụ được chỉ định, hoặc có tên trong ekip mổ. Ngoài phạm vi đó có **truy cập khẩn cấp** (ghi lý do, hiệu lực 12 giờ, vào nhật ký – cần người rà soát định kỳ). Người chưa được gán khoa bị coi là ngoài phạm vi.
+
+Giới hạn: các **danh sách** (phòng khám, nội trú, hồ sơ bệnh nhân) vẫn hiện tên và chẩn đoán chính của khoa khác; tiếp đón, thu ngân, dược sĩ, kỹ thuật viên, giám định và ban giám đốc không bị giới hạn theo khoa. Tắt bằng `HIS_DEPARTMENT_ACCESS=false`.
+
+### Nhiều người cùng thao tác
+
+Lưu đè lên dòng vừa bị người khác sửa thì bị từ chối (tồn kho, hồ sơ, đơn thuốc, chi phí, phiếu thu…); cấp số chứng từ và số thứ tự được xếp hàng. Phần khám bệnh: nếu người khác vừa lưu, hệ thống giữ nội dung đang nhập và hiện bản đang lưu để gộp. Các màn hình nhập liệu khác (danh mục, thông tin bệnh nhân) vẫn theo nguyên tắc người lưu sau ghi đè.
+
+### Sao lưu và khôi phục
+
+Container `his-backup` sao lưu mỗi ngày vào thư mục `backups/`, giữ 14 ngày (`HIS_BACKUP_KEEP_DAYS`).
+
+```
+docker exec his-backup bash /backup.sh once                  # sao lưu ngay
+.\restore-his.ps1 -File backups\his_....dump                 # khôi phục thử vào CSDL tạm, không đụng dữ liệu thật
+.\restore-his.ps1 -File backups\his_....dump -Apply          # thay CSDL đang dùng (hỏi xác nhận, tự sao lưu trước)
+```
+
+- Bản sao lưu **chứa toàn bộ bệnh án, không mã hóa**: hạn chế quyền đọc thư mục.
+- Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: phải chép định kỳ sang thiết bị khác.
+- Nên khôi phục thử định kỳ. `run-his.cmd -Reset` xóa CSDL nhưng không xóa `backups/`.
+
+### Theo dõi
+
+- `GET /health` (không cần đăng nhập) trả `Healthy` khi ứng dụng kết nối được CSDL. Docker kiểm tra địa chỉ này; xem bằng `docker ps`. Docker **chỉ đánh dấu** `unhealthy`, không tự khởi động lại và không gửi cảnh báo.
+- Nhật ký mỗi container giới hạn 5 tệp × 10 MB.
+- CI (`.github/workflows/ci.yml`): chạy kiểm thử trên PostgreSQL 19 và build image mỗi lần push / pull request.
+
+### HTTPS và truy cập từ máy khác
+
+Cổng HTTP mặc định chỉ mở cho chính máy chủ. Để máy trạm truy cập, thêm vào `.env` rồi chạy `run-his.cmd`:
+
+```
+COMPOSE_PROFILES=https
+HIS_DOMAIN=his.benhvien.vn
+HIS_TRUST_PROXY=true
+```
+
+`his-https` (Caddy) nhận cổng 443 / 80. Tên miền công khai được cấp chứng thư tự động; tên nội bộ dùng CA riêng của Caddy, phải cài chứng thư gốc (`docker cp his-https:/data/caddy/pki/authorities/local/root.crt .`) lên các máy trạm. `HIS_TRUST_PROXY=true` **chỉ an toàn khi cổng HTTP không mở ra mạng** (mặc định), nếu không người dùng có thể giả địa chỉ IP trong nhật ký và né giới hạn đăng nhập.
+
+Mở cổng HTTP cho cả mạng (`HIS_WEB_BIND=0.0.0.0`) vẫn được nhưng mật khẩu và bệnh án đi dạng rõ; chỉ nên dùng khi thử nghiệm. PostgreSQL tương tự có `HIS_DB_BIND` (mặc định `127.0.0.1`).
+
+## Phân tích, hỗ trợ lâm sàng, cổng người bệnh, FHIR, AI
+
+**Cổng người bệnh, FHIR và AI mặc định tắt.** Trong Docker, bật bằng cách thêm khóa vào `.env` rồi chạy lại `run-his.cmd`.
+
+### Phân tích điều hành (`/Dashboard`, giám đốc / quản trị)
+
+Lượt khám, thực thu, công suất giường theo khoa, bệnh chính thường gặp, thời gian chờ khám và trả xét nghiệm (trung vị), theo 7 / 30 / 90 ngày.
+
+### Cảnh báo lâm sàng (luôn bật)
+
+- **NEWS2** (RCP 2017, thang SpO₂ số 1) từ sinh hiệu mới nhất, cảnh báo khi ≥ 5 điểm hoặc có thông số 3 điểm. Chỉ tính cho người từ 16 tuổi và khi đủ mạch, nhiệt độ, huyết áp, nhịp thở, SpO₂. **Không dùng cho phụ nữ mang thai** (hệ thống không tự nhận biết).
+- **eGFR** (CKD-EPI 2021) từ creatinin đã duyệt trong 12 tháng, người từ 18 tuổi.
+- **Thuốc theo chức năng thận:** chỉ có quy tắc cho metformin, ibuprofen, gliclazid. Không có cảnh báo **không** có nghĩa là thuốc an toàn.
+
+Đây là quy tắc cố định để nhắc việc; hội đồng chuyên môn cần duyệt quy tắc và ngưỡng trước khi dùng thật (`Services/ClinicalDecision.cs`).
+
+### Cổng người bệnh (`HIS_PORTAL_ENABLED=true`, địa chỉ `/Portal/Login`)
+
+1. Tiếp đón / quản trị mở trang bệnh nhân, cấp **mã kích hoạt** (hiện một lần, hạn 7 ngày). Cần xác minh đúng người trước khi trao mã.
+2. Người bệnh kích hoạt bằng mã bệnh nhân + ngày sinh + mã, đặt mật khẩu.
+3. Xem lượt khám đã kết thúc, kết quả đã duyệt, đơn thuốc; đặt / hủy lịch hẹn.
+
+Sai 5 lần thì khóa tạm 15 phút; giới hạn 20 lần đăng nhập mỗi phút theo địa chỉ IP. **Chỉ đưa ra ngoài mạng nội bộ sau khi có HTTPS.** Cổng **không ẩn kết quả nhạy cảm** (ví dụ HIV): mọi kết quả đã duyệt đều hiện. Sau reverse proxy cần cấu hình forwarded headers, nếu không giới hạn theo IP sẽ tính chung cho mọi người.
+
+### FHIR R4 (`HIS_FHIR_API_KEY`, địa chỉ `/fhir`)
+
+Chỉ đọc, một tập con: `metadata`, `Patient`, `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `DiagnosticReport`. Gửi khóa ở tiêu đề `X-Api-Key`; dữ liệu lâm sàng bắt buộc lọc theo `patient`; mỗi lần đọc đều ghi nhật ký. **Khóa này đọc được bệnh án của mọi bệnh nhân** – dùng chuỗi ngẫu nhiên dài, khác khóa tích hợp, chỉ qua HTTPS hoặc mạng nội bộ. Chưa kiểm tra bằng trình xác thực FHIR chính thức. **HL7 v2 chưa làm.**
+
+### Trợ lý AI soạn nháp tóm tắt bệnh án (`HIS_AI_ENABLED=true`, `HIS_AI_API_KEY`)
+
+Bác sĩ / giám đốc / quản trị xem trước đúng nội dung sẽ gửi rồi mới bấm gửi. Chỉ gửi được khi bệnh nhân đã đồng ý xử lý dữ liệu. Bản nháp không tự lưu vào bệnh án.
+
+> **Dữ liệu lâm sàng được gửi ra dịch vụ bên ngoài (Anthropic).** Cần rà soát pháp lý về bảo vệ dữ liệu cá nhân (kể cả chuyển dữ liệu ra nước ngoài) và nội dung phiếu đồng ý trước khi bật. Việc bỏ định danh chỉ ở mức cố gắng: tên viết không dấu, viết tắt, tên gọi đứng một mình hoặc tên người khác trong bệnh sử có thể lọt. Người gửi phải đọc bản xem trước. Phần gọi API mới thử với máy chủ giả, **chưa thử với API thật**.
+
 ## Cấu hình (`appsettings.json` → `His`)
 
 | Khóa | Ý nghĩa | Mặc định |
@@ -64,25 +195,39 @@ Lần chạy đầu ứng dụng tự tạo CSDL (`EnsureCreated`) và nạp d�
 | LowCostThresholdPct | Ngưỡng chi phí thấp (% lương cơ sở) | 15 |
 | OffRouteInpatientRatePct / OffRouteOutpatientRatePct | Tỷ lệ hưởng khi không đúng tuyến | 100 / 0 |
 | NearExpiryDays | Cảnh báo thuốc cận hạn | 90 |
+| AppointmentSlotMinutes / AppointmentSlotCapacity | Độ dài khung giờ hẹn / số lượt mỗi phòng mỗi khung | 30 / 4 |
+| BankBin / BankAccountNo / BankAccountName | Tài khoản nhận tiền cho VietQR (Docker: `HIS_BANK_BIN`, `HIS_BANK_ACCOUNT`, `HIS_BANK_ACCOUNT_NAME` trong `.env`) | trống = tắt |
+| IntegrationApiKey | Khóa API tích hợp (Docker: `HIS_API_KEY`) | trống = tắt |
+| PortalEnabled | Bật cổng người bệnh (Docker: `HIS_PORTAL_ENABLED`) | false |
+| FhirApiKey | Khóa đọc FHIR (Docker: `HIS_FHIR_API_KEY`) | trống = tắt |
+
+Mục `Ai` (riêng, ngoài `His`): `Enabled` (false; Docker: `HIS_AI_ENABLED`), `ApiKey` (Docker: `HIS_AI_API_KEY`; để trống thì SDK đọc `ANTHROPIC_API_KEY`), `Model` (`claude-opus-5-5`), `BaseUrl` (chỉ khi đi qua cổng trung gian).
 
 Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__HospitalName`.
 
 ## Lưu ý trước khi dùng thật
 
-- **XML 130**: danh sách trường là tập con thường dùng theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT). Một số mã (MA_DOITUONG_KCB, MA_DANTOC, MA_QUOCTICH, MA_KHUVUC…) đang để mặc định – **cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định** trước khi gửi.
+- **XML 130**: danh sách trường là tập con thường dùng theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT). Một số mã (MA_DOITUONG_KCB, MA_KHUVUC, MA_NGHE_NGHIEP…) đang để mặc định – **cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định** trước khi gửi.
+- **Dân tộc, quốc tịch:** MA_DANTOC lấy theo danh mục QĐ 121-TCTK/PPCĐ (mã 55 cho người nước ngoài), đối chiếu với [bộ mã VN Core FHIR](https://fhir.hl7.org.vn/core/CodeSystem/vn-ethnicity-cs), chưa đối chiếu với văn bản gốc. MA_QUOCTICH nhập tay trên hồ sơ người bệnh (000 = Việt Nam; hệ thống chỉ kiểm tra đủ 3 chữ số). Hồ sơ có dân tộc ngoài danh mục thì **không lập được lô XML** cho đến khi sửa. Người bệnh nhập trước bản này đều mang quốc tịch 000: cần rà soát người nước ngoài.
 - **Giá dịch vụ, thuốc, danh mục ICD-10** trong dữ liệu mẫu chỉ để minh họa – nạp danh mục được phê duyệt của bệnh viện.
 - **Quy tắc tuyến / mức hưởng / ngày giường** đã tham số hóa ở mức cơ bản; cần rà soát lại theo Luật BHYT sửa đổi và thông tư hướng dẫn hiện hành.
-- CSDL tạo bằng `EnsureCreated` (chưa dùng migrations). Khi đưa vào vận hành nên chuyển sang EF Core Migrations để nâng cấp schema không mất dữ liệu.
+- CSDL quản lý bằng EF Core Migrations. CSDL do bản cũ tạo (`EnsureCreated`) được tự đánh dấu migration gốc rồi nâng cấp, giữ nguyên dữ liệu; nên sao lưu trước. Sau khi sửa entity: `dotnet ef migrations add <Tên> -o Data/Migrations`.
 - Mọi khóa ngoại RESTRICT – hồ sơ y tế không xóa cứng; mọi thao tác ghi chạy trong transaction.
 
 ## Kiểm thử
+
+`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, mã dân tộc, kho, cấp số song song, khóa đăng nhập và xác nhận mật khẩu, phân quyền khoa) trên một PostgreSQL tạm trong Docker:
+
+```
+powershell -ExecutionPolicy Bypass -File test-his.ps1
+```
 
 `tests/smoke.py` (Python 3 + `requests`, `beautifulsoup4`) chạy toàn bộ luồng: thu phí ngoại trú → CLS (chặn khi chưa đóng tiền) → kê đơn → quyết toán → cấp phát; cảnh báo dị ứng / tương tác; BHYT nhập viện → xếp giường → tạm ứng → y lệnh → ra viện → hoàn ứng → mở khóa; lập lô XML; nhập / chuyển kho; duyệt 50+ trang và phân quyền.
 
 ```
 python tests/smoke.py http://localhost:8150
 ```
-Chạy trên CSDL mới (sau `run-his.cmd -Reset`).
+Chạy trên CSDL mới (sau `run-his.cmd -Reset`), với `HIS_REQUIRE_PASSWORD_CHANGE=false` và `HIS_DEPARTMENT_ACCESS=false` trong `.env` vì kịch bản viết trước khi có hai quy định này (chưa chạy lại).
 
 ## Cấu trúc
 
@@ -91,10 +236,12 @@ HIS/
 ├─ src/HIS.Web/
 │  ├─ Models/Entities/Entities.cs     – thực thể, enum, vai trò
 │  ├─ Data/HisDbContext.cs, DbSeeder.cs
-│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator)
+│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation, ClinicalDecision, Portal, AiSummary)
 │  ├─ Controllers/, Views/, ViewModels/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml
-├─ deploy-his.ps1, run-his.cmd
-└─ tests/smoke.py
+├─ deploy-his.ps1, run-his.cmd, restore-his.ps1, test-his.ps1
+├─ ops/                               – backup.sh, Caddyfile, db-app-role.sql
+├─ .github/workflows/ci.yml
+└─ tests/                             – HIS.Tests (xUnit), smoke.py
 ```

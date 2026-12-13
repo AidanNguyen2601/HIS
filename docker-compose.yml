@@ -2,11 +2,19 @@
 # Chạy: deploy-his.ps1 (tự tạo .env) hoặc: docker compose up -d --build
 name: his
 
+# Giới hạn nhật ký của mỗi container để không làm đầy ổ đĩa
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   his-db:
     image: postgres:19
     container_name: his-db
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: his_db
       POSTGRES_USER: his_app
@@ -14,7 +22,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       PGTZ: Asia/Ho_Chi_Minh
     ports:
-      - "${HIS_DB_PORT:-5433}:5432"
+      - "${HIS_DB_BIND:-127.0.0.1}:${HIS_DB_PORT:-5433}:5432"
     volumes:
       - his_pgdata:/var/lib/postgresql
     healthcheck:
@@ -23,22 +31,109 @@ services:
       timeout: 5s
       retries: 30
 
+  # Tạo / cập nhật tài khoản CSDL của ứng dụng rồi thoát (chạy mỗi lần up, kể cả với dữ liệu đã có)
+  his-db-setup:
+    image: postgres:19
+    container_name: his-db-setup
+    restart: "no"
+    logging: *logging
+    depends_on:
+      his-db:
+        condition: service_healthy
+    environment:
+      PGHOST: his-db
+      PGUSER: his_app
+      PGPASSWORD: ${HIS_DB_PASSWORD}
+      PGDATABASE: his_db
+      HIS_APP_USER: his_web
+      HIS_APP_PASSWORD: ${HIS_DB_APP_PASSWORD:?Thiếu HIS_DB_APP_PASSWORD trong .env (chạy deploy-his.ps1 để tự tạo)}
+    volumes:
+      - ./ops/db-app-role.sql:/db-app-role.sql:ro
+    entrypoint: ["psql", "-q", "-f", "/db-app-role.sql"]
+
   his-web:
     build: .
     image: his-web:latest
     container_name: his-web
     restart: unless-stopped
+    logging: *logging
+    depends_on:
+      his-db:
+        condition: service_healthy
+      his-db-setup:
+        condition: service_completed_successfully
+    # Image không có curl: gọi /health bằng socket của bash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    environment:
+      ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_web;Password=${HIS_DB_APP_PASSWORD}"
+      TZ: Asia/Ho_Chi_Minh
+      # Để trống = tắt QR chuyển khoản / tắt API tích hợp (đặt trong .env)
+      His__BankBin: "${HIS_BANK_BIN:-}"
+      His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
+      His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
+      His__IntegrationApiKey: "${HIS_API_KEY:-}"
+      # Cổng người bệnh, FHIR, trợ lý AI: mặc định tắt (xem README trước khi bật)
+      His__PortalEnabled: "${HIS_PORTAL_ENABLED:-false}"
+      His__FhirApiKey: "${HIS_FHIR_API_KEY:-}"
+      Ai__Enabled: "${HIS_AI_ENABLED:-false}"
+      Ai__ApiKey: "${HIS_AI_API_KEY:-}"
+      # An toàn (xem README)
+      Security__ShowDemoAccounts: "${HIS_SHOW_DEMO_ACCOUNTS:-false}"
+      Security__RequirePasswordChange: "${HIS_REQUIRE_PASSWORD_CHANGE:-true}"
+      Security__DepartmentAccess: "${HIS_DEPARTMENT_ACCESS:-true}"
+      Security__TrustForwardedHeaders: "${HIS_TRUST_PROXY:-false}"
+      Security__IdleTimeoutMinutes: "${HIS_IDLE_TIMEOUT_MINUTES:-30}"
+    ports:
+      # Mặc định chỉ máy chủ này truy cập được cổng HTTP; máy khác vào qua HTTPS (xem README)
+      - "${HIS_WEB_BIND:-127.0.0.1}:${HIS_WEB_PORT:-8150}:8080"
+    volumes:
+      - his_keys:/app/keys
+
+  # Sao lưu hằng ngày vào thư mục ./backups (chứa toàn bộ dữ liệu người bệnh, không mã hóa)
+  his-backup:
+    image: postgres:19
+    container_name: his-backup
+    restart: unless-stopped
+    logging: *logging
     depends_on:
       his-db:
         condition: service_healthy
     environment:
-      ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_app;Password=${HIS_DB_PASSWORD}"
+      PGHOST: his-db
+      PGUSER: his_app
+      PGPASSWORD: ${HIS_DB_PASSWORD}
+      PGDATABASE: his_db
+      KEEP_DAYS: ${HIS_BACKUP_KEEP_DAYS:-14}
       TZ: Asia/Ho_Chi_Minh
-    ports:
-      - "${HIS_WEB_PORT:-8150}:8080"
     volumes:
-      - his_keys:/app/keys
+      - ./backups:/backups
+      - ./ops/backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
+
+  # HTTPS, chỉ chạy khi .env có COMPOSE_PROFILES=https
+  his-https:
+    image: caddy:2
+    container_name: his-https
+    profiles: ["https"]
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - his-web
+    environment:
+      HIS_DOMAIN: ${HIS_DOMAIN:-localhost}
+    ports:
+      - "${HIS_HTTPS_PORT:-443}:443"
+      - "${HIS_HTTP_PORT:-80}:80"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - his_caddy:/data
 
 volumes:
   his_pgdata:
   his_keys:
+  his_caddy:

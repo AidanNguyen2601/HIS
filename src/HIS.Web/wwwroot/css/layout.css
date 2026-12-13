@@ -1,0 +1,113 @@
+/* Bố cục, menu (trái / phải / trên / dưới) và chủ đề màu. Biến màu do js/ui-settings.js gán. */
+:root {
+    --accent-rgb: 29, 95, 209; --accent-dark-rgb: 23, 76, 168; --accent-contrast: #fff;
+    --ui-text: #212529; --ui-font: "Segoe UI", Roboto, Arial, sans-serif;
+    --menu-width: 240px; --menu-mini-width: 64px;
+}
+
+/* ----- Màu chủ đạo, màu chữ, phông chữ cho Bootstrap ----- */
+:root, [data-bs-theme=light] {
+    --bs-primary: var(--accent); --bs-primary-rgb: var(--accent-rgb);
+    --bs-link-color: var(--accent-dark); --bs-link-color-rgb: var(--accent-dark-rgb);
+    --bs-link-hover-color: var(--accent-dark); --bs-link-hover-color-rgb: var(--accent-dark-rgb);
+    --bs-body-color: var(--ui-text);
+}
+body { color: var(--ui-text); font-family: var(--ui-font); }
+.btn-primary {
+    --bs-btn-color: var(--accent-contrast); --bs-btn-hover-color: var(--accent-contrast); --bs-btn-active-color: var(--accent-contrast); --bs-btn-disabled-color: var(--accent-contrast);
+    --bs-btn-active-bg: var(--accent-dark); --bs-btn-active-border-color: var(--accent-dark);
+    --bs-btn-disabled-bg: var(--accent); --bs-btn-disabled-border-color: var(--accent);
+}
+.btn-outline-primary {
+    --bs-btn-hover-color: var(--accent-contrast); --bs-btn-active-color: var(--accent-contrast);
+    --bs-btn-active-bg: var(--accent); --bs-btn-active-border-color: var(--accent);
+}
+.pagination { --bs-pagination-active-bg: var(--accent); --bs-pagination-active-border-color: var(--accent); --bs-pagination-active-color: var(--accent-contrast); }
+.dropdown-menu { --bs-dropdown-link-active-bg: var(--accent); --bs-dropdown-link-active-color: var(--accent-contrast); }
+.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--accent); box-shadow: 0 0 0 .25rem rgba(var(--accent-rgb), .2); }
+.flow .step.current, .subnav a.active, .avatar, .stop.now .no { color: var(--accent-contrast); }
+
+/* ----- Khung chung ----- */
+.app { display: flex; min-height: 100vh; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar-btn { line-height: 1; min-width: 34px; height: 31px; }
+
+/* ----- Menu ----- */
+.sidebar { width: var(--menu-width); flex-shrink: 0; background: var(--sidebar-bg); color: var(--sidebar-fg); position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 1030; }
+.sidebar .brand { display: block; padding: 18px 20px; font-size: 1.4rem; font-weight: 700; color: var(--sidebar-fg); text-decoration: none; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--sidebar-fg) 12%, transparent); }
+.sidebar .brand span { font-weight: 300; color: color-mix(in srgb, var(--accent) 45%, var(--sidebar-fg)); }
+.sidebar .hospital { padding: 8px 20px 0; font-size: .85rem; opacity: .7; }
+.sidebar { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sidebar-fg) 30%, transparent) transparent; }
+.menu { padding: 8px 0 24px; }
+.menu a, .menu-group-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 17px; font-size: .92rem; color: var(--sidebar-fg); text-decoration: none; text-align: left; background: none; border: 0; border-left: 3px solid transparent; }
+.menu a:hover, .menu-group-toggle:hover { background: color-mix(in srgb, var(--sidebar-fg) 8%, transparent); color: var(--sidebar-fg); }
+.menu a.active { background: color-mix(in srgb, var(--accent) 35%, transparent); border-left-color: var(--accent); font-weight: 600; }
+.menu-ico { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.menu-label { flex: 1; white-space: nowrap; }
+.menu-caret { width: 7px; height: 7px; flex-shrink: 0; border-right: 2px solid; border-bottom: 2px solid; opacity: .6; transform: rotate(45deg); transition: transform .15s; }
+.menu-group.collapsed .menu-caret { transform: rotate(-45deg); }
+.menu-group.collapsed .menu-items { display: none; }
+.menu-group.collapsed.has-active .menu-group-toggle { border-left-color: var(--accent); }
+.menu-items a { padding-left: 45px; }
+.menu-items-title { display: none; padding: 4px 16px 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .65; }
+
+html[data-menu-pos="right"] .app { flex-direction: row-reverse; }
+html[data-menu-hidden] .sidebar { display: none; }
+
+/* ----- Thu gọn còn biểu tượng (menu trái / phải) ----- */
+html[data-menu-mini] .sidebar { width: var(--menu-mini-width); overflow-x: hidden; }
+html[data-menu-mini] .sidebar .brand { padding: 18px 0; text-align: center; font-size: 1.1rem; }
+html[data-menu-mini] .sidebar .brand span, html[data-menu-mini] .sidebar .hospital,
+html[data-menu-mini] .menu > .menu-home .menu-label, html[data-menu-mini] .menu-group-toggle .menu-label, html[data-menu-mini] .menu-caret { display: none; }
+html[data-menu-mini] .menu > .menu-home, html[data-menu-mini] .menu-group-toggle { justify-content: center; padding: 11px 0; }
+html[data-menu-mini] .menu-group.has-active .menu-group-toggle { background: color-mix(in srgb, var(--accent) 35%, transparent); border-left-color: var(--accent); }
+html[data-menu-mini] .menu-group .menu-items { display: none; position: fixed; width: 230px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px 0; background: var(--sidebar-bg); box-shadow: 0 8px 24px rgba(0,0,0,.3); border-radius: 8px; z-index: 1045; }
+html[data-menu-mini][data-menu-pos="left"] .menu-items { left: var(--menu-mini-width); }
+html[data-menu-mini][data-menu-pos="right"] .menu-items { right: var(--menu-mini-width); }
+html[data-menu-mini] .menu-group.pop .menu-items { display: block; }
+html[data-menu-mini] .menu-items-title { display: block; }
+html[data-menu-mini] .menu-items a { padding-left: 16px; }
+
+/* ----- Menu ngang (trên / dưới) ----- */
+html[data-menu-pos="top"] .app { flex-direction: column; }
+html[data-menu-pos="bottom"] .app { flex-direction: column-reverse; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .sidebar { width: 100%; height: auto; overflow: visible; display: flex; align-items: center; box-shadow: 0 0 10px rgba(16,24,40,.15); }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"])[data-menu-hidden] .sidebar { display: none; }
+html[data-menu-pos="bottom"] .sidebar { top: auto; bottom: 0; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .sidebar .brand { padding: 8px 18px; border: 0; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .sidebar .hospital { display: none; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; padding: 0; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu > .menu-home,
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group-toggle { gap: 7px; padding: 11px 12px; border-left: 0; border-bottom: 3px solid transparent; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu > .menu-home.active,
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group.has-active .menu-group-toggle { border-bottom-color: var(--accent); background: color-mix(in srgb, var(--accent) 30%, transparent); }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu > .menu-home, html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group-toggle { width: auto; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group .menu-caret { transform: rotate(45deg); }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group { position: relative; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group .menu-items { display: none; position: absolute; top: 100%; left: 0; min-width: 230px; padding: 6px 0; background: var(--sidebar-bg); box-shadow: 0 8px 24px rgba(0,0,0,.3); border-radius: 0 0 8px 8px; }
+html[data-menu-pos="bottom"] .menu-group .menu-items { top: auto; bottom: 100%; border-radius: 8px 8px 0 0; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group:last-child .menu-items { left: auto; right: 0; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-group.pop .menu-items { display: block; }
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-items a { padding-left: 16px; white-space: nowrap; }
+
+/* ----- Bảng cấu hình ----- */
+.ui-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ui-preset { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #fff; color: #334155; border: 1px solid #e4e6f0; border-radius: 8px; text-align: left; }
+.ui-preset i { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 1px solid #cbd5e1; }
+.ui-preset.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .3); }
+
+/* ----- Màn hình hẹp: menu dạng ngăn kéo ----- */
+.menu-backdrop { display: none; }
+@media (max-width: 991.98px) {
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1045; display: none; }
+    html[data-menu-pos="right"] .sidebar { left: auto; right: 0; }
+    html[data-menu-open] .sidebar { display: block; }
+    html[data-menu-open] .menu-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1040; }
+    .content { padding: 14px; }
+}
+
+@media print {
+    body { color: #000; }
+    .sidebar, .menu-backdrop { display: none !important; }
+}

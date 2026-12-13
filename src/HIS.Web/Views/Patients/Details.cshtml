@@ -1,8 +1,12 @@
 @model Patient
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
     ViewData["Title"] = "Bệnh nhân " + Model.FullName;
     var encs = (List<Encounter>)ViewBag.Encounters;
     var audit = (List<AuditLog>)ViewBag.Audit;
+    var consents = (List<PatientConsent>)ViewBag.Consents;
+    var changes = (List<RecordChange>)ViewBag.Changes;
+    var consent = consents.FirstOrDefault();
 }
 <div class="row g-3">
     <div class="col-lg-4">
@@ -17,14 +21,64 @@
                     <dt class="col-5">CCCD</dt><dd class="col-7">@Model.IdentityNo</dd>
                     <dt class="col-5">Điện thoại</dt><dd class="col-7">@Model.Phone</dd>
                     <dt class="col-5">Địa chỉ</dt><dd class="col-7">@Model.Address</dd>
-                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation</dd>
+                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation@(Model.Nationality == EthnicGroups.Vietnam ? "" : $" · quốc tịch {Model.Nationality}")</dd>
                     <dt class="col-5">Người thân</dt><dd class="col-7">@Model.RelativeName @Model.RelativePhone</dd>
                     <dt class="col-5">Thẻ BHYT</dt><dd class="col-7">@Model.InsuranceCardNo<br /><small class="text-muted">@Model.InsuranceFacility · @Model.InsuranceFrom.ToDate() – @Model.InsuranceTo.ToDate()</small></dd>
                     <dt class="col-5 text-danger">Dị ứng</dt><dd class="col-7 text-danger fw-semibold">@(Model.Allergies ?? "Chưa ghi nhận")</dd>
                 </dl>
             </div>
         </div>
-        @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">Tiếp đón lượt khám mới</a> }
+        <div class="card mt-3"><div class="card-header d-flex justify-content-between">Đồng ý xử lý dữ liệu cá nhân
+            @if (consent == null) { <span class="badge text-bg-warning">Chưa ghi nhận</span> }
+            else if (consent.Granted) { <span class="badge text-bg-success">Đã đồng ý</span> }
+            else { <span class="badge text-bg-danger">Đã rút đồng ý</span> }</div>
+            <div class="card-body small">
+                @foreach (var c in consents)
+                {
+                    <div>@c.At.ToDateTime() · @(c.Granted ? "Đồng ý" : "Rút đồng ý") · @c.Method · @c.RecordedBy?.FullName @(string.IsNullOrEmpty(c.Note) ? "" : "· " + c.Note)</div>
+                }
+                @if (User.InAny(AppRoles.Reception))
+                {
+                    <form asp-controller="Record" asp-action="Consent" asp-route-id="@Model.Id" method="post" class="row g-2 mt-1">
+                        <div class="col-12">
+                            <select name="method" class="form-select form-select-sm" required>
+                                <option value="">– Hình thức xác nhận –</option>
+                                <option>Phiếu giấy có chữ ký</option>
+                                <option>Xác nhận trực tiếp tại quầy</option>
+                                <option>Người đại diện hợp pháp xác nhận</option>
+                            </select>
+                        </div>
+                        <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" maxlength="300" /></div>
+                        <div class="col-12 d-flex gap-2">
+                            <button class="btn btn-sm btn-primary" name="granted" value="true">Ghi nhận đồng ý</button>
+                            @if (consent?.Granted == true) { <button class="btn btn-sm btn-outline-danger" name="granted" value="false">Rút đồng ý</button> }
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+        @if (Cfg.Value.PortalEnabled && User.InAny(HIS.Web.Controllers.PortalAccountController.Issuers))
+        {
+            var account = ViewBag.Portal as PortalAccount;
+            <div class="card mt-3"><div class="card-header d-flex justify-content-between">Cổng người bệnh
+                @if (account == null) { <span class="badge text-bg-secondary">Chưa cấp</span> } else if (!account.IsActive) { <span class="badge text-bg-danger">Đã khóa</span> } else if (account.PasswordHash == null) { <span class="badge text-bg-warning">Chờ kích hoạt</span> } else { <span class="badge text-bg-success">Đang dùng</span> }</div>
+                <div class="card-body small">
+                    @if (TempData["PortalCode"] is string code)
+                    {
+                        <div class="alert alert-warning">Mã kích hoạt: <b class="fs-5">@code</b><br />Chỉ hiện một lần, hết hạn sau @PortalService.ActivationDays ngày. Người bệnh vào <b>/Portal/Activate</b>, nhập mã bệnh nhân @Model.Code, ngày sinh và mã này. Chỉ đưa tận tay người bệnh hoặc người đại diện hợp pháp.</div>
+                    }
+                    @if (account?.LastLoginAt != null) { <div class="mb-2">Đăng nhập gần nhất: @account.LastLoginAt.ToDateTime()</div> }
+                    <div class="d-flex gap-2">
+                        <form asp-controller="PortalAccount" asp-action="Issue" asp-route-id="@Model.Id" method="post" data-confirm="Cấp mã mới? Mật khẩu cũ (nếu có) sẽ bị hủy."><button class="btn btn-sm btn-primary">Cấp mã kích hoạt</button></form>
+                        @if (account != null)
+                        {
+                            <form asp-controller="PortalAccount" asp-action="SetActive" asp-route-id="@Model.Id" method="post"><input type="hidden" name="active" value="@(account.IsActive ? "false" : "true")" /><button class="btn btn-sm btn-outline-secondary">@(account.IsActive ? "Khóa tài khoản" : "Mở lại")</button></form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">Tiếp đón lượt khám mới</a> <a class="btn btn-outline-primary w-100 mt-2" asp-controller="Appointment" asp-action="Index" asp-route-patientId="@Model.Id">Đặt lịch hẹn</a> }
     </div>
     <div class="col-lg-8">
         <div class="card"><div class="card-header">Lịch sử khám chữa bệnh</div>
@@ -48,6 +102,10 @@
                 </tbody>
             </table>
         </div>
+        @if (changes.Any())
+        {
+            <div class="card mt-3"><div class="card-header">Lịch sử sửa thông tin hành chính</div><partial name="_RecordChanges" model="changes" /></div>
+        }
         @if (audit.Any())
         {
             <div class="card mt-3"><div class="card-header">Nhật ký truy cập hồ sơ (50 lượt gần nhất)</div>

@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      HIS_TEST_DB: Host=127.0.0.1;Port=5432;Username=postgres;Password=ci-only;Database=postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test tests/HIS.Tests -c Release --nologo
+
+  image:
+    runs-on: ubuntu-latest
+    env:
+      HIS_DB_PASSWORD: ci-only
+      HIS_DB_APP_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose config --quiet
+      - run: docker build -t his-web:ci .

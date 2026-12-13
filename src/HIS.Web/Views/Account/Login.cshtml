@@ -1,4 +1,5 @@
 @model LoginViewModel
+@inject Microsoft.Extensions.Options.IOptions<HIS.Web.Services.SecuritySettings> Security
 @{
     ViewData["Title"] = "Đăng nhập";
     Layout = "_AuthLayout";
@@ -8,6 +9,10 @@
     <p class="text-muted mb-4">Đăng nhập để tiếp tục</p>
     <form asp-action="Login" method="post">
         <input type="hidden" asp-for="ReturnUrl" />
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger small">@error</div>
+        }
         <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
         <div class="mb-3">
             <label asp-for="Username" class="form-label"></label>
@@ -19,14 +24,13 @@
             <input asp-for="Password" class="form-control" />
             <span asp-validation-for="Password" class="text-danger small"></span>
         </div>
-        <div class="form-check mb-3">
-            <input asp-for="RememberMe" class="form-check-input" />
-            <label asp-for="RememberMe" class="form-check-label"></label>
-        </div>
         <button class="btn btn-primary w-100">Đăng nhập</button>
     </form>
-    <div class="mt-4 small text-muted">
-        Tài khoản demo (mật khẩu <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> (bác sĩ) · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
-    </div>
+    @if (Security.Value.ShowDemoAccounts)
+    {
+        <div class="mt-4 small text-muted">
+            Tài khoản demo (mật khẩu <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> (bác sĩ) · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
+        </div>
+    }
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

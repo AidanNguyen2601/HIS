@@ -3,9 +3,10 @@ using HIS.Web.Models.Entities;
 
 namespace HIS.Web.Data;
 
-public class HisDbContext : DbContext
+public partial class HisDbContext : DbContext
 {
-    public HisDbContext(DbContextOptions<HisDbContext> options) : base(options) { }
+    private readonly HIS.Web.Services.CurrentUser? _me;
+    public HisDbContext(DbContextOptions<HisDbContext> options, HIS.Web.Services.CurrentUser? me = null) : base(options) => _me = me;
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Room> Rooms => Set<Room>();
@@ -36,6 +37,17 @@ public class HisDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<BhytBatch> BhytBatches => Set<BhytBatch>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EncounterSignature> EncounterSignatures => Set<EncounterSignature>();
+    public DbSet<RecordChange> RecordChanges => Set<RecordChange>();
+    public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<QueueCall> QueueCalls => Set<QueueCall>();
+    public DbSet<Surgery> Surgeries => Set<Surgery>();
+    public DbSet<SurgeryMember> SurgeryMembers => Set<SurgeryMember>();
+    public DbSet<TenderContract> TenderContracts => Set<TenderContract>();
+    public DbSet<TenderItem> TenderItems => Set<TenderItem>();
+    public DbSet<PortalAccount> PortalAccounts => Set<PortalAccount>();
+    public DbSet<EmergencyAccess> EmergencyAccesses => Set<EmergencyAccess>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -51,6 +63,7 @@ public class HisDbContext : DbContext
 
         mb.Entity<Department>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<Room>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<PortalAccount>().HasIndex(x => x.PatientId).IsUnique();
         mb.Entity<Bed>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
         mb.Entity<Icd10>().HasIndex(x => x.Code).IsUnique();
@@ -73,6 +86,18 @@ public class HisDbContext : DbContext
         mb.Entity<DrugLot>().HasIndex(x => new { x.WarehouseId, x.DrugId, x.LotNo, x.ExpiryDate }).IsUnique();
         mb.Entity<AuditLog>().HasIndex(x => x.At);
         mb.Entity<AuditLog>().HasIndex(x => x.PatientId);
+        // Mỗi hồ sơ chỉ có một chữ ký còn hiệu lực
+        mb.Entity<EncounterSignature>().HasIndex(x => x.EncounterId).IsUnique().HasFilter("\"RevokedAt\" IS NULL");
+        mb.Entity<EncounterSignature>().HasOne(s => s.SignedBy).WithMany().HasForeignKey(s => s.SignedById);
+        mb.Entity<EncounterSignature>().HasOne(s => s.RevokedBy).WithMany().HasForeignKey(s => s.RevokedById);
+        mb.Entity<RecordChange>().HasIndex(x => x.EncounterId);
+        mb.Entity<RecordChange>().HasIndex(x => x.PatientId);
+        mb.Entity<PatientConsent>().HasIndex(x => x.PatientId);
+        mb.Entity<Appointment>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<Appointment>().HasIndex(x => x.ScheduledAt);
+        mb.Entity<QueueCall>().HasIndex(x => x.CalledAt);
+        mb.Entity<Surgery>().HasIndex(x => x.ScheduledAt);
+        mb.Entity<TenderContract>().HasIndex(x => x.Number).IsUnique();
 
         mb.Entity<Charge>().HasOne(c => c.Prepayment).WithMany().HasForeignKey(c => c.PrepaymentId);
         mb.Entity<StockTransaction>().HasOne(t => t.Warehouse).WithMany().HasForeignKey(t => t.WarehouseId);
@@ -86,6 +111,12 @@ public class HisDbContext : DbContext
         mb.Entity<Encounter>().HasOne(e => e.SettledBy).WithMany().HasForeignKey(e => e.SettledById);
         mb.Entity<Prescription>().HasOne(p => p.Doctor).WithMany().HasForeignKey(p => p.DoctorId);
         mb.Entity<Prescription>().HasOne(p => p.DispensedBy).WithMany().HasForeignKey(p => p.DispensedById);
+
+        mb.Entity<EmergencyAccess>().HasIndex(x => new { x.UserId, x.EncounterId });
+
+        // Hai người cùng sửa một dòng: lần lưu sau bị từ chối (cột hệ thống xmin của PostgreSQL), không ghi đè âm thầm
+        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery) })
+            mb.Entity(type).Property<uint>("Version").IsRowVersion();
 
         // Hồ sơ y tế không xóa cứng: mọi khóa ngoại RESTRICT
         foreach (var fk in mb.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

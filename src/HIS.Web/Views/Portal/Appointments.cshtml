@@ -1,0 +1,27 @@
+@model List<Appointment>
+@{
+    ViewData["Title"] = "Lịch hẹn"; Layout = "_PortalLayout";
+    var rooms = (List<Room>)ViewBag.Rooms;
+    var patient = (Patient)ViewBag.Patient;
+}
+<div class="card mb-3"><div class="card-header">Đặt lịch khám</div><div class="card-body">
+    <form asp-action="Book" method="post" class="row g-2">
+        <div class="col-md-6"><label class="form-label">Phòng khám</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
+        <div class="col-md-6"><label class="form-label">Giờ muốn đến</label><input name="scheduledAt" type="datetime-local" class="form-control" required /></div>
+        <div class="col-md-6"><label class="form-label">Điện thoại liên hệ</label><input name="phone" class="form-control" value="@patient.Phone" required maxlength="20" /></div>
+        <div class="col-md-6"><label class="form-label">Lý do khám</label><input name="reason" class="form-control" maxlength="300" /></div>
+        <div class="col-12"><button class="btn btn-primary">Đặt lịch</button></div>
+    </form>
+</div></div>
+<div class="list-group">
+    @foreach (var a in Model)
+    {
+        <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+            <div><b>@a.ScheduledAt.ToDateTime()</b> · @a.Room!.Name<div class="small text-muted">@a.Number · @a.Status.GetDisplayName()</div></div>
+            @if (a.Status == AppointmentStatus.Booked && a.ScheduledAt > DateTime.Now)
+            {
+                <form asp-action="Cancel" method="post"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-sm btn-outline-danger">Hủy</button></form>
+            }
+        </div>
+    }
+</div>

@@ -32,6 +32,19 @@ public class HisSettings
     public decimal OffRouteOutpatientRatePct { get; set; } = 0;
     /// <summary>Cảnh báo thuốc cận hạn dùng trong số ngày này</summary>
     public int NearExpiryDays { get; set; } = 90;
+    /// <summary>Lịch hẹn: độ dài một khung giờ (phút) và số lịch tối đa mỗi phòng trong một khung</summary>
+    public int AppointmentSlotMinutes { get; set; } = 30;
+    public int AppointmentSlotCapacity { get; set; } = 4;
+    /// <summary>Tài khoản nhận chuyển khoản để tạo mã VietQR (để trống = không hiện mã)</summary>
+    public string BankBin { get; set; } = "";
+    public string BankAccountNo { get; set; } = "";
+    public string BankAccountName { get; set; } = "";
+    /// <summary>Khóa cho máy xét nghiệm / PACS gọi API (để trống = tắt API)</summary>
+    public string IntegrationApiKey { get; set; } = "";
+    /// <summary>Bật cổng người bệnh (/Portal). Mặc định tắt.</summary>
+    public bool PortalEnabled { get; set; }
+    /// <summary>Khóa đọc API FHIR (để trống = tắt)</summary>
+    public string FhirApiKey { get; set; } = "";
     public decimal LowCostThreshold => Math.Round(BaseSalary * LowCostThresholdPct / 100, 0);
 }
 
@@ -58,12 +71,23 @@ public static class BhytCard
     };
 }
 
+public static class DbLocks
+{
+    /// <summary>
+    /// Xếp hàng các giao dịch cùng khóa (pg advisory lock), tự nhả khi commit / rollback.
+    /// Dùng trước bước "đọc để kiểm tra rồi mới thêm dòng" mà ràng buộc trong CSDL không bảo vệ được.
+    /// </summary>
+    public static Task LockAsync(this HisDbContext db, string key) =>
+        db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))");
+}
+
 /// <summary>Sinh số chứng từ dạng PREFIX + yyMM + "-" + 4 chữ số, tăng dần theo tháng</summary>
 public static class DocNumbers
 {
-    public static async Task<string> NextAsync(IQueryable<string> existing, string prefix, DateTime date)
+    public static async Task<string> NextAsync(HisDbContext db, IQueryable<string> existing, string prefix, DateTime date)
     {
         var head = $"{prefix}{date:yyMM}-";
+        await db.LockAsync("number:" + head);
         var numbers = await existing.Where(n => n.StartsWith(head)).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:0000}";
@@ -73,6 +97,7 @@ public static class DocNumbers
     public static async Task<string> NextEncounterAsync(HisDbContext db, DateTime date)
     {
         var head = date.ToString("yyMMdd");
+        await db.LockAsync("number:encounter");
         var numbers = await db.Encounters.Where(e => e.Number.StartsWith(head)).Select(e => e.Number).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:0000}";
@@ -82,6 +107,7 @@ public static class DocNumbers
     public static async Task<string> NextPatientAsync(HisDbContext db, DateTime date)
     {
         var head = $"BN{date:yy}";
+        await db.LockAsync("number:patient");
         var numbers = await db.Patients.Where(p => p.Code.StartsWith(head)).Select(p => p.Code).ToListAsync();
         var max = numbers.Select(n => int.TryParse(n[head.Length..], out var k) ? k : 0).DefaultIfEmpty(0).Max();
         return $"{head}{max + 1:000000}";
@@ -93,7 +119,7 @@ public class CurrentUser
 {
     private readonly IHttpContextAccessor _http;
     public CurrentUser(IHttpContextAccessor http) => _http = http;
-    public int? Id => _http.HttpContext?.User.Identity?.IsAuthenticated == true ? _http.HttpContext.User.GetUserId() : null;
+    public int? Id => _http.HttpContext?.User.Identity?.IsAuthenticated == true && _http.HttpContext.User.GetUserId() is > 0 and var id ? id : null;
     public string Name => _http.HttpContext?.User.GetFullName() ?? "Hệ thống";
     public string? Username => _http.HttpContext?.User.Identity?.Name;
     public string? Ip => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();

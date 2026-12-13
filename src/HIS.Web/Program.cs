@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
@@ -23,8 +24,25 @@ builder.Services.AddScoped<ParaclinicalService>();
 builder.Services.AddScoped<InpatientService>();
 builder.Services.AddScoped<BillingService>();
 builder.Services.AddScoped<BhytXmlService>();
+builder.Services.AddScoped<RecordService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<SurgeryService>();
+builder.Services.AddScoped<SupplyService>();
+builder.Services.AddScoped<HIS.Web.Controllers.ApiKeyFilter>();
+builder.Services.AddScoped<ClinicalAlertService>();
+builder.Services.AddScoped<PortalService>();
+builder.Services.Configure<AiSettings>(builder.Configuration.GetSection("Ai"));
+builder.Services.AddScoped<AiSummaryService>();
+builder.Services.AddScoped<HIS.Web.Controllers.FhirKeyFilter>();
+builder.Services.AddScoped<HIS.Web.Controllers.PortalEnabledFilter>();
 builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection("Security"));
+var security = builder.Configuration.GetSection("Security").Get<SecuritySettings>() ?? new SecuritySettings();
+builder.Services.AddScoped<StaffLoginService>();
+builder.Services.AddScoped<EncounterAccessService>();
+builder.Services.AddScoped<EncounterAccessFilter>();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // Không mã hóa ký tự tiếng Việt thành &#x...; trong HTML
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
@@ -34,6 +52,7 @@ builder.Services.AddControllersWithViews(o =>
 {
     o.Filters.AddService<BusinessExceptionFilter>();
     o.Filters.AddService<TransactionFilter>();
+    o.Filters.AddService<EncounterAccessFilter>();
     o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
 });
 
@@ -47,11 +66,34 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         o.LoginPath = "/Account/Login";
         o.AccessDeniedPath = "/Account/AccessDenied";
-        o.ExpireTimeSpan = TimeSpan.FromHours(10);
+        // Cookie phiên (mất khi đóng trình duyệt), gia hạn khi còn thao tác
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(1, security.IdleTimeoutMinutes));
         o.SlidingExpiration = true;
         o.Cookie.Name = "HIS.Auth";
         o.Cookie.HttpOnly = true;
+        o.Events.OnValidatePrincipal = StaffCookie.ValidateAsync;
+    })
+    // Cổng người bệnh dùng cookie riêng, tách hẳn khỏi đăng nhập nội bộ
+    .AddCookie(HIS.Web.Controllers.PortalAuth.Scheme, o =>
+    {
+        o.LoginPath = "/Portal/Login";
+        o.AccessDeniedPath = "/Portal/Login";
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(20);
+        o.SlidingExpiration = true;
+        o.Cookie.Name = "HIS.Portal";
+        o.Cookie.HttpOnly = true;
     });
+// Giới hạn dò mật khẩu cổng người bệnh theo địa chỉ IP (ngoài khóa theo tài khoản)
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(HIS.Web.Controllers.AccountController.LoginRateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(HIS.Web.Controllers.PortalAuth.RateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddAuthorization(o =>
 {
     // Mặc định mọi trang đều phải đăng nhập
@@ -76,6 +118,14 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     RequestCultureProviders = new List<IRequestCultureProvider>()
 });
 
+// Sau reverse proxy HTTPS: lấy địa chỉ người dùng và giao thức thật từ tiêu đề do proxy gửi
+if (security.TrustForwardedHeaders)
+{
+    var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+    forwarded.KnownIPNetworks.Clear(); forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -83,9 +133,23 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Còn phải đổi mật khẩu thì chỉ được đổi mật khẩu hoặc đăng xuất
+app.Use(async (context, next) =>
+{
+    if (context.User.HasClaim(c => c.Type == SecurityClaims.MustChangePassword)
+        && !context.Request.Path.StartsWithSegments("/Account/ChangePassword") && !context.Request.Path.StartsWithSegments("/Account/Logout"))
+    {
+        context.Response.Redirect("/Account/ChangePassword");
+        return;
+    }
+    await next();
+});
 
+// Cho Docker / công cụ giám sát: chỉ trả "Healthy" hoặc "Unhealthy"
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // Khởi tạo CSDL (chờ PostgreSQL sẵn sàng khi chạy cùng docker compose)

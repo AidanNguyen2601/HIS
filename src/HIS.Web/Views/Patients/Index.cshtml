@@ -16,8 +16,8 @@
                 <td class="fw-semibold">@p.FullName</td>
                 <td>@p.DateOfBirth.ToDate() <small class="text-muted">(@p.AgeText)</small></td>
                 <td>@p.Gender.GetDisplayName()</td>
-                <td>@p.IdentityNo</td>
-                <td>@p.Phone</td>
+                <td>@p.IdentityNo.Mask()</td>
+                <td>@p.Phone.Mask(3)</td>
                 <td>@p.InsuranceCardNo @if (p.InsuranceTo < DateTime.Today) { <span class="badge text-bg-danger">hết hạn</span> }</td>
                 <td class="small">@p.Address</td>
                 <td class="text-end">@if (User.InAny(AppRoles.Reception)) { <a class="btn btn-sm btn-outline-primary" asp-controller="Reception" asp-action="Create" asp-route-patientId="@p.Id">Tiếp đón</a> }</td>

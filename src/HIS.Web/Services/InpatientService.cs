@@ -31,6 +31,7 @@ public class InpatientService
     public async Task AssignBedAsync(Encounter enc, int bedId)
     {
         EnsureAdmitted(enc);
+        await _db.LockAsync("beds");
         var bed = await _db.Beds.Include(b => b.Room).FirstOrDefaultAsync(b => b.Id == bedId && b.IsActive)
             ?? throw new BusinessException("Không tìm thấy giường.");
         if (bed.Room!.DepartmentId != enc.DepartmentId) throw new BusinessException("Giường không thuộc khoa người bệnh đang điều trị.");

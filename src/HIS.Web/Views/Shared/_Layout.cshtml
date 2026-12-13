@@ -1,12 +1,6 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
-@{
-    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
-    var act = ViewContext.RouteData.Values["action"]?.ToString();
-    string A(string c, string? a = null) => ctrl == c && (a == null || act == a) ? "active" : "";
-    bool In(string roles) => User.InAny(roles);
-}
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-user="@User.GetUserId()">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,102 +8,35 @@
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <script src="~/js/ui-settings.js" asp-append-version="true"></script>
 </head>
 <body>
 <div class="app">
     <aside class="sidebar" id="sidebar">
         <a class="brand" asp-controller="Home" asp-action="Index">HIS <span>Bệnh viện</span></a>
-        <div class="px-3 pb-2 small" style="color:#8fa3c7">@Cfg.Value.HospitalName</div>
-        <nav>
-            <a class="@A("Home")" asp-controller="Home" asp-action="Index">Tổng quan</a>
-
-            @if (In(AppRoles.Reception))
-            {
-                <div class="nav-group">Tiếp đón</div>
-                <a class="@A("Reception", "Create")" asp-controller="Reception" asp-action="Create">Tiếp đón người bệnh</a>
-                <a class="@A("Reception", "Index")" asp-controller="Reception" asp-action="Index">Danh sách tiếp đón</a>
-                <a class="@A("Patients")" asp-controller="Patients" asp-action="Index">Hồ sơ bệnh nhân</a>
-            }
-            @if (In(AppRoles.Clinical))
-            {
-                <div class="nav-group">Lâm sàng</div>
-                <a class="@A("Exam")" asp-controller="Exam" asp-action="Index">Phòng khám</a>
-                <a class="@A("Inpatient")" asp-controller="Inpatient" asp-action="Index">Điều trị nội trú</a>
-            }
-            @if (In(AppRoles.Paraclinical + "," + AppRoles.Director + "," + AppRoles.Nurse + "," + AppRoles.Doctor))
-            {
-                <div class="nav-group">Cận lâm sàng</div>
-                <a class="@(ctrl == "Paraclinical" && Context.Request.Query["kind"] == "lab" ? "active" : "")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="lab">Xét nghiệm</a>
-                <a class="@(ctrl == "Paraclinical" && Context.Request.Query["kind"] == "imaging" ? "active" : "")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="imaging">CĐHA – Thăm dò chức năng</a>
-                <a class="@(ctrl == "Paraclinical" && Context.Request.Query["kind"] == "procedure" ? "active" : "")" asp-controller="Paraclinical" asp-action="Index" asp-route-kind="procedure">Thủ thuật</a>
-            }
-            @if (In(AppRoles.Pharmacy))
-            {
-                <div class="nav-group">Dược</div>
-                <a class="@A("Pharmacy", "Index")" asp-controller="Pharmacy" asp-action="Index">Cấp phát thuốc</a>
-                <a class="@A("Pharmacy", "Stock")" asp-controller="Pharmacy" asp-action="Stock">Tồn kho</a>
-                <a class="@A("Pharmacy", "Expiry")" asp-controller="Pharmacy" asp-action="Expiry">Thuốc cận hạn</a>
-                <a class="@A("Pharmacy", "Receipt")" asp-controller="Pharmacy" asp-action="Receipt">Nhập kho</a>
-                <a class="@A("Pharmacy", "Transfer")" asp-controller="Pharmacy" asp-action="Transfer">Chuyển kho</a>
-                <a class="@A("Pharmacy", "Transactions")" asp-controller="Pharmacy" asp-action="Transactions">Phiếu kho</a>
-            }
-            @if (In(AppRoles.Finance))
-            {
-                <div class="nav-group">Viện phí – BHYT</div>
-                <a class="@A("Billing", "Index")" asp-controller="Billing" asp-action="Index">Thu ngân</a>
-                <a class="@A("Billing", "Cashbook")" asp-controller="Billing" asp-action="Cashbook">Sổ thu tiền</a>
-                @if (In(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Insurance))
-                {
-                    <a class="@A("Insurance")" asp-controller="Insurance" asp-action="Index">Giám định BHYT (XML)</a>
-                }
-            }
-            @if (In(AppRoles.Managers + "," + AppRoles.Cashier + "," + AppRoles.Insurance))
-            {
-                <div class="nav-group">Báo cáo</div>
-                <a class="@A("Reports", "Revenue")" asp-controller="Reports" asp-action="Revenue">Doanh thu viện phí</a>
-                <a class="@A("Reports", "Activity")" asp-controller="Reports" asp-action="Activity">Hoạt động KCB</a>
-                @if (In(AppRoles.Managers))
-                {
-                    <a class="@A("Reports", "Audit")" asp-controller="Reports" asp-action="Audit">Nhật ký truy cập</a>
-                }
-            }
-            @if (In(AppRoles.Managers + "," + AppRoles.Pharmacist))
-            {
-                <div class="nav-group">Danh mục</div>
-                @if (In(AppRoles.Managers))
-                {
-                    <a class="@A("Catalog", "Departments")" asp-controller="Catalog" asp-action="Departments">Khoa / phòng</a>
-                    <a class="@A("Catalog", "Rooms")" asp-controller="Catalog" asp-action="Rooms">Phòng khám / buồng</a>
-                    <a class="@A("Catalog", "Beds")" asp-controller="Catalog" asp-action="Beds">Giường bệnh</a>
-                    <a class="@A("Catalog", "Services")" asp-controller="Catalog" asp-action="Services">Dịch vụ kỹ thuật</a>
-                    <a class="@A("Catalog", "Icd")" asp-controller="Catalog" asp-action="Icd">ICD-10</a>
-                }
-                <a class="@A("Catalog", "Drugs")" asp-controller="Catalog" asp-action="Drugs">Thuốc</a>
-                <a class="@A("Catalog", "Interactions")" asp-controller="Catalog" asp-action="Interactions">Tương tác thuốc</a>
-                <a class="@A("Catalog", "Suppliers")" asp-controller="Catalog" asp-action="Suppliers">Nhà cung cấp</a>
-            }
-            @if (User.IsAdmin())
-            {
-                <div class="nav-group">Hệ thống</div>
-                <a class="@A("Users")" asp-controller="Users" asp-action="Index">Người dùng</a>
-            }
-        </nav>
+        <div class="hospital">@Cfg.Value.HospitalName</div>
+        <partial name="_Menu" />
     </aside>
+    <div class="menu-backdrop" data-ui-action="menu-close"></div>
     <div class="main">
         <header class="topbar">
             <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+                <button class="btn btn-sm btn-outline-secondary topbar-btn no-print" type="button" data-ui-action="menu-toggle" title="Ẩn / hiện menu (Ctrl+B)" aria-label="Ẩn / hiện menu">☰</button>
                 <h1 class="page-title">@ViewData["Title"]</h1>
             </div>
+            <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-sm btn-outline-secondary topbar-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#uiSettings" title="Cấu hình giao diện" aria-label="Cấu hình giao diện"><svg class="menu-ico" style="vertical-align:-4px"><use href="#i-system" /></svg></button>
             <div class="dropdown">
-                <a class="text-decoration-none text-dark dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                <a class="text-decoration-none text-reset dropdown-toggle" href="#" data-bs-toggle="dropdown">
                     <span class="avatar">@(User.GetFullName().Split(' ').LastOrDefault()?.FirstOrDefault())</span>
-                    @User.GetFullName() <small class="text-muted">· @AppRoles.DisplayName(User.GetRole())</small>
+                    <span class="d-none d-sm-inline">@User.GetFullName()</span> <small class="text-muted d-none d-lg-inline">· @AppRoles.DisplayName(User.GetRole())</small>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a></li>
                     <li><form asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item">Đăng xuất</button></form></li>
                 </ul>
+            </div>
             </div>
         </header>
         <main class="content">
@@ -126,9 +53,11 @@
         <footer class="footer no-print">HIS · @Cfg.Value.HospitalName · Mã CSKCB @Cfg.Value.HospitalCode</footer>
     </div>
 </div>
+<partial name="_UiSettings" />
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/session.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

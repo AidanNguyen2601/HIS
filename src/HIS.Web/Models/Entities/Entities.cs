@@ -85,6 +85,7 @@ public enum RoomType
     [Display(Name = "Buồng bệnh")] Ward = 2,
     [Display(Name = "Phòng xét nghiệm")] Lab = 3,
     [Display(Name = "Phòng CĐHA / TDCN")] Imaging = 4,
+    [Display(Name = "Phòng mổ / thủ thuật")] Operating = 5,
     [Display(Name = "Khác")] Other = 9
 }
 
@@ -124,14 +125,17 @@ public enum StockTxType
     [Display(Name = "Cấp phát ngoại trú")] DispenseOutpatient = 4,
     [Display(Name = "Cấp phát nội trú")] DispenseInpatient = 5,
     [Display(Name = "Kiểm kê điều chỉnh")] Adjust = 6,
-    [Display(Name = "Xuất hủy")] Disposal = 7
+    [Display(Name = "Xuất hủy")] Disposal = 7,
+    [Display(Name = "Xuất vật tư cho người bệnh")] Consume = 8,
+    [Display(Name = "Hoàn trả vật tư")] ConsumeReturn = 9
 }
 
 public enum ChargeSource
 {
     [Display(Name = "Dịch vụ")] Service = 1,
     [Display(Name = "Thuốc")] Drug = 2,
-    [Display(Name = "Ngày giường")] Bed = 3
+    [Display(Name = "Ngày giường")] Bed = 3,
+    [Display(Name = "Vật tư y tế")] Supply = 4
 }
 
 public enum PaymentKind
@@ -252,7 +256,26 @@ public class AppUser
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? LastLoginAt { get; set; }
+    /// <summary>Số lần nhập sai liên tiếp; đủ ngưỡng thì khóa tạm đến LockedUntil</summary>
+    public int FailedCount { get; set; }
+    public DateTime? LockedUntil { get; set; }
+    public bool MustChangePassword { get; set; }
+    /// <summary>Đổi giá trị này thì mọi phiên đăng nhập cũ hết hiệu lực</summary>
+    [StringLength(40)] public string SecurityStamp { get; set; } = string.Empty;
     [NotMapped] public string DisplayName => string.IsNullOrEmpty(Title) ? FullName : $"{Title} {FullName}";
+}
+
+/// <summary>Truy cập khẩn cấp: bác sĩ / điều dưỡng mở bệnh án ngoài phạm vi khoa, có lý do và thời hạn</summary>
+public class EmergencyAccess
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public AppUser? User { get; set; }
+    public int EncounterId { get; set; }
+    public Encounter? Encounter { get; set; }
+    [Required, StringLength(500)] public string Reason { get; set; } = string.Empty;
+    public DateTime At { get; set; } = DateTime.Now;
+    public DateTime ExpiresAt { get; set; }
 }
 
 /// <summary>Danh mục bệnh tật ICD-10</summary>
@@ -314,6 +337,8 @@ public class Drug
     [Range(0, 100)][Display(Name = "Tỷ lệ thanh toán BHYT (%)")] public decimal BhytRatePct { get; set; } = 100;
     [Range(0, 1_000_000)][Display(Name = "Tồn tối thiểu")] public decimal MinStock { get; set; }
     [Display(Name = "Đang sử dụng")] public bool IsActive { get; set; } = true;
+    /// <summary>Vật tư y tế: dùng chung kho theo lô với thuốc nhưng không kê đơn</summary>
+    [Display(Name = "Là vật tư y tế")] public bool IsSupply { get; set; }
 }
 
 public class DrugInteraction
@@ -375,12 +400,15 @@ public class StockTransaction
     [StringLength(50)] public string? InvoiceNo { get; set; }
     public int? PrescriptionId { get; set; }
     public Prescription? Prescription { get; set; }
+    /// <summary>Hồ sơ được xuất vật tư</summary>
+    public int? EncounterId { get; set; }
+    public Encounter? Encounter { get; set; }
     [StringLength(500)] public string? Note { get; set; }
     public int? CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
     public List<StockTransactionLine> Lines { get; set; } = new();
     /// <summary>+1 tăng tồn, -1 giảm tồn</summary>
-    [NotMapped] public int Sign => Type is StockTxType.Receipt or StockTxType.TransferIn ? 1 : Type == StockTxType.Adjust ? 0 : -1;
+    [NotMapped] public int Sign => Type is StockTxType.Receipt or StockTxType.TransferIn or StockTxType.ConsumeReturn ? 1 : Type == StockTxType.Adjust ? 0 : -1;
 }
 
 public class StockTransactionLine
@@ -397,6 +425,9 @@ public class StockTransactionLine
     /// <summary>Số lượng có dấu: dương = tăng tồn, âm = giảm tồn</summary>
     public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
+    /// <summary>Dòng hợp đồng thầu được trừ số lượng khi nhập kho</summary>
+    public int? TenderItemId { get; set; }
+    public TenderItem? TenderItem { get; set; }
 }
 
 // =====================================================================
@@ -413,6 +444,8 @@ public class Patient
     [StringLength(20)][Display(Name = "Điện thoại")] public string? Phone { get; set; }
     [StringLength(300)][Display(Name = "Địa chỉ")] public string? Address { get; set; }
     [StringLength(50)][Display(Name = "Dân tộc")] public string Ethnicity { get; set; } = "Kinh";
+    [Required(ErrorMessage = "Nhập mã quốc tịch"), RegularExpression(@"\d{3}", ErrorMessage = "Mã quốc tịch gồm 3 chữ số"), StringLength(3)][Display(Name = "Mã quốc tịch")]
+    public string Nationality { get; set; } = "000";
     [StringLength(100)][Display(Name = "Nghề nghiệp")] public string? Occupation { get; set; }
     [StringLength(500)][Display(Name = "Tiền sử dị ứng")] public string? Allergies { get; set; }
     [StringLength(150)][Display(Name = "Người thân")] public string? RelativeName { get; set; }
@@ -531,6 +564,8 @@ public class VitalSign
     [Display(Name = "SpO2 (%)")] public int? SpO2 { get; set; }
     [Display(Name = "Cân nặng (kg)")] public decimal? Weight { get; set; }
     [Display(Name = "Chiều cao (cm)")] public decimal? Height { get; set; }
+    [Display(Name = "Đang thở oxy")] public bool OnOxygen { get; set; }
+    [Display(Name = "Giảm ý thức / lú lẫn mới")] public bool ReducedConsciousness { get; set; }
     public int? MeasuredById { get; set; }
     public AppUser? MeasuredBy { get; set; }
     [NotMapped] public string BloodPressure => Systolic.HasValue ? $"{Systolic}/{Diastolic}" : "";
@@ -574,6 +609,8 @@ public class ServiceOrderItem
     public int? ApprovedById { get; set; }
     public AppUser? ApprovedBy { get; set; }
     [StringLength(300)] public string? Note { get; set; }
+    /// <summary>Đường dẫn xem ảnh trên PACS</summary>
+    [StringLength(500)] public string? StudyUrl { get; set; }
     public List<LabResult> Results { get; set; } = new();
 }
 
@@ -691,6 +728,7 @@ public class Charge
     public int? ServiceOrderItemId { get; set; }
     public int? PrescriptionItemId { get; set; }
     public int? BedId { get; set; }
+    public int? StockTransactionId { get; set; }
     [Required, StringLength(300)] public string Name { get; set; } = string.Empty;
     [StringLength(30)] public string Unit { get; set; } = "Lần";
     /// <summary>MA_NHOM</summary>

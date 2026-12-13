@@ -47,9 +47,9 @@ public class PharmacyService
         var prefix = type switch
         {
             StockTxType.Receipt => "PN", StockTxType.TransferOut => "XC", StockTxType.TransferIn => "NC",
-            StockTxType.DispenseOutpatient => "CPN", StockTxType.DispenseInpatient => "CPT", StockTxType.Adjust => "KK", _ => "XH"
+            StockTxType.DispenseOutpatient => "CPN", StockTxType.DispenseInpatient => "CPT", StockTxType.Adjust => "KK", StockTxType.Consume => "XVT", StockTxType.ConsumeReturn => "HVT", _ => "XH"
         };
-        return await DocNumbers.NextAsync(_db.StockTransactions.Select(t => t.Number), prefix, date);
+        return await DocNumbers.NextAsync(_db, _db.StockTransactions.Select(t => t.Number), prefix, date);
     }
 
     private async Task<DrugLot> GetOrCreateLotAsync(int warehouseId, int drugId, string lotNo, DateTime expiry, decimal unitCost)
@@ -101,15 +101,72 @@ public class PharmacyService
             Number = await NextNumberAsync(StockTxType.Receipt, now), Date = now, Type = StockTxType.Receipt, WarehouseId = wh.Id,
             SupplierId = supplierId, InvoiceNo = invoiceNo, Note = note, CreatedById = _me.Id
         };
+        var tenders = await MatchTenderAsync(supplierId, items);
         foreach (var l in items)
         {
             var lot = await GetOrCreateLotAsync(wh.Id, l.DrugId, l.LotNo.Trim().ToUpper(), l.ExpiryDate, l.UnitCost);
             lot.Quantity += l.Quantity; lot.UnitCost = l.UnitCost;
-            tx.Lines.Add(new StockTransactionLine { DrugId = l.DrugId, DrugLot = lot, LotNo = lot.LotNo, ExpiryDate = lot.ExpiryDate, Quantity = l.Quantity, UnitCost = l.UnitCost });
+            tx.Lines.Add(new StockTransactionLine { DrugId = l.DrugId, DrugLot = lot, LotNo = lot.LotNo, ExpiryDate = lot.ExpiryDate, Quantity = l.Quantity, UnitCost = l.UnitCost, TenderItemId = tenders.GetValueOrDefault(l) });
         }
         _db.StockTransactions.Add(tx);
         await _db.SaveChangesAsync();
         return tx;
+    }
+
+    /// <summary>
+    /// Mặt hàng có trong hợp đồng thầu còn hiệu lực của nhà cung cấp: không được vượt đơn giá và số lượng còn lại.
+    /// Mặt hàng ngoài hợp đồng được nhập bình thường.
+    /// </summary>
+    private async Task<Dictionary<ReceiptLineInput, int?>> MatchTenderAsync(int supplierId, IReadOnlyCollection<ReceiptLineInput> lines)
+    {
+        var today = DateTime.Today;
+        await _db.LockAsync($"tender:{supplierId}");
+        var contracts = await _db.TenderItems.Where(i => i.TenderContract!.SupplierId == supplierId && i.TenderContract.IsActive
+                && i.TenderContract.ValidFrom <= today && i.TenderContract.ValidTo >= today).OrderBy(i => i.TenderContract!.ValidTo).ToListAsync();
+        var ids = contracts.Select(c => (int?)c.Id).ToList();
+        var used = (await _db.StockLines.Where(l => ids.Contains(l.TenderItemId)).Select(l => new { l.TenderItemId, l.Quantity }).ToListAsync())
+            .GroupBy(x => x.TenderItemId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+        var result = new Dictionary<ReceiptLineInput, int?>(ReferenceEqualityComparer.Instance);
+        foreach (var l in lines)
+        {
+            var candidates = contracts.Where(c => c.DrugId == l.DrugId).ToList();
+            if (!candidates.Any()) continue;
+            var drug = await _db.Drugs.FindAsync(l.DrugId);
+            var match = candidates.FirstOrDefault(c => l.UnitCost <= c.UnitPrice && c.Quantity - used.GetValueOrDefault(c.Id) >= l.Quantity);
+            if (match == null)
+                throw new BusinessException($"{drug!.Name}: vượt hợp đồng thầu (đơn giá tối đa {candidates.Max(c => c.UnitPrice).ToMoney()}, số lượng còn lại {candidates.Max(c => c.Quantity - used.GetValueOrDefault(c.Id)).ToQty()}).");
+            used[match.Id] = used.GetValueOrDefault(match.Id) + l.Quantity;
+            result[l] = match.Id;
+        }
+        return result;
+    }
+
+    /// <summary>Xuất kho theo FEFO cho một mục đích ngoài đơn thuốc</summary>
+    public async Task<StockTransaction> IssueAsync(int warehouseId, StockTxType type, IReadOnlyCollection<(Drug Drug, decimal Qty)> items, int? encounterId, string note)
+    {
+        var now = DateTime.Now;
+        var tx = new StockTransaction { Number = await NextNumberAsync(type, now), Date = now, Type = type, WarehouseId = warehouseId, EncounterId = encounterId, Note = note, CreatedById = _me.Id };
+        foreach (var (drug, qty) in items)
+            foreach (var (lot, q) in await TakeFefoAsync(warehouseId, drug.Id, qty, drug.Name))
+                tx.Lines.Add(new StockTransactionLine { DrugId = drug.Id, DrugLot = lot, LotNo = lot.LotNo, ExpiryDate = lot.ExpiryDate, Quantity = -q, UnitCost = lot.UnitCost });
+        _db.StockTransactions.Add(tx);
+        await _db.SaveChangesAsync();
+        return tx;
+    }
+
+    public async Task ReverseIssueAsync(int transactionId)
+    {
+        var source = await _db.StockTransactions.Include(t => t.Lines).ThenInclude(l => l.DrugLot)
+            .FirstOrDefaultAsync(t => t.Id == transactionId && t.Type == StockTxType.Consume) ?? throw new BusinessException("Không tìm thấy phiếu xuất vật tư.");
+        var now = DateTime.Now;
+        var tx = new StockTransaction { Number = await NextNumberAsync(StockTxType.ConsumeReturn, now), Date = now, Type = StockTxType.ConsumeReturn, WarehouseId = source.WarehouseId, EncounterId = source.EncounterId, Note = $"Hoàn trả phiếu {source.Number}", CreatedById = _me.Id };
+        foreach (var l in source.Lines)
+        {
+            l.DrugLot!.Quantity += -l.Quantity;
+            tx.Lines.Add(new StockTransactionLine { DrugId = l.DrugId, DrugLot = l.DrugLot, LotNo = l.LotNo, ExpiryDate = l.ExpiryDate, Quantity = -l.Quantity, UnitCost = l.UnitCost });
+        }
+        _db.StockTransactions.Add(tx);
+        await _db.SaveChangesAsync();
     }
 
     public async Task<StockTransaction> TransferAsync(int fromId, int toId, IReadOnlyCollection<QtyLineInput> lines, string? note)

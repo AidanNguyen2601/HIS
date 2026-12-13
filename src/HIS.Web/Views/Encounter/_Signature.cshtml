@@ -1,0 +1,47 @@
+@model EncounterWorkspace
+@{
+    var e = Model.Encounter;
+    var active = Model.Signatures.FirstOrDefault(s => s.RevokedAt == null);
+    var canRevoke = active != null && (active.SignedById == User.GetUserId() || User.InAny(AppRoles.Managers))
+                    && User.InAny(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Doctor);
+}
+<div class="card mb-3 no-print">
+    <div class="card-body py-2 d-flex flex-wrap gap-3 align-items-center">
+        @if (active != null)
+        {
+            <span class="badge text-bg-success">Đã ký xác nhận – đã khóa</span>
+            <span class="small">@active.SignerName · @active.SignedAt.ToDateTime() · mã kiểm tra <code>@active.ContentHash[..16]</code></span>
+            @if (Model.SignatureIntact == false)
+            {
+                <span class="badge text-bg-danger">Nội dung không còn khớp với bản đã ký</span>
+            }
+        }
+        else
+        {
+            <span class="small text-muted">Bệnh án chưa ký xác nhận.</span>
+        }
+        @if (User.InAny(AppRoles.MedicalRecord))
+        {
+            <a class="small ms-auto" asp-controller="Record" asp-action="Changes" asp-route-id="@e.Id">Lịch sử sửa đổi</a>
+        }
+    </div>
+    @if (Model.CanSign)
+    {
+        <form asp-controller="Record" asp-action="Sign" asp-route-id="@e.Id" method="post" class="card-footer d-flex flex-wrap gap-2 align-items-center" data-confirm="Ký xác nhận và khóa nội dung chuyên môn của bệnh án?">
+            <input type="password" name="password" class="form-control form-control-sm" style="max-width:240px" placeholder="Nhập lại mật khẩu của bạn" autocomplete="current-password" required />
+            <button class="btn btn-sm btn-primary">Ký xác nhận bệnh án</button>
+        </form>
+    }
+    @if (canRevoke)
+    {
+        <form asp-controller="Record" asp-action="Revoke" asp-route-id="@e.Id" method="post" class="card-footer d-flex flex-wrap gap-2 align-items-center" data-confirm="Hủy chữ ký và mở lại bệnh án để sửa?">
+            <input name="reason" class="form-control form-control-sm" style="max-width:320px" placeholder="Lý do hủy chữ ký" maxlength="300" required />
+            <input type="password" name="password" class="form-control form-control-sm" style="max-width:240px" placeholder="Mật khẩu của bạn" autocomplete="current-password" required />
+            <button class="btn btn-sm btn-outline-danger">Hủy chữ ký</button>
+        </form>
+    }
+    @foreach (var s in Model.Signatures.Where(s => s.RevokedAt != null))
+    {
+        <div class="card-footer small text-muted">Chữ ký của @s.SignerName (@s.SignedAt.ToDateTime()) đã bị @s.RevokedBy?.DisplayName hủy lúc @s.RevokedAt.ToDateTime(): @s.RevokeReason</div>
+    }
+</div>

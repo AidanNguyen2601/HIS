@@ -32,7 +32,12 @@
                 <td class="small">@e.Reason @if (e.MainIcd != null) { <div class="text-muted">@e.MainIcd.Code @e.MainIcd.Name</div> }</td>
                 <td>@if (c.Total > 0) { <span class="badge @(c.Done == c.Total ? "text-bg-success" : "text-bg-warning")">@c.Done/@c.Total có KQ</span> }</td>
                 <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span> <small class="text-muted">@e.Doctor?.DisplayName</small></td>
-                <td class="text-end"><a class="btn btn-sm btn-primary" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@(e.Status == EncounterStatus.Waiting ? "Khám" : "Mở")</a></td>
+                <td class="text-end text-nowrap">
+                    @if (e.Status is EncounterStatus.Waiting or EncounterStatus.InExam)
+                    {
+                        <form asp-controller="Queue" asp-action="Call" method="post" class="d-inline"><input type="hidden" name="encounterId" value="@e.Id" /><button class="btn btn-sm btn-outline-secondary">Gọi</button></form>
+                    }
+                    <a class="btn btn-sm btn-primary" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@(e.Status == EncounterStatus.Waiting ? "Khám" : "Mở")</a></td>
             </tr>
         }
         @if (!Model.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">Không có người bệnh.</td></tr> }

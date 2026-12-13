@@ -1,0 +1,37 @@
+@model List<Surgery>
+@{
+    ViewData["Title"] = "Phẫu thuật – thủ thuật";
+    var date = (DateTime)ViewBag.Date;
+    var pending = (List<ServiceOrderItem>)ViewBag.Unscheduled;
+}
+<form class="toolbar" method="get"><input type="date" name="date" value="@date.Iso()" class="form-control" style="max-width:200px" onchange="this.form.submit()" /></form>
+<div class="card mb-3"><div class="card-header">Lịch ngày @date.ToDate()</div><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Giờ</th><th>Phòng</th><th>Người bệnh</th><th>Phẫu thuật / thủ thuật</th><th>Ekip</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td class="fw-bold text-nowrap">@s.ScheduledAt.ToTime() – @s.ScheduledAt.AddMinutes(s.DurationMinutes).ToTime()</td><td>@s.OperatingRoom!.Name</td>
+                <td>@s.Encounter!.Patient!.FullName<br /><small class="text-muted">@s.Encounter.Number</small></td><td>@s.ServiceOrderItem!.ServiceItem!.Name</td>
+                <td class="small">@foreach (var m in s.Members.OrderBy(m => m.Role)) { <div>@m.Role.GetDisplayName(): @m.User!.DisplayName</div> }</td>
+                <td><span class="badge @(s.Status == SurgeryStatus.Completed ? "text-bg-success" : s.Status == SurgeryStatus.InProgress ? "text-bg-primary" : s.Status == SurgeryStatus.Cancelled ? "text-bg-dark" : "text-bg-secondary")">@s.Status.GetDisplayName()</span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@s.Id">Mở</a></td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-muted text-center py-4">Chưa có ca nào trong ngày.</td></tr> }
+        </tbody>
+    </table>
+</div></div>
+<div class="card"><div class="card-header">Chỉ định chờ lên lịch (@pending.Count)</div>
+    <table class="table table-sm mb-0">
+        <tbody>
+        @foreach (var i in pending)
+        {
+            <tr><td>@i.ServiceOrder!.OrderedAt.ToDateTime()</td><td>@i.ServiceOrder.Encounter!.Patient!.FullName <small class="text-muted">@i.ServiceOrder.Encounter.Number</small></td><td>@i.ServiceItem!.Name</td>
+                <td class="text-end"><a class="btn btn-sm btn-primary" asp-action="Schedule" asp-route-id="@i.Id">Lên lịch</a></td></tr>
+        }
+        @if (!pending.Any()) { <tr><td class="text-muted">Không có. Bác sĩ chỉ định dịch vụ nhóm "Thủ thuật, phẫu thuật" để đưa vào đây.</td></tr> }
+        </tbody>
+    </table>
+</div>

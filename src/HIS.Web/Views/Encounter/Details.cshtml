@@ -1,4 +1,5 @@
 @model EncounterWorkspace
+@inject Microsoft.Extensions.Options.IOptions<HIS.Web.Services.AiSettings> Ai
 @{
     var e = Model.Encounter;
     var p = e.Patient!;
@@ -32,12 +33,30 @@
             <span class="badge fs-6 @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span>
             <div class="mt-1 no-print">
                 <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? "Giấy ra viện / tóm tắt" : "Tóm tắt khám")</a>
+                @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Supply" asp-action="Use" asp-route-id="@e.Id">Vật tư</a> }
+                @if (Ai.Value.Enabled && isDoctor) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Ai" asp-action="Summary" asp-route-id="@e.Id">Nháp tóm tắt (AI)</a> }
                 @if (User.InAny(AppRoles.Finance)) { <a class="btn btn-sm btn-outline-primary" asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">Viện phí</a> }
             </div>
         </div>
     </div>
     @if (!string.IsNullOrEmpty(p.Allergies)) { <div class="allergy">⚠ DỊ ỨNG: @p.Allergies</div> }
 </div>
+
+@if (Model.Alerts.Any())
+{
+    <div class="mb-3">
+        @foreach (var a in Model.Alerts)
+        {
+            <div class="alert alert-@a.Level py-2 mb-1"><b>⚠ @a.Title</b> – @a.Detail</div>
+        }
+        <div class="small text-muted">Cảnh báo tự động theo quy tắc, không thay cho đánh giá của bác sĩ.</div>
+    </div>
+}
+
+@if (Model.Signatures.Any() || RecordService.IsFinished(e))
+{
+    <partial name="_Signature" model="Model" />
+}
 
 <div class="row g-3">
 <div class="col-xl-9">
@@ -56,14 +75,14 @@
         <div class="card-body">
             @if (Model.Vitals.Any())
             {
-                <table class="table table-sm small mb-2">
-                    <thead><tr><th>Thời gian</th><th>Mạch</th><th>Nhiệt độ</th><th>Huyết áp</th><th>Nhịp thở</th><th>SpO2</th><th>Cân nặng</th><th>Chiều cao</th><th>BMI</th><th>Người đo</th></tr></thead>
+                <div class="table-responsive"><table class="table table-sm small mb-2">
+                    <thead><tr><th>Thời gian</th><th>Mạch</th><th>Nhiệt độ</th><th>Huyết áp</th><th>Nhịp thở</th><th>SpO2</th><th>Cân nặng</th><th>Chiều cao</th><th>BMI</th><th>NEWS2</th><th>Người đo</th></tr></thead>
                     @foreach (var v in Model.Vitals.Take(6))
                     {
                         <tr><td>@v.MeasuredAt.ToDateTime()</td><td>@v.Pulse</td><td class="@(v.Temperature >= 38 ? "bad" : "")">@v.Temperature.Raw()</td><td class="@(v.Systolic >= 140 ? "bad" : "")">@v.BloodPressure</td><td>@v.RespiratoryRate</td>
-                            <td class="@(v.SpO2 < 94 ? "bad" : "")">@v.SpO2</td><td>@v.Weight.Raw()</td><td>@v.Height.Raw()</td><td>@v.Bmi.Raw()</td><td>@v.MeasuredBy?.FullName</td></tr>
+                            <td class="@(v.SpO2 < 94 ? "bad" : "")">@v.SpO2</td><td>@v.Weight.Raw()</td><td>@v.Height.Raw()</td><td>@v.Bmi.Raw()</td><td>@(p.Age >= 16 ? ClinicalDecision.News2(v)?.Score : null)@(v.OnOxygen ? " · O₂" : "")</td><td>@v.MeasuredBy?.FullName</td></tr>
                     }
-                </table>
+                </table></div>
             }
             @if (Model.CanEdit)
             {
@@ -77,20 +96,33 @@
                     <div class="col"><label class="form-label small">Cân nặng</label><input name="Weight" type="number" step="0.1" class="form-control form-control-sm" min="0.5" max="300" /></div>
                     <div class="col"><label class="form-label small">Chiều cao</label><input name="Height" type="number" step="0.1" class="form-control form-control-sm" min="30" max="250" /></div>
                     <div class="col-auto"><button class="btn btn-sm btn-outline-primary">Ghi</button></div>
+                    <div class="col-12 d-flex gap-3 small">
+                        <label class="form-check-label"><input type="checkbox" name="OnOxygen" value="true" class="form-check-input me-1" />Đang thở oxy</label>
+                        <label class="form-check-label"><input type="checkbox" name="ReducedConsciousness" value="true" class="form-check-input me-1" />Giảm ý thức / lú lẫn mới</label>
+                    </div>
                 </form>
             }
         </div>
     </div>
 
     <div class="card mb-3"><div class="card-header">Khám bệnh & chẩn đoán</div><div class="card-body">
+        @if (ViewBag.ExamConflict is Dictionary<string, string?> others)
+        {
+            <div class="alert alert-danger">
+                <b>Chưa lưu:</b> người khác vừa sửa phần khám của hồ sơ này. Nội dung bạn nhập vẫn còn trong ô bên dưới.
+                Đối chiếu với bản đang lưu, gộp lại rồi bấm lưu lần nữa.
+                <ul class="small mb-0 mt-2">@foreach (var o in others.Where(o => !string.IsNullOrWhiteSpace(o.Value))) { <li><b>@o.Key:</b> @o.Value</li> }</ul>
+            </div>
+        }
         <form asp-action="Exam" asp-route-id="@e.Id" method="post">
+            <input type="hidden" name="stamp" value="@(ViewBag.ExamStamp ?? HIS.Web.Controllers.EncounterController.ExamStamp(e))" />
             <fieldset disabled="@(!Model.CanEdit)">
             <div class="row g-2">
                 <div class="col-12"><label class="form-label">Lý do vào viện / đến khám</label><input name="reason" value="@e.Reason" class="form-control" /></div>
                 <div class="col-md-6"><label class="form-label">Bệnh sử – tiền sử</label><textarea name="history" rows="4" class="form-control">@e.History</textarea></div>
                 <div class="col-md-6"><label class="form-label">Khám lâm sàng</label><textarea name="examination" rows="4" class="form-control">@e.Examination</textarea></div>
                 <div class="col-md-5"><label class="form-label">Chẩn đoán chính (ICD-10) <span class="text-danger">*</span></label>
-                    <input name="mainIcd" value="@(e.MainIcd == null ? "" : e.MainIcd.Code + " – " + e.MainIcd.Name)" class="form-control" list="icdList" data-icd autocomplete="off" placeholder="Gõ mã hoặc tên bệnh" /></div>
+                    <input name="mainIcd" value="@(ViewBag.MainIcdText ?? (e.MainIcd == null ? "" : e.MainIcd.Code + " – " + e.MainIcd.Name))" class="form-control" list="icdList" data-icd autocomplete="off" placeholder="Gõ mã hoặc tên bệnh" /></div>
                 <div class="col-md-3"><label class="form-label">Bệnh kèm theo (mã, cách nhau ;)</label><input name="secondaryIcds" value="@e.SecondaryIcds" class="form-control text-uppercase" placeholder="VD: E11;E78.5" /></div>
                 <div class="col-md-4"><label class="form-label">Chẩn đoán (mô tả)</label><input name="diagnosisText" value="@e.DiagnosisText" class="form-control" /></div>
             </div>

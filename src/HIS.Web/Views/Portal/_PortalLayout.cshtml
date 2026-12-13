@@ -1,0 +1,32 @@
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Cổng người bệnh</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="border-bottom bg-white">
+        <div class="container py-2 d-flex flex-wrap gap-3 align-items-center" style="max-width:900px">
+            <div class="fw-bold">@Cfg.Value.HospitalName</div>
+            @if (ViewBag.Patient is Patient patient)
+            {
+                <a asp-controller="Portal" asp-action="Index">Lịch sử khám</a>
+                <a asp-controller="Portal" asp-action="Appointments">Lịch hẹn</a>
+                <span class="ms-auto small">@patient.FullName · @patient.Code</span>
+                <form asp-controller="Portal" asp-action="Logout" method="post"><button class="btn btn-sm btn-outline-secondary">Đăng xuất</button></form>
+            }
+        </div>
+    </header>
+    <main class="container py-3" style="max-width:900px">
+        @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+        @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+        @RenderBody()
+        <div class="small text-muted mt-4">Cần hỗ trợ, liên hệ @Cfg.Value.Phone. Trường hợp cấp cứu, gọi 115.</div>
+    </main>
+</body>
+</html>

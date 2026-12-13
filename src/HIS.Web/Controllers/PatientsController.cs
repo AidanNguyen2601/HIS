@@ -47,6 +47,11 @@ public class PatientsController : Controller
         ViewBag.Audit = User.InAny(AppRoles.Managers)
             ? await _db.AuditLogs.Where(a => a.PatientId == id).OrderByDescending(a => a.At).Take(50).ToListAsync()
             : new List<AuditLog>();
+        ViewBag.Consents = await _db.PatientConsents.Include(c => c.RecordedBy).Where(c => c.PatientId == id).OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToListAsync();
+        ViewBag.Portal = await _db.PortalAccounts.FirstOrDefaultAsync(a => a.PatientId == id);
+        ViewBag.Changes = User.InAny(AppRoles.Managers)
+            ? await _db.RecordChanges.Where(c => c.PatientId == id && c.Entity == nameof(Patient)).OrderByDescending(c => c.At).Take(50).ToListAsync()
+            : new List<RecordChange>();
         await _audit.LogAsync("Xem hồ sơ bệnh nhân", "Patient", id, id);
         return View(p);
     }

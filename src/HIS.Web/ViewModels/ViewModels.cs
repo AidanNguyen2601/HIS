@@ -9,14 +9,13 @@ public class LoginViewModel
 {
     [Required(ErrorMessage = "Nhập tên đăng nhập")][Display(Name = "Tên đăng nhập")] public string Username { get; set; } = string.Empty;
     [Required(ErrorMessage = "Nhập mật khẩu")][DataType(DataType.Password)][Display(Name = "Mật khẩu")] public string Password { get; set; } = string.Empty;
-    [Display(Name = "Ghi nhớ đăng nhập")] public bool RememberMe { get; set; }
     public string? ReturnUrl { get; set; }
 }
 
 public class ChangePasswordViewModel
 {
     [Required(ErrorMessage = "Nhập mật khẩu hiện tại")][DataType(DataType.Password)][Display(Name = "Mật khẩu hiện tại")] public string CurrentPassword { get; set; } = string.Empty;
-    [Required(ErrorMessage = "Nhập mật khẩu mới")][StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu mới")] public string NewPassword { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Nhập mật khẩu mới")][StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu tối thiểu 8 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu mới")] public string NewPassword { get; set; } = string.Empty;
     [Required(ErrorMessage = "Nhập lại mật khẩu mới")][Compare(nameof(NewPassword), ErrorMessage = "Mật khẩu nhập lại không khớp")][DataType(DataType.Password)][Display(Name = "Nhập lại mật khẩu mới")] public string ConfirmPassword { get; set; } = string.Empty;
 }
 
@@ -31,12 +30,14 @@ public class UserFormViewModel
     [Display(Name = "Khoa / phòng")] public int? DepartmentId { get; set; }
     [StringLength(20)][Display(Name = "Điện thoại")] public string? Phone { get; set; }
     [Display(Name = "Đang hoạt động")] public bool IsActive { get; set; } = true;
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu (để trống nếu không đổi)")] public string? Password { get; set; }
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu tối thiểu 8 ký tự")][DataType(DataType.Password)][Display(Name = "Mật khẩu (để trống nếu không đổi)")] public string? Password { get; set; }
 }
 
 /// <summary>Form tiếp đón: thông tin hành chính + đăng ký khám</summary>
 public class ReceptionViewModel
 {
+    /// <summary>Lịch hẹn đang được tiếp đón</summary>
+    public int? AppointmentId { get; set; }
     public Patient Patient { get; set; } = new() { DateOfBirth = new DateTime(1990, 1, 1) };
     [Display(Name = "Đối tượng")] public PatientCategory Category { get; set; } = PatientCategory.Bhyt;
     [Display(Name = "Số thẻ BHYT")] public string? CardNo { get; set; }
@@ -53,6 +54,8 @@ public class ReceptionViewModel
 
 public class VitalInput
 {
+    public bool OnOxygen { get; set; }
+    public bool ReducedConsciousness { get; set; }
     public int? Pulse { get; set; }
     public decimal? Temperature { get; set; }
     public int? Systolic { get; set; }
@@ -73,6 +76,7 @@ public class RxLine
 /// <summary>Toàn bộ dữ liệu bệnh án một hồ sơ (dùng cho màn hình khám / điều trị)</summary>
 public class EncounterWorkspace
 {
+    public List<HIS.Web.Services.ClinicalAlert> Alerts { get; set; } = new();
     public Encounter Encounter { get; set; } = null!;
     public List<VitalSign> Vitals { get; set; } = new();
     public List<ServiceOrder> Orders { get; set; } = new();
@@ -93,6 +97,10 @@ public class EncounterWorkspace
     public int PendingRxDays { get; set; } = 5;
     public string? PendingRxNote { get; set; }
     public bool CanEdit { get; set; }
+    public List<EncounterSignature> Signatures { get; set; } = new();
+    /// <summary>null = chưa ký; false = nội dung khác bản đã ký</summary>
+    public bool? SignatureIntact { get; set; }
+    public bool CanSign { get; set; }
 }
 
 public class DashboardViewModel

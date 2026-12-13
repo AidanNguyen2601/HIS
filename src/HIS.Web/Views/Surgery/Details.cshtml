@@ -1,0 +1,45 @@
+@model Surgery
+@{
+    var e = Model.Encounter!;
+    ViewData["Title"] = Model.ServiceOrderItem!.ServiceItem!.Name;
+    var canOperate = User.InAny(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Doctor);
+}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
+    <div><div class="fs-5 fw-bold">@e.Patient!.FullName</div><small class="text-muted">@e.Number · @e.Patient.Gender.GetDisplayName() · @e.Patient.AgeText</small>
+        @if (!string.IsNullOrEmpty(e.Patient.Allergies)) { <div class="text-danger small fw-semibold">DỊ ỨNG: @e.Patient.Allergies</div> }</div>
+    <div class="small">@Model.OperatingRoom!.Name<br />@Model.ScheduledAt.ToDateTime() · @Model.DurationMinutes phút</div>
+    <div class="small">@foreach (var m in Model.Members.OrderBy(m => m.Role)) { <div>@m.Role.GetDisplayName(): <b>@m.User!.DisplayName</b></div> }</div>
+    <div class="ms-auto text-end"><span class="badge fs-6 text-bg-secondary">@Model.Status.GetDisplayName()</span>
+        <div class="mt-1"><a class="btn btn-sm btn-outline-secondary" asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">Bệnh án</a>
+            <a class="btn btn-sm btn-outline-primary" asp-controller="Supply" asp-action="Use" asp-route-id="@e.Id">Vật tư tiêu hao</a></div></div>
+</div></div>
+
+<div class="card" style="max-width:900px"><div class="card-body">
+    <div class="small mb-2">Chẩn đoán trước mổ: @Model.PreDiagnosis · Vô cảm: @Model.AnesthesiaMethod</div>
+    @if (Model.Status == SurgeryStatus.Scheduled)
+    {
+        <div class="d-flex gap-2">
+            @if (canOperate) { <form asp-action="Start" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary">Bắt đầu</button></form> }
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Hủy lịch ca này?"><button class="btn btn-outline-danger">Hủy lịch</button></form>
+        </div>
+    }
+    else if (Model.Status == SurgeryStatus.InProgress && canOperate)
+    {
+        <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="row g-2">
+            <div class="col-12"><label class="form-label">Chẩn đoán sau mổ</label><input name="postDiagnosis" class="form-control" maxlength="500" value="@Model.PreDiagnosis" required /></div>
+            <div class="col-12"><label class="form-label">Phương pháp vô cảm</label><input name="anesthesia" class="form-control" maxlength="100" value="@Model.AnesthesiaMethod" /></div>
+            <div class="col-12"><label class="form-label">Tường trình</label><textarea name="report" rows="6" class="form-control" maxlength="4000" required></textarea></div>
+            <div class="col-12"><label class="form-label">Tai biến, biến chứng</label><input name="complications" class="form-control" maxlength="1000" /></div>
+            <div class="col-12"><button class="btn btn-success">Hoàn thành ca</button></div>
+        </form>
+    }
+    else if (Model.Status == SurgeryStatus.Completed)
+    {
+        <dl class="info mb-0">
+            <dt>Thời gian thực hiện</dt><dd>@Model.StartedAt.ToDateTime() → @Model.EndedAt.ToDateTime()</dd>
+            <dt>Chẩn đoán sau mổ</dt><dd>@Model.PostDiagnosis</dd>
+            <dt>Tường trình</dt><dd class="pre">@Model.Report</dd>
+            <dt>Tai biến, biến chứng</dt><dd>@(string.IsNullOrEmpty(Model.Complications) ? "Không ghi nhận" : Model.Complications)</dd>
+        </dl>
+    }
+</div></div>

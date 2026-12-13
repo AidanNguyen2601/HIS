@@ -4,3 +4,4 @@ obj/
 .env
 deploy.log
 *.user
+backups/
