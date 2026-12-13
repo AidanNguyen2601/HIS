@@ -1,0 +1,44 @@
+@model CheckoutInfo
+@{ Layout = "_AuthLayout"; ViewData["Title"] = L("Bảo hiểm và thanh toán"); var coverage = Model.Coverage ?? "bhyt"; }
+<div class="container" style="max-width:560px">
+    <h5 class="text-center text-white mb-3">@L("Bảo hiểm và thanh toán")</h5>
+    @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+    <div class="card mb-3"><div class="card-body">
+        <div class="fw-bold">@Model.Number · @Model.ScheduledAt.ToDateTime()</div>
+        <div>@Model.Specialty · @Model.Doctor</div>
+        <div class="small text-muted">@Model.Room</div>
+    </div></div>
+    @if (Model.Paid > 0)
+    {
+        <div class="alert alert-success">@L("Đã thanh toán {0} đ.", Model.Paid.ToMoney())</div>
+    }
+    else if (!Model.Open)
+    {
+        <div class="alert alert-secondary">@L("Lịch hẹn này không còn chờ khám.")</div>
+    }
+    else
+    {
+        if (Model.Coverage != null)
+        {
+            <div class="alert alert-info">@(Model.Amount <= 0 ? L("Không phải trả trước. Mang thẻ BHYT khi đến khám.") : L("Cần trả {0} đ. Bạn có thể thanh toán trực tuyến hoặc tại quầy.", Model.Amount.ToMoney()))</div>
+        }
+        <form asp-action="Index" method="post" class="card"><div class="card-body row g-3">
+            <input type="hidden" name="token" value="@ViewBag.Token" />
+            <div class="col-12">
+                <label class="form-check"><input class="form-check-input" type="radio" name="coverage" value="bhyt" checked="@(coverage == "bhyt")" /> <b>BHYT</b></label>
+                <input class="form-control mt-1" name="cardNo" value="@Model.CardNo" maxlength="20" placeholder="@L("Số thẻ BHYT (15 ký tự)")" />
+                <div class="small text-muted">@L("Trả phần cùng chi trả, tạm tính theo đúng tuyến và chốt lại khi khám.")</div>
+            </div>
+            <div class="col-12">
+                <label class="form-check"><input class="form-check-input" type="radio" name="coverage" value="private" checked="@(coverage == "private")" /> <b>@L("Bảo hiểm tư nhân")</b></label>
+                <div class="row g-2 mt-0">
+                    <div class="col-7"><input class="form-control" name="insurer" value="@Model.Insurer" maxlength="100" placeholder="@L("Công ty bảo hiểm")" /></div>
+                    <div class="col-5"><input class="form-control" name="policyNo" value="@Model.PolicyNo" maxlength="50" placeholder="@L("Số hợp đồng / thẻ")" /></div>
+                </div>
+                <div class="small text-muted">@L("Trả {0} đ, sau đó tự yêu cầu công ty bảo hiểm chi trả.", Model.FeeAmount.ToMoney())</div>
+            </div>
+            <div class="col-12"><button class="btn btn-primary w-100">@(Model.Online ? L("Tiếp tục thanh toán") : L("Lưu lựa chọn"))</button></div>
+            @if (!Model.Online) { <div class="col-12 small text-muted">@L("Bệnh viện chưa mở thanh toán trực tuyến; thanh toán tại quầy khi đến khám.")</div> }
+        </div></form>
+    }
+</div>

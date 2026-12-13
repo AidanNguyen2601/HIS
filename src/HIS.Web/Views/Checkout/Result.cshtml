@@ -1,0 +1,11 @@
+@model PaymentOrder
+@{ Layout = "_AuthLayout"; ViewData["Title"] = L("Kết quả thanh toán"); var paid = Model.Status != PaymentOrderStatus.Failed; }
+<div class="container" style="max-width:420px">
+    <div class="card"><div class="card-body text-center">
+        <h4 class="@(paid ? "text-success" : "text-danger")">@(paid ? L("Thanh toán thành công") : L("Thanh toán không thành công"))</h4>
+        <h3 class="my-3">@Model.Amount.ToMoney() đ</h3>
+        <div class="small text-muted mb-3">@Model.TxnRef</div>
+        <a class="btn btn-primary" asp-action="Index" asp-route-token="@ViewBag.Token">@L("Xem lịch hẹn")</a>
+        <div class="small text-muted mt-2">@L("Đặt từ ứng dụng: quay lại ứng dụng để xem kết quả.")</div>
+    </div></div>
+</div>

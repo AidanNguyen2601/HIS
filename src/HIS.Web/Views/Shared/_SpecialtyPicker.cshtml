@@ -1,0 +1,15 @@
+@model SpecialtyPicker
+@*  Đặt lịch của người bệnh: chuyên khoa -> bác sĩ (có ảnh) -> ngày -> khung giờ; booking.js điền roomId và scheduledAt. *@
+<div class="col-12" data-specialty-picker data-days="@Model.Days" data-full="@L("Đã hết")" data-no-days="@L("Không còn ngày khám.")"
+     data-no-slots="@L("Ngày này không còn khung giờ. Chọn ngày khác.")" data-pick="@L("Chọn bác sĩ và khung giờ.")">
+    <label class="form-label">@L("Chuyên khoa")</label>
+    <select class="form-select mb-2" data-part="specialty" required>
+        <option value="">@L("— Chọn chuyên khoa —")</option>
+        @foreach (var s in Model.Specialties) { <option value="@s.Id">@s.Name – @s.Fee.ToMoney() đ</option> }
+    </select>
+    <div class="list-group mb-2" data-part="doctors"></div>
+    <div class="d-none" data-part="day"><label class="form-label">@L("Ngày khám")</label><select class="form-select mb-2"></select></div>
+    <div class="d-none" data-part="slots"><div class="form-label">@L("Khung giờ")</div><div class="d-flex flex-wrap gap-2" data-list></div></div>
+    <input type="hidden" name="doctorId" /><input type="hidden" name="roomId" /><input type="hidden" name="scheduledAt" />
+    <noscript><div class="alert alert-warning">@L("Trình duyệt cần bật JavaScript để đặt lịch.")</div></noscript>
+</div>

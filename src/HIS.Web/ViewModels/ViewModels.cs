@@ -128,5 +128,8 @@ public class DashboardViewModel
     public List<(string Label, int Count)> TopIcd { get; set; } = new();
 }
 
+/// <summary>Bộ chọn chuyên khoa, bác sĩ, khung giờ (Views/Shared/_SpecialtyPicker.cshtml)</summary>
+public record SpecialtyPicker(List<HIS.Web.Services.SpecialtyChoice> Specialties, int Days);
+
 /// <summary>Cấu hình bộ chọn bác sĩ, ngày, khung giờ (Views/Shared/_SlotPicker.cshtml)</summary>
 public record SlotPicker(string TimeLabel, string Column, int Days, bool DoctorOptional = false, string SlotsClass = "col-12");

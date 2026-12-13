@@ -139,6 +139,7 @@ public class PortalController : Controller
         var me = await MeAsync();
         if (me == null) return await SignOutToLoginAsync();
         ViewBag.Patient = me;
+        ViewBag.Specialties = await HttpContext.RequestServices.GetRequiredService<AppointmentService>().SpecialtiesAsync();
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
         return View(await _db.Appointments.Include(a => a.Room).Include(a => a.Doctor).Where(a => a.PatientId == me.Id).OrderByDescending(a => a.ScheduledAt).Take(30).ToListAsync());
     }
@@ -153,6 +154,7 @@ public class PortalController : Controller
         {
             var a = await _portal.BookAsync(me.Id, roomId, scheduledAt, phone, reason, doctorId);
             TempData["Success"] = L("Đã đặt lịch {0} lúc {1}.", a.Number, a.ScheduledAt.ToDateTime());
+            if (a.PayToken != null) return RedirectToAction("Index", "Checkout", new { token = a.PayToken });
         }
         catch (BusinessException ex) { this.Rollback(_db); TempData["Error"] = ex.Message; }
         return RedirectToAction(nameof(Appointments));

@@ -14,6 +14,7 @@ namespace HIS.Web.Controllers;
 
 public record LoginRequest(string? PatientCode, string? Password);
 public record ActivateRequest(string? PatientCode, DateTime? DateOfBirth, string? ActivationCode, string? Password);
+public record CheckoutRequest(string? Coverage, string? CardNo, string? Insurer, string? PolicyNo);
 public record PasswordRequest(string? CurrentPassword, string? NewPassword);
 public record BookRequest(int RoomId, DateTime ScheduledAt, string? Phone, string? Reason, int? DoctorId = null);
 public record GuestBookRequest(string? FullName, string? Phone, int RoomId, DateTime ScheduledAt, string? Reason, int? DoctorId = null);
@@ -62,14 +63,35 @@ public class PatientApiController : Controller
     public async Task<IActionResult> Rooms() => Ok(await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code)
         .Select(r => new { r.Id, r.Name, department = r.Department!.Name }).ToListAsync());
 
-    /// <summary>Bác sĩ có lịch khám tại phòng, kèm các ngày còn nhận lịch</summary>
+    [HttpGet("specialties"), AllowAnonymous]
+    public async Task<IActionResult> Specialties() => Ok(await _appointments.SpecialtiesAsync());
+
+    /// <summary>Bác sĩ theo chuyên khoa hoặc theo phòng, kèm ảnh và các ngày còn nhận lịch</summary>
     [HttpGet("doctors"), AllowAnonymous]
-    public async Task<IActionResult> Doctors(int roomId) =>
-        Ok(await _appointments.DoctorsAsync(roomId, PortalService.BookingDaysAhead));
+    public async Task<IActionResult> Doctors(int? roomId, int? specialtyId) =>
+        Ok(await _appointments.DoctorsAsync(roomId, PortalService.BookingDaysAhead, specialtyId));
 
     [HttpGet("slots"), AllowAnonymous]
-    public async Task<IActionResult> Slots(int doctorId, int roomId, DateTime date) =>
-        Ok((await _appointments.SlotsAsync(doctorId, date)).Where(s => s.RoomId == roomId).Select(s => new { s.At, s.Left }));
+    public async Task<IActionResult> Slots(int doctorId, int? roomId, DateTime date) =>
+        Ok((await _appointments.SlotsAsync(doctorId, date)).Where(s => roomId == null || s.RoomId == roomId)
+            .Select(s => new { s.At, s.Left, s.RoomId, s.Room }));
+
+    // Bước sau khi đặt: ai giữ mã thanh toán của lịch thì làm được, kể cả khách chưa có tài khoản
+    [HttpGet("checkout/{token}"), AllowAnonymous]
+    public async Task<IActionResult> Checkout(string token, [FromServices] CheckoutService checkout) =>
+        await checkout.GetAsync(token) is { } info ? Ok(info) : NotFound();
+
+    [HttpPost("checkout/{token}"), AllowAnonymous, EnableRateLimiting(PublicPages.RateLimit)]
+    public async Task<IActionResult> Checkout(string token, CheckoutRequest request, [FromServices] CheckoutService checkout)
+    {
+        try
+        {
+            var (amount, payUrl) = await checkout.ChooseAsync(token, request.Coverage, request.CardNo, request.Insurer, request.PolicyNo,
+                $"{Request.Scheme}://{Request.Host}{Request.PathBase}", HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
+            return Ok(new { amount, payUrl });
+        }
+        catch (BusinessException ex) { this.Rollback(_db); return Error(400, ex.Message); }
+    }
 
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting(PortalAuth.RateLimit)]
     public async Task<IActionResult> Login(LoginRequest request)
@@ -97,7 +119,7 @@ public class PatientApiController : Controller
         try
         {
             var a = await _portal.GuestBookAsync(request.FullName, request.Phone, request.RoomId, request.ScheduledAt, request.Reason, request.DoctorId);
-            return Ok(new { a.Number, a.ScheduledAt });
+            return Ok(new { a.Number, a.ScheduledAt, a.PayToken });
         }
         catch (BusinessException ex) { this.Rollback(_db); return Error(400, ex.Message); }
     }
@@ -268,9 +290,13 @@ public class PatientApiController : Controller
         var today = DateTime.Today;
         var tickets = await _db.QueueTickets.AsNoTracking().Where(t => t.Date == today && t.Appointment!.PatientId == PatientId)
             .Select(t => new { t.AppointmentId, t.Number }).ToListAsync();
+        var ids = list.Select(a => a.Id).ToList();
+        var paid = await _db.PaymentOrders.Where(o => ids.Contains(o.AppointmentId) && o.Status == PaymentOrderStatus.Paid)
+            .Select(o => new { o.AppointmentId, o.Amount }).ToListAsync();
         return Ok(list.Select(a => new
         {
-            a.Id, a.Number, a.ScheduledAt, room = a.Room!.Name, doctor = a.Doctor?.FullName, a.Reason, status = a.Status.GetDisplayName(),
+            a.Id, a.Number, a.ScheduledAt, room = a.Room!.Name, doctor = a.Doctor?.FullName, a.Reason,
+            payToken = a.PayToken, paid = paid.Where(o => o.AppointmentId == a.Id).Sum(o => o.Amount), status = a.Status.GetDisplayName(),
             ticket = tickets.FirstOrDefault(t => t.AppointmentId == a.Id)?.Number,
             canCancel = a.Status == AppointmentStatus.Booked && a.ScheduledAt > DateTime.Now,
             canCheckIn = _cfg.KioskEnabled && a.Status == AppointmentStatus.Booked && a.ScheduledAt.Date == today && !tickets.Any(t => t.AppointmentId == a.Id),
@@ -283,7 +309,7 @@ public class PatientApiController : Controller
         try
         {
             var a = await _portal.BookAsync(PatientId, request.RoomId, request.ScheduledAt, request.Phone, request.Reason, request.DoctorId);
-            return Ok(new { a.Id, a.Number, a.ScheduledAt });
+            return Ok(new { a.Id, a.Number, a.ScheduledAt, a.PayToken });
         }
         catch (BusinessException ex) { this.Rollback(_db); return Error(400, ex.Message); }
     }

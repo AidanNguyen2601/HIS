@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'booking.dart';
+import 'checkout.dart';
 
 /// Lịch hẹn của tôi: đặt, hủy, lấy số tiếp đón trong ngày
 class AppointmentsTab extends StatefulWidget {
@@ -47,6 +48,8 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
     final scheme = Theme.of(context).colorScheme;
     final ticket = a['ticket'] as int?;
     final active = a['canCancel'] == true || ticket != null;
+    final paid = (a['paid'] as num?) ?? 0;
+    final canPay = a['payToken'] != null && a['canCancel'] == true && paid == 0;
     final actions = a['canCheckIn'] == true || a['canCancel'] == true;
     return Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -63,6 +66,7 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
                 if (a['doctor'] != null) Text(a['doctor'] as String, style: TextStyle(color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 StatusChip(a['status'] as String, tone: active ? Tone.good : Tone.neutral),
+                if (paid > 0) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${app.tr('Đã thanh toán', 'Paid')} ${money(paid)}')),
               ]),
             ),
           ]),
@@ -89,6 +93,14 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   onPressed: () => _cancel(a, reload),
                   child: Text(app.tr('Hủy lịch', 'Cancel')),
+                ),
+              if (canPay)
+                TextButton(
+                  onPressed: () async {
+                    await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckoutScreen(token: a['payToken'] as String)));
+                    await reload();
+                  },
+                  child: Text(app.tr('Bảo hiểm, thanh toán', 'Insurance, payment')),
                 ),
               if (a['canCheckIn'] == true)
                 FilledButton.tonalIcon(

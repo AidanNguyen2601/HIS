@@ -22,6 +22,14 @@ public class Appointment
     /// <summary>Bác sĩ người bệnh chọn; để trống khi chỉ đặt theo phòng khám</summary>
     public int? DoctorId { get; set; }
     public AppUser? Doctor { get; set; }
+    /// <summary>Dịch vụ khám tính phí, chốt lúc đặt theo chuyên khoa của bác sĩ; trống thì không có bước thanh toán</summary>
+    public int? ServiceItemId { get; set; }
+    public ServiceItem? ServiceItem { get; set; }
+    [StringLength(32)] public string? PayToken { get; set; }
+    public Coverage Coverage { get; set; }
+    [StringLength(15)] public string? InsuranceCardNo { get; set; }
+    [StringLength(100)] public string? InsurerName { get; set; }
+    [StringLength(50)] public string? PolicyNo { get; set; }
     public DateTime ScheduledAt { get; set; }
     [StringLength(500)] public string? Reason { get; set; }
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Booked;

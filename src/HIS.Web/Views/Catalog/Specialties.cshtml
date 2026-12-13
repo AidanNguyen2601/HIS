@@ -1,0 +1,40 @@
+@model List<Specialty>
+@{
+    ViewData["Title"] = L("Chuyên khoa và ảnh bác sĩ");
+    var services = (List<ServiceItem>)ViewBag.Services;
+    var doctors = (List<AppUser>)ViewBag.Doctors;
+    var profiles = (Dictionary<int, DoctorProfile>)ViewBag.Profiles;
+}
+<div class="card mb-3"><div class="card-header">@L("Chuyên khoa")</div><div class="card-body">
+    @foreach (var s in Model.Append(new Specialty()))
+    {
+        <form asp-action="SaveSpecialty" method="post" class="row g-2 align-items-center mb-2">
+            <input type="hidden" name="id" value="@s.Id" />
+            <div class="col-md-4"><input name="name" class="form-control" value="@s.Name" maxlength="150" required placeholder="@L("Tên chuyên khoa mới")" /></div>
+            <div class="col-md-5"><select name="serviceItemId" class="form-select">
+                @foreach (var x in services) { <option value="@x.Id" selected="@(x.Id == s.ServiceItemId)">@x.Name – @x.FeePrice.ToMoney() / BHYT @x.BhytPrice.ToMoney()</option> }
+            </select></div>
+            <div class="col-md-2"><label class="form-check"><input type="checkbox" class="form-check-input" name="isActive" value="true" checked="@s.IsActive" /> @L("Đang áp dụng")</label></div>
+            <div class="col-md-1"><button class="btn @(s.Id == 0 ? "btn-primary" : "btn-outline-primary") w-100">@(s.Id == 0 ? L("Thêm") : L("Lưu"))</button></div>
+        </form>
+    }
+</div></div>
+<div class="card"><div class="card-header">@L("Bác sĩ")</div><div class="card-body">
+    @foreach (var d in doctors)
+    {
+        profiles.TryGetValue(d.Id, out var p);
+        <form asp-action="SaveDoctor" method="post" enctype="multipart/form-data" class="row g-2 align-items-center mb-2">
+            <input type="hidden" name="doctorId" value="@d.Id" />
+            <div class="col-md-1">
+                @if (p?.PhotoType != null) { <img src="~/Slots/Photo/@d.Id?v=@p.PhotoVersion" alt="@d.FullName" class="rounded-circle" style="width:48px;height:48px;object-fit:cover" /> }
+            </div>
+            <div class="col-md-3">@d.Title @d.FullName</div>
+            <div class="col-md-3"><select name="specialtyId" class="form-select">
+                <option value="">@L("— Chưa xếp chuyên khoa —")</option>
+                @foreach (var s in Model) { <option value="@s.Id" selected="@(s.Id == p?.SpecialtyId)">@s.Name</option> }
+            </select></div>
+            <div class="col-md-4"><input type="file" name="photo" class="form-control" accept="image/png,image/jpeg" /></div>
+            <div class="col-md-1"><button class="btn btn-outline-primary w-100">@L("Lưu")</button></div>
+        </form>
+    }
+</div></div>

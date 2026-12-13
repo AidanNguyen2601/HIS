@@ -404,6 +404,8 @@ flutter build apk --release --dart-define=HIS_URL=https://his.benhvien.vn
 | NearExpiryDays | Cảnh báo thuốc cận hạn | 90 |
 | Authority | Cơ quan chủ quản in trên mẫu giấy | SỞ Y TẾ TP. HỒ CHÍ MINH |
 | AppointmentSlotMinutes / AppointmentSlotCapacity | Độ dài khung giờ hẹn / số lượt mỗi phòng mỗi khung | 30 / 4 |
+| VnPayTmnCode / VnPayHashSecret / VnPayUrl | Thu phí khám trực tuyến qua VNPay khi đặt lịch theo chuyên khoa (Docker: `HIS_VNPAY_TMN_CODE`, `HIS_VNPAY_HASH_SECRET`, `HIS_VNPAY_URL` trong `.env`). Địa chỉ IPN khai với VNPay: `https://<máy chủ>/Checkout/VnPayIpn` | trống = chỉ trả tại quầy |
+| PaymentSimulator | Cổng thanh toán giả lập để chạy thử, không trừ tiền (Docker: `HIS_PAYMENT_SIMULATOR`); **không bật ở máy chủ thật** | tắt |
 | BankBin / BankAccountNo / BankAccountName | Tài khoản nhận tiền cho VietQR (Docker: `HIS_BANK_BIN`, `HIS_BANK_ACCOUNT`, `HIS_BANK_ACCOUNT_NAME` trong `.env`) | trống = tắt |
 | IntegrationApiKey | Khóa API tích hợp (Docker: `HIS_API_KEY`) | trống = tắt |
 | PortalEnabled | Bật cổng người bệnh (Docker: `HIS_PORTAL_ENABLED`) | false |

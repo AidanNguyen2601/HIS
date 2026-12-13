@@ -1,0 +1,26 @@
+@model List<PaymentOrder>
+@{ ViewData["Title"] = L("Thu trực tuyến"); var refundable = (HashSet<int>)ViewBag.Refundable; }
+<div class="card"><div class="table-responsive">
+    <table data-grid="online-payments" class="table table-sm table-hover mb-0">
+        <thead><tr><th>@L("Thời gian")</th><th>@L("Giao dịch")</th><th>@L("Cổng")</th><th>@L("Số hẹn")</th><th>@L("Người bệnh")</th><th class="num">@L("Số tiền")</th><th>@L("Phiếu thu")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var o in Model)
+        {
+            <tr>
+                <td>@o.PaidAt?.ToDateTime()</td><td>@o.TxnRef <small class="text-muted">@o.GatewayNo</small></td><td>@o.Gateway</td>
+                <td>@o.Appointment!.Number</td><td>@o.Appointment.FullName</td><td class="num">@o.Amount.ToMoney()</td><td>@o.Payment?.Number</td>
+                <td>@if (refundable.Contains(o.Id)) { <span class="badge text-bg-danger">@L("Cần hoàn tiền")</span> } else { <span class="badge text-bg-secondary">@o.Status.GetDisplayName()</span> }</td>
+                <td class="text-end">
+                    @if (refundable.Contains(o.Id))
+                    {
+                        <form asp-action="Refunded" method="post" class="d-inline" data-confirm="@L("Đã chuyển trả tiền cho người bệnh?")">
+                            <input type="hidden" name="id" value="@o.Id" /><button class="btn btn-sm btn-outline-danger">@L("Đã hoàn tiền")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="9" class="text-muted text-center py-4">@L("Chưa có giao dịch nào.")</td></tr> }
+        </tbody>
+    </table>
+</div></div>

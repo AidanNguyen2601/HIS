@@ -74,6 +74,10 @@ services:
       TZ: Asia/Ho_Chi_Minh
       # Để trống = tắt QR chuyển khoản / tắt API tích hợp (đặt trong .env)
       His__BankBin: "${HIS_BANK_BIN:-}"
+      His__VnPayTmnCode: "${HIS_VNPAY_TMN_CODE:-}"
+      His__VnPayHashSecret: "${HIS_VNPAY_HASH_SECRET:-}"
+      His__VnPayUrl: "${HIS_VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}"
+      His__PaymentSimulator: "${HIS_PAYMENT_SIMULATOR:-false}"
       His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
       His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
       His__IntegrationApiKey: "${HIS_API_KEY:-}"

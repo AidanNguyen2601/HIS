@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213125242_AddDaysOff";
+    public override string LastMigrationId => "20261213131640_AddSpecialtyAndOnlinePayment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -169,6 +169,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)");
 
+                b.Property<int>("Coverage")
+                    .HasColumnType("integer");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -186,6 +189,14 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(150)
                     .HasColumnType("character varying(150)");
 
+                b.Property<string>("InsuranceCardNo")
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)");
+
+                b.Property<string>("InsurerName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
                 b.Property<string>("Number")
                     .IsRequired()
                     .HasMaxLength(30)
@@ -194,10 +205,18 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("PatientId")
                     .HasColumnType("integer");
 
+                b.Property<string>("PayToken")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
                 b.Property<string>("Phone")
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
+
+                b.Property<string>("PolicyNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
 
                 b.Property<string>("Reason")
                     .HasMaxLength(500)
@@ -214,6 +233,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("ScheduledAt")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("ServiceItemId")
+                    .HasColumnType("integer");
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
@@ -237,9 +259,14 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PatientId");
 
+                b.HasIndex("PayToken")
+                    .IsUnique();
+
                 b.HasIndex("RoomId");
 
                 b.HasIndex("ScheduledAt");
+
+                b.HasIndex("ServiceItemId");
 
                 b.ToTable("Appointments");
             });
@@ -891,6 +918,31 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ToDepartmentId");
 
                 b.ToTable("DepartmentTransfers");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.DoctorProfile", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<byte[]>("Photo")
+                    .HasColumnType("bytea");
+
+                b.Property<string>("PhotoType")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<int>("PhotoVersion")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("SpecialtyId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SpecialtyId");
+
+                b.ToTable("DoctorProfiles");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.DoctorSchedule", b =>
@@ -1968,6 +2020,63 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Payments");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.PaymentOrder", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<int>("AppointmentId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Gateway")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("GatewayNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<DateTime?>("PaidAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("PaymentId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ResponseCode")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("TxnRef")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AppointmentId");
+
+                b.HasIndex("PaymentId");
+
+                b.HasIndex("TxnRef")
+                    .IsUnique();
+
+                b.ToTable("PaymentOrders");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.PortalAccount", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2528,6 +2637,32 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ServiceOrderId");
 
                 b.ToTable("OrderItems");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.Specialty", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<int>("ServiceItemId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ServiceItemId");
+
+                b.ToTable("Specialties");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.StockTransaction", b =>
@@ -3270,6 +3405,11 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("HIS.Web.Models.Entities.ServiceItem", "ServiceItem")
+                    .WithMany()
+                    .HasForeignKey("ServiceItemId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("CreatedBy");
 
                 b.Navigation("Doctor");
@@ -3279,6 +3419,8 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Patient");
 
                 b.Navigation("Room");
+
+                b.Navigation("ServiceItem");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.ArchiveLoan", b =>
@@ -3483,6 +3625,22 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("FromDepartment");
 
                 b.Navigation("ToDepartment");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.DoctorProfile", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", null)
+                    .WithOne()
+                    .HasForeignKey("HIS.Web.Models.Entities.DoctorProfile", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.Specialty", "Specialty")
+                    .WithMany()
+                    .HasForeignKey("SpecialtyId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Specialty");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.DoctorSchedule", b =>
@@ -3826,6 +3984,24 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Encounter");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.PaymentOrder", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.Appointment", "Appointment")
+                    .WithMany()
+                    .HasForeignKey("AppointmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.Payment", "Payment")
+                    .WithMany()
+                    .HasForeignKey("PaymentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Appointment");
+
+                b.Navigation("Payment");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.PortalAccount", b =>
             {
                 b.HasOne("HIS.Web.Models.Entities.AppUser", "IssuedBy")
@@ -4047,6 +4223,17 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ServiceItem");
 
                 b.Navigation("ServiceOrder");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.Specialty", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.ServiceItem", "ServiceItem")
+                    .WithMany()
+                    .HasForeignKey("ServiceItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("ServiceItem");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.StockTransaction", b =>
