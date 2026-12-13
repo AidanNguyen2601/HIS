@@ -50,6 +50,8 @@ public partial class HisDbContext : DbContext
     public DbSet<RecordChange> RecordChanges => Set<RecordChange>();
     public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
+    public DbSet<DayOff> DaysOff => Set<DayOff>();
     public DbSet<QueueCall> QueueCalls => Set<QueueCall>();
     public DbSet<Surgery> Surgeries => Set<Surgery>();
     public DbSet<SurgeryMember> SurgeryMembers => Set<SurgeryMember>();
@@ -135,6 +137,8 @@ public partial class HisDbContext : DbContext
         mb.Entity<PatientConsent>().HasIndex(x => x.PatientId);
         mb.Entity<Appointment>().HasIndex(x => x.Number).IsUnique();
         mb.Entity<Appointment>().HasIndex(x => x.ScheduledAt);
+        mb.Entity<DoctorSchedule>().HasIndex(x => new { x.DoctorId, x.Weekday });
+        mb.Entity<DayOff>().HasIndex(x => x.ToDate);
         mb.Entity<QueueCall>().HasIndex(x => x.CalledAt);
         mb.Entity<Surgery>().HasIndex(x => x.ScheduledAt);
         mb.Entity<TenderContract>().HasIndex(x => x.Number).IsUnique();

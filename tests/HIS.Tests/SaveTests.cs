@@ -30,6 +30,30 @@ public class SaveTests : IClassFixture<DemoWebApp>
         return fields;
     }
 
+    [DbFact]
+    public async Task Admin_adds_and_removes_a_doctors_weekly_shifts()
+    {
+        var session = await _app.LoginAsync("admin");
+        const string list = "/Catalog/Schedules";
+        var form = (await session.GetAsync(list)).Document;
+        var doctor = form.QuerySelector("select[name=doctorId] option")!.GetAttribute("value");
+        var room = form.QuerySelector("select[name=roomId] option")!.GetAttribute("value");
+        (string, string?)[] shift = { ("doctorId", doctor), ("roomId", room), ("weekdays", "Monday"), ("weekdays", "Sunday"), ("start", "08:00"), ("end", "11:30") };
+
+        var added = await session.PostAsync("/Catalog/AddSchedule", list, shift);
+        var rows = added.Document.QuerySelectorAll("table[data-grid=doctor-schedules] tbody tr");
+        Assert.Equal(2, rows.Length);
+        Assert.Contains("08:00 – 11:30", added.Html);
+
+        // Thêm trùng giờ bị từ chối, không tạo thêm dòng
+        await session.PostAsync("/Catalog/AddSchedule", list, shift);
+        Assert.Equal(2, (await session.GetAsync(list)).Document.QuerySelectorAll("form[action*=DeleteSchedule]").Length);
+
+        foreach (var id in (await session.GetAsync(list)).Document.QuerySelectorAll("form[action*=DeleteSchedule] input[name=id]").Select(i => i.GetAttribute("value")).ToList())
+            await session.PostAsync("/Catalog/DeleteSchedule", list, ("id", id));
+        Assert.Empty((await session.GetAsync(list)).Document.QuerySelectorAll("form[action*=DeleteSchedule]"));
+    }
+
     [DbTheory]
     [InlineData("/Catalog/Departments", "/Catalog/EditDepartment/")]
     [InlineData("/Catalog/Rooms", "/Catalog/EditRoom/")]

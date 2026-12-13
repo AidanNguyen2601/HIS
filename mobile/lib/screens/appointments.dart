@@ -60,6 +60,7 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
                 Text(dateTime(a['scheduledAt']), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text('${a['room']} · ${a['number']}', style: TextStyle(color: scheme.onSurfaceVariant)),
+                if (a['doctor'] != null) Text(a['doctor'] as String, style: TextStyle(color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 StatusChip(a['status'] as String, tone: active ? Tone.good : Tone.neutral),
               ]),

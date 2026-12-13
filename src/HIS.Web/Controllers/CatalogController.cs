@@ -69,6 +69,56 @@ public class CatalogController : Controller
         await DeptListAsync(); return View(m);
     }
 
+    // ------------------------------------------------ Lịch khám của bác sĩ
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Schedules()
+    {
+        ViewBag.Doctors = await _db.Users.Where(u => u.Role == AppRoles.Doctor && u.IsActive).OrderBy(u => u.FullName).ToListAsync();
+        ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
+        var list = await _db.DoctorSchedules.Include(s => s.Doctor).Include(s => s.Room).ToListAsync();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        ViewBag.DaysOff = await _db.DaysOff.Include(o => o.Doctor).Where(o => o.ToDate >= today).OrderBy(o => o.FromDate).ToListAsync();
+        // Thứ Hai đứng đầu tuần, Chủ nhật cuối
+        return View(list.OrderBy(s => s.Doctor!.FullName).ThenBy(s => ((int)s.Weekday + 6) % 7).ThenBy(s => s.StartTime).ToList());
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> AddSchedule(int doctorId, int roomId, List<DayOfWeek> weekdays, TimeOnly start, TimeOnly end,
+        [FromServices] AppointmentService appointments)
+    {
+        if (weekdays.Count == 0) throw new BusinessException(L("Chọn thứ trong tuần."));
+        foreach (var day in weekdays.Distinct()) await appointments.AddScheduleAsync(doctorId, roomId, day, start, end);
+        TempData["Success"] = L("Đã thêm lịch khám.");
+        return RedirectToAction(nameof(Schedules));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> DeleteSchedule(int id)
+    {
+        var s = await _db.DoctorSchedules.FindAsync(id);
+        if (s != null) { _db.DoctorSchedules.Remove(s); await _db.SaveChangesAsync(); }
+        TempData["Success"] = L("Đã xóa ca khám.");
+        return RedirectToAction(nameof(Schedules));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> AddDayOff(int? doctorId, DateOnly from, DateOnly to, string? reason, [FromServices] AppointmentService appointments)
+    {
+        var affected = await appointments.AddDayOffAsync(doctorId, from, to, reason);
+        TempData["Success"] = affected == 0 ? L("Đã thêm ngày nghỉ.")
+            : L("Đã thêm ngày nghỉ. Có {0} lịch hẹn đã đặt trong thời gian này, cần liên hệ người bệnh.", affected);
+        return RedirectToAction(nameof(Schedules));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> DeleteDayOff(int id)
+    {
+        var o = await _db.DaysOff.FindAsync(id);
+        if (o != null) { _db.DaysOff.Remove(o); await _db.SaveChangesAsync(); }
+        TempData["Success"] = L("Đã xóa ngày nghỉ.");
+        return RedirectToAction(nameof(Schedules));
+    }
+
     [Authorize(Roles = AppRoles.Managers)]
     public async Task<IActionResult> Beds() => View(await _db.Beds.Include(b => b.Room).ThenInclude(r => r!.Department).Include(b => b.ServiceItem).OrderBy(b => b.Code).ToListAsync());
 

@@ -127,3 +127,6 @@ public class DashboardViewModel
     public List<(string Label, decimal Value)> Last7Days { get; set; } = new();
     public List<(string Label, int Count)> TopIcd { get; set; } = new();
 }
+
+/// <summary>Cấu hình bộ chọn bác sĩ, ngày, khung giờ (Views/Shared/_SlotPicker.cshtml)</summary>
+public record SlotPicker(string TimeLabel, string Column, int Days, bool DoctorOptional = false, string SlotsClass = "col-12");

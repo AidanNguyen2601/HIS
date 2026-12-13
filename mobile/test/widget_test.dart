@@ -53,6 +53,30 @@ MockClient server({bool expired = false}) => MockClient((request) async {
           'due': 1234000,
         });
       }
+      if (path == 'rooms') {
+        return json([
+          {'id': 3, 'name': 'Phòng khám Nội', 'department': 'Khám bệnh'}
+        ]);
+      }
+      if (path == 'me') return json({'phone': '0900000000'});
+      if (path == 'doctors') {
+        return json([
+          {
+            'id': 9,
+            'name': 'BS.CKI Lê Văn B',
+            'dates': [for (var i = 0; i < 40; i++) DateTime.now().add(Duration(days: i)).toIso8601String().substring(0, 10)],
+          }
+        ]);
+      }
+      if (path == 'slots') {
+        return json([
+          {'at': '2026-12-20T08:00:00', 'left': 0},
+          {'at': '2026-12-20T08:30:00', 'left': 2},
+        ]);
+      }
+      if (path == 'appointments' && request.method == 'POST') {
+        return json({'id': 2, 'number': 'LH002', 'scheduledAt': '2026-12-20T08:30:00'});
+      }
       if (path == 'appointments') {
         return json([
           {'id': 1, 'number': 'LH001', 'scheduledAt': '2026-12-20T08:30:00', 'room': 'Phòng khám Nội', 'status': 'Đã đặt', 'ticket': 7, 'canCancel': true, 'canCheckIn': false}
@@ -119,6 +143,37 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('ticketNumber'))).data, '7');
     expect(find.text('Lấy số tiếp đón'), findsNothing);
     expect(find.text('Hủy lịch'), findsOneWidget);
+  });
+
+  testWidgets('đặt lịch theo bác sĩ: chọn phòng, bác sĩ, ngày rồi khung giờ còn chỗ', (tester) async {
+    await start(tester, token: 'tot');
+    await tester.tap(find.text('Đặt lịch').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phòng khám'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phòng khám Nội').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bác sĩ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BS.CKI Lê Văn B').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chọn ngày khám'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '08:00')).onSelected, isNull);
+    await tester.tap(find.widgetWithText(ChoiceChip, '08:30'));
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(FilledButton, 'Đặt lịch');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    final sent = jsonDecode(requests.singleWhere((r) => r.method == 'POST').body) as Map;
+    expect(sent['roomId'], 3);
+    expect(sent['doctorId'], 9);
+    expect(sent['scheduledAt'], startsWith('2026-12-20T08:30'));
   });
 
   test('định dạng tiền và số lượng', () {

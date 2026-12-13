@@ -140,18 +140,18 @@ public class PortalController : Controller
         if (me == null) return await SignOutToLoginAsync();
         ViewBag.Patient = me;
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
-        return View(await _db.Appointments.Include(a => a.Room).Where(a => a.PatientId == me.Id).OrderByDescending(a => a.ScheduledAt).Take(30).ToListAsync());
+        return View(await _db.Appointments.Include(a => a.Room).Include(a => a.Doctor).Where(a => a.PatientId == me.Id).OrderByDescending(a => a.ScheduledAt).Take(30).ToListAsync());
     }
 
     // Trang cổng không dùng BusinessExceptionFilter (chuyển hướng theo Referer), bắt lỗi ngay tại đây
     [HttpPost]
-    public async Task<IActionResult> Book(int roomId, DateTime scheduledAt, string? phone, string? reason)
+    public async Task<IActionResult> Book(int roomId, DateTime scheduledAt, string? phone, string? reason, int? doctorId)
     {
         var me = await MeAsync();
         if (me == null) return await SignOutToLoginAsync();
         try
         {
-            var a = await _portal.BookAsync(me.Id, roomId, scheduledAt, phone, reason);
+            var a = await _portal.BookAsync(me.Id, roomId, scheduledAt, phone, reason, doctorId);
             TempData["Success"] = L("Đã đặt lịch {0} lúc {1}.", a.Number, a.ScheduledAt.ToDateTime());
         }
         catch (BusinessException ex) { this.Rollback(_db); TempData["Error"] = ex.Message; }

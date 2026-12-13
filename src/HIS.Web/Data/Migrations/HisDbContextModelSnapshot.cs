@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213094013_AddReportIndexes";
+    public override string LastMigrationId => "20261213125242_AddDaysOff";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -175,6 +175,9 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("CreatedById")
                     .HasColumnType("integer");
 
+                b.Property<int?>("DoctorId")
+                    .HasColumnType("integer");
+
                 b.Property<int?>("EncounterId")
                     .HasColumnType("integer");
 
@@ -224,6 +227,8 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CreatedById");
+
+                b.HasIndex("DoctorId");
 
                 b.HasIndex("EncounterId");
 
@@ -783,6 +788,36 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ClinicalForms");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.DayOff", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int?>("DoctorId")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly>("FromDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateOnly>("ToDate")
+                    .HasColumnType("date");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DoctorId");
+
+                b.HasIndex("ToDate");
+
+                b.ToTable("DaysOff");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.Department", b =>
             {
                 var id = b.Property<int>("Id")
@@ -856,6 +891,38 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ToDepartmentId");
 
                 b.ToTable("DepartmentTransfers");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.DoctorSchedule", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("DoctorId")
+                    .HasColumnType("integer");
+
+                b.Property<TimeOnly>("EndTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<int>("RoomId")
+                    .HasColumnType("integer");
+
+                b.Property<TimeOnly>("StartTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<int>("Weekday")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RoomId");
+
+                b.HasIndex("DoctorId", "Weekday");
+
+                b.ToTable("DoctorSchedules");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.Drug", b =>
@@ -3182,6 +3249,11 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CreatedById")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "Doctor")
+                    .WithMany()
+                    .HasForeignKey("DoctorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("HIS.Web.Models.Entities.Encounter", "Encounter")
                     .WithMany()
                     .HasForeignKey("EncounterId")
@@ -3199,6 +3271,8 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("CreatedBy");
+
+                b.Navigation("Doctor");
 
                 b.Navigation("Encounter");
 
@@ -3367,6 +3441,16 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Encounter");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.DayOff", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "Doctor")
+                    .WithMany()
+                    .HasForeignKey("DoctorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Doctor");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.DepartmentTransfer", b =>
             {
                 b.HasOne("HIS.Web.Models.Entities.AppUser", "By")
@@ -3399,6 +3483,25 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("FromDepartment");
 
                 b.Navigation("ToDepartment");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.DoctorSchedule", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "Doctor")
+                    .WithMany()
+                    .HasForeignKey("DoctorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HIS.Web.Models.Entities.Room", "Room")
+                    .WithMany()
+                    .HasForeignKey("RoomId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Doctor");
+
+                b.Navigation("Room");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.DrugLot", b =>
