@@ -67,11 +67,10 @@ public class BookingController : Controller
 {
     public const int MaxDaysAhead = 30, MaxOpenPerPhone = 2;
     private readonly HisDbContext _db;
-    private readonly AppointmentService _appointments;
-    private readonly AuditService _audit;
+    private readonly PortalService _portal;
     private readonly HisSettings _cfg;
-    public BookingController(HisDbContext db, AppointmentService appointments, AuditService audit, IOptions<HisSettings> cfg)
-    { _db = db; _appointments = appointments; _audit = audit; _cfg = cfg.Value; }
+    public BookingController(HisDbContext db, PortalService portal, IOptions<HisSettings> cfg)
+    { _db = db; _portal = portal; _cfg = cfg.Value; }
 
     public override void OnActionExecuting(ActionExecutingContext context) { if (!_cfg.OnlineBookingEnabled) context.Result = NotFound(); }
 
@@ -90,17 +89,7 @@ public class BookingController : Controller
         {
             // Ô "website" bị ẩn với người dùng; chương trình tự động thường điền vào
             if (!string.IsNullOrEmpty(website)) throw new BusinessException(L("Không đặt được lịch."));
-            phone = (phone ?? "").Trim();
-            if (phone.Length is < 9 or > 11 || !phone.All(char.IsAsciiDigit)) throw new BusinessException(L("Số điện thoại gồm 9 đến 11 chữ số."));
-            if ((fullName ?? "").Trim().Length is < 3 or > 100) throw new BusinessException(L("Nhập họ và tên."));
-            if (reason?.Length > 500) throw new BusinessException(L("Lý do khám dài quá 500 ký tự."));
-            if (scheduledAt > DateTime.Today.AddDays(MaxDaysAhead + 1)) throw new BusinessException(L("Chỉ đặt trước tối đa {0} ngày.", MaxDaysAhead));
-            await _db.LockAsync("booking:" + phone);
-            var now = DateTime.Now;
-            if (await _db.Appointments.CountAsync(a => a.Phone == phone && a.Status == AppointmentStatus.Booked && a.ScheduledAt > now) >= MaxOpenPerPhone)
-                throw new BusinessException(L("Số điện thoại này đã có {0} lịch hẹn chưa khám.", MaxOpenPerPhone));
-            var a = await _appointments.BookAsync(null, fullName, phone, roomId, scheduledAt, reason);
-            await _audit.LogAsync("Đặt lịch trực tuyến", "Appointment", a.Id, null, a.Number);
+            var a = await _portal.GuestBookAsync(fullName, phone, roomId, scheduledAt, reason);
             return View("Booked", a);
         }
         catch (BusinessException ex)

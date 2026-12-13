@@ -16,14 +16,15 @@ public class WebApp : IAsyncLifetime
     private WebApplicationFactory<Program>? _factory;
     private readonly Dictionary<string, Session> _sessions = new();
     protected virtual bool Demo => false;
+    protected virtual IEnumerable<(string Key, string Value)> Settings => Array.Empty<(string, string)>();
 
     public async Task InitializeAsync()
     {
         await Database.InitializeAsync();
         if (Database.ConnectionString == "") return;
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => { foreach (var (key, value) in Settings) b.UseSetting(key, value); b
             .UseSetting("ConnectionStrings:HisConnection", Database.ConnectionString)
-            .ConfigureLogging(l => l.ClearProviders()));
+            .ConfigureLogging(l => l.ClearProviders()); });
         _ = _factory.Services;
         if (Demo) Assert.True(await DemoData.RunAsync(_factory.Services, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance), "Không nạp được dữ liệu mẫu");
     }
@@ -46,6 +47,9 @@ public class WebApp : IAsyncLifetime
         Assert.False(page.Path.StartsWith("/Account/"), $"Đăng nhập {user} không thành: đang ở {page.Path}");
         return _sessions[user] = session;
     }
+
+    public HttpClient CreateClient() => _factory!.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    public IServiceProvider Services => _factory!.Services;
 
     public Session Anonymous() => new(_factory!.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }));
 }

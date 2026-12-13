@@ -365,6 +365,34 @@ Bác sĩ / giám đốc / quản trị xem trước đúng nội dung sẽ gửi
 
 > **Dữ liệu lâm sàng được gửi ra dịch vụ bên ngoài (Anthropic).** Cần rà soát pháp lý về bảo vệ dữ liệu cá nhân (kể cả chuyển dữ liệu ra nước ngoài) và nội dung phiếu đồng ý trước khi bật. Việc bỏ định danh chỉ ở mức cố gắng: tên viết không dấu, viết tắt, tên gọi đứng một mình hoặc tên người khác trong bệnh sử có thể lọt. Người gửi phải đọc bản xem trước. Phần gọi API mới thử với máy chủ giả, **chưa thử với API thật**.
 
+## Ứng dụng di động cho người bệnh (`mobile/`, Flutter)
+
+Dùng cùng tài khoản và cùng quy tắc với cổng người bệnh, qua API `/api/patient` (chỉ chạy khi `HIS_PORTAL_ENABLED=true`):
+
+- Kích hoạt bằng mã nhận ở quầy tiếp đón, đăng nhập, đổi mật khẩu, đăng xuất mọi thiết bị.
+- Trang chủ: số chờ khám và số đang gọi, số tiếp đón hôm nay, số tiền còn phải trả, lịch hẹn sắp tới.
+- Lượt khám đã kết thúc: chẩn đoán, lời dặn, kết quả đã duyệt, đơn thuốc.
+- Lịch hẹn: đặt, hủy, lấy số tiếp đón trong ngày (cần `HIS_KIOSK_ENABLED`); đặt lịch không cần tài khoản (cần `HIS_BOOKING_ENABLED`).
+- Viện phí: bảng kê, các lần nộp, mã VietQR khi còn phải trả (cần cấu hình tài khoản ngân hàng). App không tự xác nhận đã trả tiền.
+- Thẻ BHYT, dị ứng, lịch sử tiêm chủng. Tiếng Việt và tiếng Anh.
+
+Cần [Flutter](https://docs.flutter.dev/get-started/install) bản stable:
+
+```
+cd mobile
+flutter test
+flutter run                                                   # máy ảo Android, gọi máy chủ ở cổng 8150 của máy này
+flutter build apk --release --dart-define=HIS_URL=https://his.benhvien.vn
+```
+
+**Trước khi phát cho người bệnh:**
+
+- Máy chủ phải có HTTPS: bản phát hành không gọi được qua `http`.
+- Tạo khóa ký riêng cho Android (đang ký bằng khóa debug), đổi mã ứng dụng `vn.his.his_patient`, tên và biểu tượng theo đơn vị.
+- Bản iOS có sẵn mã nguồn nhưng chỉ build được trên máy Mac, chưa thử.
+- Chưa có thông báo đẩy (cần dịch vụ như Firebase); nhắc lịch vẫn qua tin nhắn của máy chủ.
+- Token đăng nhập có hạn 30 ngày; khóa tài khoản hoặc cấp lại mã ở quầy thì hết hiệu lực ngay.
+
 ## Cấu hình (`appsettings.json` → `His`)
 
 | Khóa | Ý nghĩa | Mặc định |
@@ -410,6 +438,8 @@ powershell -ExecutionPolicy Bypass -File test-his.ps1
 - `BrowserTests`: mở ứng dụng bằng Chrome hoặc Edge có sẵn trên máy (Playwright, không tải trình duyệt riêng): sắp xếp, lọc, ẩn cột, Yêu thích, nút Excel và lỗi JavaScript ở mọi trang trên menu. Máy không có cả hai thì các bài này báo lỗi.
 
 Chưa có kiểm thử tự động cho bố cục bản in; kéo đổi vị trí, độ rộng cột và cấu hình giao diện cũng chưa được kiểm trên trình duyệt.
+
+- `PatientApiTests`: API của ứng dụng di động. Kiểm thử của chính ứng dụng nằm ở `mobile/test` (`flutter test`).
 
 ## Cấu trúc
 

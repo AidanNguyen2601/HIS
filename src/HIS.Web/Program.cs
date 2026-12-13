@@ -31,6 +31,7 @@ builder.Services.AddScoped<SupplyService>();
 builder.Services.AddScoped<HIS.Web.Controllers.ApiKeyFilter>();
 builder.Services.AddScoped<ClinicalAlertService>();
 builder.Services.AddScoped<PortalService>();
+builder.Services.AddSingleton<PatientTokens>();
 builder.Services.AddScoped<CatalogImportService>();
 builder.Services.AddScoped<ClinicalFormService>();
 builder.Services.AddScoped<MarService>();
@@ -112,6 +113,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.Name = "HIS.Portal";
         o.Cookie.HttpOnly = true;
     });
+// Ứng dụng di động của người bệnh gửi token thay cho cookie (API /api/patient)
+builder.Services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PatientTokenHandler>(PatientTokenHandler.Scheme_, null);
 // Giới hạn dò mật khẩu cổng người bệnh theo địa chỉ IP (ngoài khóa theo tài khoản)
 builder.Services.AddRateLimiter(o =>
 {
@@ -151,7 +154,9 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     RequestCultureProviders = new List<IRequestCultureProvider>
     {
         new CustomRequestCultureProvider(ctx => Task.FromResult<ProviderCultureResult?>(
-            new ProviderCultureResult("vi-VN", ctx.Request.Cookies[Lang.CookieName] == "en" ? "en" : "vi-VN")))
+            new ProviderCultureResult("vi-VN", ctx.Request.Cookies[Lang.CookieName] == "en"
+                // Ứng dụng di động không dùng cookie: chọn ngôn ngữ bằng Accept-Language
+                || (ctx.Request.Path.StartsWithSegments("/api/patient") && ctx.Request.Headers.AcceptLanguage.ToString().StartsWith("en")) ? "en" : "vi-VN")))
     }
 });
 
