@@ -1277,5 +1277,16 @@
   "Giờ mổ": "Surgery time",
   "Thở oxy": "On oxygen",
   "Giảm ý thức": "Reduced consciousness",
-  "VD: BN26000001": "E.g. BN26000001"
+  "VD: BN26000001": "E.g. BN26000001",
+  "Hướng dẫn": "Help",
+  "Tìm hiểu nghiệp vụ theo luồng công việc, hoặc tra cách dùng từng màn hình trong sổ tay.": "Learn the business processes as workflows, or look up how to use each screen in the handbook.",
+  "Kịch bản nghiệp vụ theo luồng": "Business scenarios by workflow",
+  "{0} bước": "{0} steps",
+  "Sổ tay hướng dẫn sử dụng": "User handbook",
+  "Mục lục": "Contents",
+  "Kết quả:": "Outcome:",
+  "Mở ảnh cỡ đầy đủ": "Open full-size image",
+  "Ảnh minh họa chụp từ dữ liệu giả bằng tài khoản quản trị; vai trò khác thấy ít mục hơn.": "Screenshots use fake data and the administrator account; other roles see fewer items.",
+  "đăng nhập riêng": "separate sign-in",
+  "vai trò của bạn không mở được": "not available to your role"
 }

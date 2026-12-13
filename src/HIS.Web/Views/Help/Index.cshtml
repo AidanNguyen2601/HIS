@@ -1,0 +1,40 @@
+@using HIS.Web.Services.Help
+@{ ViewData["Title"] = L("Hướng dẫn"); }
+<p class="text-muted">@L("Tìm hiểu nghiệp vụ theo luồng công việc, hoặc tra cách dùng từng màn hình trong sổ tay.")</p>
+
+<h2 class="h5 mt-3">1. @L("Kịch bản nghiệp vụ theo luồng")</h2>
+<div class="row g-3 mb-4">
+    @for (var i = 0; i < HelpContent.Flows.Length; i++)
+    {
+        var f = HelpContent.Flows[i];
+        <div class="col-md-6">
+            <a class="card help-card h-100" asp-action="Flow" asp-route-id="@f.Id">
+                <div class="card-body">
+                    <div class="fw-semibold">1.@(i + 1). @f.Title</div>
+                    <div class="small text-muted">@f.Summary</div>
+                    <div class="small mt-1">@L("{0} bước", f.Steps.Length)</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<h2 class="h5">2. @L("Sổ tay hướng dẫn sử dụng")</h2>
+<div class="card">
+    <div class="list-group list-group-flush">
+        @for (var i = 0; i < HelpContent.Chapters.Length; i++)
+        {
+            var c = HelpContent.Chapters[i];
+            <div class="list-group-item">
+                <a class="fw-semibold" asp-action="Guide" asp-route-id="@c.Id">2.@(i + 1). @c.Title</a>
+                <span class="small text-muted">– @c.Intro</span>
+                <ul class="help-subtoc small">
+                    @for (var j = 0; j < c.Sections.Length; j++)
+                    {
+                        <li><a asp-action="Guide" asp-route-id="@c.Id" asp-fragment="s@(j + 1)">@c.Sections[j].Heading</a></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</div>

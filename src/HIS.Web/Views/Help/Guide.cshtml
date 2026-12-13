@@ -1,0 +1,39 @@
+@using HIS.Web.Services.Help
+@model Chapter
+@{
+    ViewData["Title"] = Model.Title.ToString();
+    var at = Array.IndexOf(HelpContent.Chapters, Model);
+    var folder = Lang.Code;
+}
+<nav class="small mb-2"><a asp-action="Index">@L("Mục lục")</a> / @L("Sổ tay hướng dẫn sử dụng")</nav>
+<p>@Model.Intro</p>
+
+<ul>
+    @for (var i = 0; i < Model.Sections.Length; i++) { <li><a href="#s@(i + 1)">@Model.Sections[i].Heading</a></li> }
+</ul>
+
+@for (var i = 0; i < Model.Sections.Length; i++)
+{
+    var s = Model.Sections[i];
+    <section id="s@(i + 1)" class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5">@(i + 1). @s.Heading</h2>
+            <ul>
+                @foreach (var item in s.Items) { <li>@item</li> }
+            </ul>
+            @if (s.Link != null) { <div class="mb-2 no-print"><partial name="_Link" model="s.Link" /></div> }
+            @if (s.Shot != null)
+            {
+                <a href="~/help/@folder/@(s.Shot).jpg" target="_blank" title="@L("Mở ảnh cỡ đầy đủ")">
+                    <img class="help-shot" src="~/help/@folder/@(s.Shot).jpg" alt="@s.Heading" loading="lazy" />
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<div class="d-flex justify-content-between">
+    <div>@if (at > 0) { <a asp-action="Guide" asp-route-id="@HelpContent.Chapters[at - 1].Id">← @HelpContent.Chapters[at - 1].Title</a> }</div>
+    <div class="text-end">@if (at < HelpContent.Chapters.Length - 1) { <a asp-action="Guide" asp-route-id="@HelpContent.Chapters[at + 1].Id">@HelpContent.Chapters[at + 1].Title →</a> }</div>
+</div>
+<p class="small text-muted mt-3">@L("Ảnh minh họa chụp từ dữ liệu giả bằng tài khoản quản trị; vai trò khác thấy ít mục hơn.")</p>

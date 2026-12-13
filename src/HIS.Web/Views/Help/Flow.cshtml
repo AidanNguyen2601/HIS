@@ -1,0 +1,33 @@
+@using HIS.Web.Services.Help
+@model Flow
+@{
+    ViewData["Title"] = Model.Title.ToString();
+    var at = Array.IndexOf(HelpContent.Flows, Model);
+}
+<nav class="small mb-2"><a asp-action="Index">@L("Mục lục")</a> / @L("Kịch bản nghiệp vụ theo luồng")</nav>
+<p>@Model.Summary</p>
+
+<ol class="help-flow">
+    @foreach (var step in Model.Steps)
+    {
+        <li>
+            <div class="card">
+                <div class="card-body">
+                    <span class="badge text-bg-secondary">@step.Who</span>
+                    <span class="fw-semibold ms-1">@step.Title</span>
+                    <div class="mt-1">@step.Detail</div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        @foreach (var link in step.Links) { <partial name="_Link" model="link" /> }
+                    </div>
+                </div>
+            </div>
+        </li>
+    }
+</ol>
+
+<div class="alert alert-success"><b>@L("Kết quả:")</b> @Model.Result</div>
+
+<div class="d-flex justify-content-between">
+    <div>@if (at > 0) { <a asp-action="Flow" asp-route-id="@HelpContent.Flows[at - 1].Id">← @HelpContent.Flows[at - 1].Title</a> }</div>
+    <div class="text-end">@if (at < HelpContent.Flows.Length - 1) { <a asp-action="Flow" asp-route-id="@HelpContent.Flows[at + 1].Id">@HelpContent.Flows[at + 1].Title →</a> }</div>
+</div>
