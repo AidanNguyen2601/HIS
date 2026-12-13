@@ -41,6 +41,12 @@ public class HisSettings
     public string BankBin { get; set; } = "";
     public string BankAccountNo { get; set; } = "";
     public string BankAccountName { get; set; } = "";
+    /// <summary>Mã website và chuỗi bí mật VNPay cấp cho bệnh viện; để trống = chưa nối VNPay</summary>
+    public string VnPayTmnCode { get; set; } = "";
+    public string VnPayHashSecret { get; set; } = "";
+    public string VnPayUrl { get; set; } = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    /// <summary>Cổng giả lập để chạy thử (không trừ tiền); không bật ở máy chủ thật</summary>
+    public bool PaymentSimulator { get; set; }
     /// <summary>Khóa cho máy xét nghiệm / PACS gọi API (để trống = tắt API)</summary>
     public string IntegrationApiKey { get; set; } = "";
     /// <summary>Kiosk lấy số ở sảnh tiếp đón (không cần đăng nhập)</summary>

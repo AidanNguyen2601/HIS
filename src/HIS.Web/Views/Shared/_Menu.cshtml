@@ -92,6 +92,7 @@
                 <div class="menu-items-title">@L("Viện phí – BHYT")</div>
                 <a class="@A("Billing", "Index")" asp-controller="Billing" asp-action="Index">@L("Thu ngân")</a>
                 <a class="@A("Billing", "Cashbook")" asp-controller="Billing" asp-action="Cashbook">@L("Sổ thu tiền")</a>
+                <a class="@A("OnlinePayment")" asp-controller="OnlinePayment" asp-action="Index">@L("Thu trực tuyến")</a>
                 <a class="@A("Shift")" asp-controller="Shift" asp-action="Index">@L("Ca thu ngân")</a>
                 @if (In(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Insurance))
                 {
@@ -162,6 +163,7 @@
                     <a class="@A("Catalog", "Departments")" asp-controller="Catalog" asp-action="Departments">@L("Khoa / phòng")</a>
                     <a class="@A("Catalog", "Rooms")" asp-controller="Catalog" asp-action="Rooms">@L("Phòng khám / buồng")</a>
                     <a class="@A("Catalog", "Schedules")" asp-controller="Catalog" asp-action="Schedules">@L("Lịch khám bác sĩ")</a>
+                    <a class="@A("Catalog", "Specialties")" asp-controller="Catalog" asp-action="Specialties">@L("Chuyên khoa và ảnh bác sĩ")</a>
                     <a class="@A("Catalog", "Beds")" asp-controller="Catalog" asp-action="Beds">@L("Giường bệnh")</a>
                     <a class="@A("Catalog", "Services")" asp-controller="Catalog" asp-action="Services">@L("Dịch vụ kỹ thuật")</a>
                     <a class="@A("Catalog", "Icd")" asp-controller="Catalog" asp-action="Icd">ICD-10</a>

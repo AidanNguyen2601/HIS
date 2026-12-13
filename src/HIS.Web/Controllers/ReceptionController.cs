@@ -74,12 +74,16 @@ public class ReceptionController : Controller
         if (appointment != null)
         {
             vm.AppointmentId = appointment.Id; vm.ExamRoomId = appointment.RoomId; vm.Reason = appointment.Reason;
+            // Điền theo lựa chọn người bệnh đã khai khi đặt lịch
+            if (appointment.Coverage == Coverage.Bhyt) { vm.Category = PatientCategory.Bhyt; vm.CardNo = appointment.InsuranceCardNo; }
+            else if (appointment.Coverage == Coverage.Private) vm.Category = PatientCategory.Fee;
             if (!patientId.HasValue) { vm.Patient.FullName = appointment.FullName; vm.Patient.Phone = appointment.Phone; vm.Category = PatientCategory.Fee; q ??= appointment.Phone; }
         }
         if (!string.IsNullOrWhiteSpace(q))
             ViewBag.Matches = await PatientsController.Filter(_db, q).OrderByDescending(p => p.Id).Take(20).ToListAsync();
         ViewBag.Q = q;
         await LoadListsAsync();
+        if (appointment?.ServiceItemId is int exam) vm.ExamServiceId = exam;
         return View(vm);
     }
 

@@ -52,6 +52,9 @@ public partial class HisDbContext : DbContext
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
     public DbSet<DayOff> DaysOff => Set<DayOff>();
+    public DbSet<Specialty> Specialties => Set<Specialty>();
+    public DbSet<DoctorProfile> DoctorProfiles => Set<DoctorProfile>();
+    public DbSet<PaymentOrder> PaymentOrders => Set<PaymentOrder>();
     public DbSet<QueueCall> QueueCalls => Set<QueueCall>();
     public DbSet<Surgery> Surgeries => Set<Surgery>();
     public DbSet<SurgeryMember> SurgeryMembers => Set<SurgeryMember>();
@@ -139,6 +142,10 @@ public partial class HisDbContext : DbContext
         mb.Entity<Appointment>().HasIndex(x => x.ScheduledAt);
         mb.Entity<DoctorSchedule>().HasIndex(x => new { x.DoctorId, x.Weekday });
         mb.Entity<DayOff>().HasIndex(x => x.ToDate);
+        mb.Entity<DoctorProfile>().Property(x => x.Id).ValueGeneratedNever();
+        mb.Entity<DoctorProfile>().HasOne<AppUser>().WithOne().HasForeignKey<DoctorProfile>(x => x.Id);
+        mb.Entity<PaymentOrder>().HasIndex(x => x.TxnRef).IsUnique();
+        mb.Entity<Appointment>().HasIndex(x => x.PayToken).IsUnique();
         mb.Entity<QueueCall>().HasIndex(x => x.CalledAt);
         mb.Entity<Surgery>().HasIndex(x => x.ScheduledAt);
         mb.Entity<TenderContract>().HasIndex(x => x.Number).IsUnique();

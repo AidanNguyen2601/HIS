@@ -13,7 +13,9 @@ namespace HIS.Web.Services;
 public record TimeSlot(DateTime At, int RoomId, string Room, int Left);
 
 /// <summary>Bác sĩ có ca tại một phòng và những ngày còn nhận lịch</summary>
-public record DoctorDays(int Id, string Name, List<DateOnly> Dates);
+public record DoctorDays(int Id, string Name, List<DateOnly> Dates, string? Photo);
+
+public record SpecialtyChoice(int Id, string Name, decimal Fee);
 
 public class AppointmentService
 {
@@ -57,6 +59,13 @@ public class AppointmentService
             Number = await DocNumbers.NextAsync(_db, _db.Appointments.Select(x => x.Number), "LH", DateTime.Now), PatientId = patientId,
             FullName = fullName.Trim().ToUpper(), Phone = phone, RoomId = roomId, DoctorId = doctorId, ScheduledAt = at, Reason = reason, CreatedById = _me.Id, CreatedAt = DateTime.Now
         };
+        // Bác sĩ có chuyên khoa: chốt dịch vụ khám để người đặt chọn bảo hiểm và thanh toán
+        if (doctorId.HasValue)
+        {
+            a.ServiceItemId = await _db.DoctorProfiles.Where(p => p.Id == doctorId && p.Specialty!.IsActive && p.Specialty.ServiceItem!.IsActive)
+                .Select(p => (int?)p.Specialty!.ServiceItemId).FirstOrDefaultAsync();
+            if (a.ServiceItemId != null) a.PayToken = Guid.NewGuid().ToString("N");
+        }
         _db.Appointments.Add(a);
         await _db.SaveChangesAsync();
         return a;
@@ -95,12 +104,23 @@ public class AppointmentService
         return slots;
     }
 
-    /// <summary>Bác sĩ có ca tại phòng, kèm các ngày trong <paramref name="days"/> ngày tới còn nhận lịch</summary>
-    public async Task<List<DoctorDays>> DoctorsAsync(int roomId, int days)
+    /// <summary>Chuyên khoa đang có bác sĩ xếp lịch, kèm giá khám thu phí</summary>
+    public async Task<List<SpecialtyChoice>> SpecialtiesAsync() => await _db.Specialties.AsNoTracking()
+        .Where(s => s.IsActive && s.ServiceItem!.IsActive && _db.DoctorProfiles.Any(p => p.SpecialtyId == s.Id
+            && _db.DoctorSchedules.Any(c => c.DoctorId == p.Id && c.Room!.IsActive && c.Doctor!.IsActive)))
+        .OrderBy(s => s.Name).Select(s => new SpecialtyChoice(s.Id, s.Name, s.ServiceItem!.FeePrice)).ToListAsync();
+
+    /// <summary>Bác sĩ có ca tại một phòng hoặc thuộc một chuyên khoa, kèm các ngày trong <paramref name="days"/> ngày tới còn nhận lịch</summary>
+    public async Task<List<DoctorDays>> DoctorsAsync(int? roomId, int days, int? specialtyId = null)
     {
+        if (roomId == null && specialtyId == null) return new();
         var shifts = await _db.DoctorSchedules.AsNoTracking()
-            .Where(s => s.RoomId == roomId && s.Room!.IsActive && s.Doctor!.IsActive)
+            .Where(s => s.Room!.IsActive && s.Doctor!.IsActive && (roomId == null || s.RoomId == roomId)
+                && (specialtyId == null || _db.DoctorProfiles.Any(p => p.Id == s.DoctorId && p.SpecialtyId == specialtyId)))
             .Select(s => new { s.DoctorId, s.Doctor!.Title, s.Doctor.FullName, s.Weekday }).ToListAsync();
+        var ids = shifts.Select(s => s.DoctorId).Distinct().ToList();
+        var photos = await _db.DoctorProfiles.Where(p => ids.Contains(p.Id) && p.Photo != null)
+            .ToDictionaryAsync(p => p.Id, p => p.PhotoVersion);
         var today = DateOnly.FromDateTime(DateTime.Today);
         var off = await _db.DaysOff.AsNoTracking().Where(o => o.ToDate >= today).ToListAsync();
         var window = Enumerable.Range(0, Math.Clamp(days, 1, 90)).Select(today.AddDays).ToList();
@@ -109,7 +129,8 @@ public class AppointmentService
             var weekdays = g.Select(s => s.Weekday).ToHashSet();
             var dates = window.Where(d => weekdays.Contains(d.DayOfWeek)
                 && !off.Any(o => (o.DoctorId == null || o.DoctorId == g.Key.DoctorId) && o.FromDate <= d && d <= o.ToDate)).ToList();
-            return new DoctorDays(g.Key.DoctorId, $"{g.Key.Title} {g.Key.FullName}".Trim(), dates);
+            var photo = photos.TryGetValue(g.Key.DoctorId, out var version) ? $"/Slots/Photo/{g.Key.DoctorId}?v={version}" : null;
+            return new DoctorDays(g.Key.DoctorId, $"{g.Key.Title} {g.Key.FullName}".Trim(), dates, photo);
         }).ToList();
     }
 
@@ -159,6 +180,7 @@ public class AppointmentService
         if (a is not { Status: AppointmentStatus.Booked }) return;
         a.Status = AppointmentStatus.Arrived; a.EncounterId = enc.Id; a.PatientId = enc.PatientId;
         await _db.SaveChangesAsync();
+        await OnlinePayments.ApplyAsync(_db, a.Id, enc.Id);
     }
 }
 

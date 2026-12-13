@@ -32,7 +32,7 @@ http.Response json(Object body, [int status = 200]) =>
 /// Máy chủ giả: đúng mật khẩu thì cấp token, token khác "tot" bị từ chối
 final requests = <http.Request>[];
 
-MockClient server({bool expired = false}) => MockClient((request) async {
+MockClient server({bool expired = false, bool specialties = false}) => MockClient((request) async {
       requests.add(request);
       final path = request.url.path.replaceFirst('/api/patient/', '');
       if (path == 'config') return json({'hospitalName': 'Bệnh viện Thử', 'guestBooking': true});
@@ -53,6 +53,20 @@ MockClient server({bool expired = false}) => MockClient((request) async {
           'due': 1234000,
         });
       }
+      if (path == 'specialties') {
+        return json(specialties
+            ? [
+                {'id': 5, 'name': 'Tim mạch', 'fee': 150000}
+              ]
+            : []);
+      }
+      if (path == 'checkout/ma-thanh-toan') {
+        if (request.method == 'POST') return json({'amount': 150000, 'payUrl': 'https://sandbox.vnpayment.vn/pay?x=1'});
+        return json({
+          'number': 'LH003', 'scheduledAt': '2026-12-20T08:30:00', 'doctor': 'BS.CKI Lê Văn B', 'room': 'Phòng khám Nội',
+          'specialty': 'Tim mạch', 'feeAmount': 150000, 'bhytAmount': 0, 'coverage': null, 'amount': 0, 'paid': 0, 'online': true, 'open': true,
+        });
+      }
       if (path == 'rooms') {
         return json([
           {'id': 3, 'name': 'Phòng khám Nội', 'department': 'Khám bệnh'}
@@ -70,12 +84,12 @@ MockClient server({bool expired = false}) => MockClient((request) async {
       }
       if (path == 'slots') {
         return json([
-          {'at': '2026-12-20T08:00:00', 'left': 0},
-          {'at': '2026-12-20T08:30:00', 'left': 2},
+          {'at': '2026-12-20T08:00:00', 'left': 0, 'roomId': 3},
+          {'at': '2026-12-20T08:30:00', 'left': 2, 'roomId': 3},
         ]);
       }
       if (path == 'appointments' && request.method == 'POST') {
-        return json({'id': 2, 'number': 'LH002', 'scheduledAt': '2026-12-20T08:30:00'});
+        return json({'id': 2, 'number': 'LH002', 'scheduledAt': '2026-12-20T08:30:00', if (specialties) 'payToken': 'ma-thanh-toan'});
       }
       if (path == 'appointments') {
         return json([
@@ -85,7 +99,11 @@ MockClient server({bool expired = false}) => MockClient((request) async {
       return json([]);
     });
 
-Future<(AppState, MemoryStore)> start(WidgetTester tester, {bool expired = false, String? token}) async {
+/// Địa chỉ ứng dụng đã nhờ trình duyệt mở
+final opened = <Uri>[];
+
+Future<(AppState, MemoryStore)> start(WidgetTester tester, {bool expired = false, String? token, bool specialties = false}) async {
+  opened.clear();
   requests.clear();
   // Cỡ màn hình điện thoại, không dùng khung 800x600 mặc định
   tester.view.physicalSize = const Size(1080, 2400);
@@ -93,7 +111,14 @@ Future<(AppState, MemoryStore)> start(WidgetTester tester, {bool expired = false
   addTearDown(tester.view.reset);
   final store = MemoryStore();
   if (token != null) store.values['token'] = token;
-  final state = AppState(api: ApiClient(client: server(expired: expired), baseUrl: 'http://his.test'), store: store);
+  final state = AppState(
+    api: ApiClient(client: server(expired: expired, specialties: specialties), baseUrl: 'http://his.test'),
+    store: store,
+    openUrl: (uri) async {
+      opened.add(uri);
+      return true;
+    },
+  );
   await state.start();
   await tester.pumpWidget(PatientApp(state: state));
   await tester.pumpAndSettle();
@@ -153,16 +178,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Phòng khám Nội').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bác sĩ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('BS.CKI Lê Văn B').last);
+    await tester.tap(find.text('BS.CKI Lê Văn B'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn ngày khám'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
-    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '08:00')).onSelected, isNull);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '08:00 · Đã hết')).onSelected, isNull);
     await tester.tap(find.widgetWithText(ChoiceChip, '08:30'));
     await tester.pumpAndSettle();
     final submit = find.widgetWithText(FilledButton, 'Đặt lịch');
@@ -174,6 +197,44 @@ void main() {
     expect(sent['roomId'], 3);
     expect(sent['doctorId'], 9);
     expect(sent['scheduledAt'], startsWith('2026-12-20T08:30'));
+  });
+
+  testWidgets('đặt theo chuyên khoa rồi chọn bảo hiểm tư nhân và mở trang thanh toán', (tester) async {
+    await start(tester, token: 'tot', specialties: true);
+    await tester.tap(find.text('Đặt lịch').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('specialty')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Tim mạch').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BS.CKI Lê Văn B'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Chọn ngày khám'));
+    await tester.tap(find.text('Chọn ngày khám'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, '08:30'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '08:30'));
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(FilledButton, 'Đặt lịch');
+    await tester.scrollUntilVisible(submit, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bảo hiểm tư nhân'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('insurer')), 'Bảo hiểm Thử');
+    await tester.enterText(find.byKey(const Key('policyNo')), 'HD-001');
+    await tester.tap(find.widgetWithText(FilledButton, 'Thanh toán'));
+    await tester.pumpAndSettle();
+
+    expect(opened.single.host, 'sandbox.vnpayment.vn');
+    final sent = jsonDecode(requests.lastWhere((r) => r.method == 'POST').body) as Map;
+    expect(sent['coverage'], 'private');
+    expect(sent['policyNo'], 'HD-001');
   });
 
   test('định dạng tiền và số lượng', () {

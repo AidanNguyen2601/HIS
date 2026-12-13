@@ -69,6 +69,53 @@ public class CatalogController : Controller
         await DeptListAsync(); return View(m);
     }
 
+    // ------------------------------------------------ Chuyên khoa và ảnh bác sĩ
+    [Authorize(Roles = AppRoles.Managers)]
+    public async Task<IActionResult> Specialties()
+    {
+        ViewBag.Services = await _db.Services.Where(s => s.Group == ServiceGroup.Exam && s.IsActive).OrderBy(s => s.Name).ToListAsync();
+        ViewBag.Doctors = await _db.Users.Where(u => u.Role == AppRoles.Doctor && u.IsActive).OrderBy(u => u.FullName).ToListAsync();
+        ViewBag.Profiles = await _db.DoctorProfiles.AsNoTracking()
+            .Select(p => new DoctorProfile { Id = p.Id, SpecialtyId = p.SpecialtyId, PhotoVersion = p.PhotoVersion, PhotoType = p.PhotoType }).ToDictionaryAsync(p => p.Id);
+        return View(await _db.Specialties.OrderBy(s => s.Name).ToListAsync());
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost]
+    public async Task<IActionResult> SaveSpecialty(int id, string? name, int serviceItemId, bool isActive)
+    {
+        name = name?.Trim() ?? "";
+        if (name.Length is < 2 or > 150) throw new BusinessException(L("Nhập tên chuyên khoa."));
+        if (!await _db.Services.AnyAsync(s => s.Id == serviceItemId && s.Group == ServiceGroup.Exam && s.IsActive)) throw new BusinessException(L("Chọn dịch vụ khám."));
+        var specialty = id == 0 ? _db.Specialties.Add(new Specialty()).Entity : await _db.Specialties.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy chuyên khoa."));
+        specialty.Name = name; specialty.ServiceItemId = serviceItemId; specialty.IsActive = isActive;
+        await _db.SaveChangesAsync();
+        TempData["Success"] = L("Đã lưu {0}.", name);
+        return RedirectToAction(nameof(Specialties));
+    }
+
+    [Authorize(Roles = AppRoles.Managers), HttpPost, RequestSizeLimit(3_000_000)]
+    public async Task<IActionResult> SaveDoctor(int doctorId, int? specialtyId, IFormFile? photo)
+    {
+        var doctor = await _db.Users.FirstOrDefaultAsync(u => u.Id == doctorId && u.Role == AppRoles.Doctor) ?? throw new BusinessException(L("Chọn bác sĩ."));
+        var profile = await _db.DoctorProfiles.FindAsync(doctorId) ?? _db.DoctorProfiles.Add(new DoctorProfile { Id = doctorId }).Entity;
+        profile.SpecialtyId = specialtyId;
+        if (photo is { Length: > 0 })
+        {
+            if (photo.Length > 2_000_000) throw new BusinessException(L("Ảnh tối đa 2 MB."));
+            using var buffer = new MemoryStream();
+            await photo.CopyToAsync(buffer);
+            var bytes = buffer.ToArray();
+            // Nhận loại theo nội dung tệp, không tin tên tệp hay loại trình duyệt gửi
+            profile.PhotoType = bytes is [0xFF, 0xD8, 0xFF, ..] ? "image/jpeg" : bytes is [0x89, 0x50, 0x4E, 0x47, ..] ? "image/png"
+                : throw new BusinessException(L("Ảnh phải là tệp JPG hoặc PNG."));
+            profile.Photo = bytes;
+            profile.PhotoVersion++;
+        }
+        await _db.SaveChangesAsync();
+        TempData["Success"] = L("Đã lưu {0}.", doctor.FullName);
+        return RedirectToAction(nameof(Specialties));
+    }
+
     // ------------------------------------------------ Lịch khám của bác sĩ
     [Authorize(Roles = AppRoles.Managers)]
     public async Task<IActionResult> Schedules()

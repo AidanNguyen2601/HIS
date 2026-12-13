@@ -20,6 +20,8 @@ public class AppointmentController : Controller
     {
         var d = (date ?? DateTime.Today).Date;
         ViewBag.Date = d;
+        ViewBag.Paid = await _db.PaymentOrders.Where(o => o.Status == PaymentOrderStatus.Paid && o.Appointment!.ScheduledAt >= d && o.Appointment.ScheduledAt < d.AddDays(1))
+            .GroupBy(o => o.AppointmentId).ToDictionaryAsync(g => g.Key, g => g.Sum(o => o.Amount));
         ViewBag.Patient = patientId.HasValue ? await _db.Patients.FindAsync(patientId.Value) : null;
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
         return View(await _db.Appointments.Include(a => a.Room).Include(a => a.Doctor).Include(a => a.Patient).Include(a => a.Encounter)

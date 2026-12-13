@@ -34,6 +34,7 @@ public sealed class BrowserApp : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:HisConnection", _database.ConnectionString)
             .UseSetting("His:OnlineBookingEnabled", "true")
+            .UseSetting("His:PaymentSimulator", "true")
             .ConfigureLogging(l => l.ClearProviders()));
         _factory.UseKestrel(options => options.Listen(IPAddress.Loopback, 0)); // cổng trống bất kỳ
         _factory.StartServer();
@@ -205,6 +206,43 @@ public class BrowserTests : IClassFixture<BrowserApp>
             await booking.Locator("button", new() { HasTextRegex = new("Đặt") }).ClickAsync();
             await page.WaitForSelectorAsync("text=/LH\\d{4}-\\d+/");
         }
+
+        // Khai chuyên khoa và ảnh cho bác sĩ: trang đặt lịch chuyển sang chọn chuyên khoa -> bác sĩ -> khung giờ
+        await page.GotoAsync("/Catalog/Specialties");
+        var create = page.Locator("form[action*=SaveSpecialty]").Last;
+        await create.Locator("[name=name]").FillAsync("Tim mạch");
+        await create.Locator("button").ClickAsync();
+        await page.WaitForSelectorAsync("text=/Đã lưu/");
+        var profile = page.Locator("form[action*=SaveDoctor]").First;
+        await profile.Locator("[name=specialtyId]").SelectOptionAsync(new SelectOptionValue { Label = "Tim mạch" });
+        await profile.Locator("[name=photo]").SetInputFilesAsync(new FilePayload { Name = "bs.png", MimeType = "image/png", Buffer = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==") });
+        await profile.Locator("button").ClickAsync();
+        await page.Locator("form[action*=SaveDoctor] img").First.WaitForAsync();
+
+        await page.GotoAsync("/Booking");
+        var picker = page.Locator("[data-specialty-picker]");
+        await page.FillAsync("[name=fullName]", "Người Đặt Chuyên Khoa");
+        await page.FillAsync("[name=phone]", "0944000333");
+        await picker.Locator("[data-part=specialty]").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await picker.Locator("[data-part=doctors] button img").First.WaitForAsync();
+        await picker.Locator("[data-part=doctors] button").First.ClickAsync();
+        var dates = picker.Locator("[data-part=day] select");
+        await dates.Locator("option").Nth(3).WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await dates.SelectOptionAsync(new SelectOptionValue { Index = 3 });
+        await picker.Locator("[data-part=slots] label", new() { HasTextString = "09:00" }).ClickAsync();
+        await page.Locator("form:has([data-specialty-picker]) button.btn-primary").ClickAsync();
+
+        // Bước bảo hiểm và thanh toán qua cổng giả lập
+        await page.WaitForURLAsync(url => url.Contains("/Checkout"));
+        await page.CheckAsync("[name=coverage][value=private]");
+        await page.FillAsync("[name=insurer]", "Bảo hiểm Thử");
+        await page.FillAsync("[name=policyNo]", "HD-002");
+        await page.Locator("form button.btn-primary").ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("/Checkout/Simulator"));
+        await page.ClickAsync("button[value=true]");
+        await page.WaitForSelectorAsync("text=Thanh toán thành công");
+        await page.ClickAsync("text=Xem lịch hẹn");
+        await page.WaitForSelectorAsync("text=/Đã thanh toán/");
         tab.AssertNoScriptErrors();
     }
 

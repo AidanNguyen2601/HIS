@@ -77,11 +77,17 @@ public class SlotsController : Controller
         if (!_cfg.OnlineBookingEnabled && !_cfg.PortalEnabled && User.Identity?.IsAuthenticated != true) context.Result = NotFound();
     }
 
-    public async Task<IActionResult> Doctors(int roomId, int days) => Json(await _appointments.DoctorsAsync(roomId, days));
+    public async Task<IActionResult> Doctors(int? roomId, int? specialtyId, int days) => Json(await _appointments.DoctorsAsync(roomId, days, specialtyId));
+
+    public async Task<IActionResult> Photo(int id, [FromServices] HisDbContext db)
+    {
+        var p = await db.DoctorProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id && p.Photo != null);
+        return p == null ? NotFound() : File(p.Photo!, p.PhotoType!);
+    }
 
     public async Task<IActionResult> Free(int doctorId, int roomId, DateTime date) =>
-        Json((await _appointments.SlotsAsync(doctorId, date)).Where(s => s.RoomId == roomId)
-            .Select(s => new { time = s.At.ToString("HH:mm"), s.Left }));
+        Json((await _appointments.SlotsAsync(doctorId, date)).Where(s => roomId == 0 || s.RoomId == roomId)
+            .Select(s => new { time = s.At.ToString("HH:mm"), s.Left, s.RoomId }));
 }
 
 /// <summary>Đặt lịch khám trực tuyến. Tắt thì trả 404.</summary>
@@ -99,6 +105,7 @@ public class BookingController : Controller
 
     private async Task<IActionResult> FormAsync()
     {
+        ViewBag.Specialties = await HttpContext.RequestServices.GetRequiredService<AppointmentService>().SpecialtiesAsync();
         ViewBag.Rooms = await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync();
         return View(nameof(Index));
     }
@@ -113,7 +120,7 @@ public class BookingController : Controller
             // Ô "website" bị ẩn với người dùng; chương trình tự động thường điền vào
             if (!string.IsNullOrEmpty(website)) throw new BusinessException(L("Không đặt được lịch."));
             var a = await _portal.GuestBookAsync(fullName, phone, roomId, scheduledAt, reason, doctorId);
-            return View("Booked", a);
+            return a.PayToken != null ? RedirectToAction("Index", "Checkout", new { token = a.PayToken }) : View("Booked", a);
         }
         catch (BusinessException ex)
         {

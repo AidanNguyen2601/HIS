@@ -3,7 +3,7 @@
     Phòng chưa xếp lịch bác sĩ (hoặc không chạy được script) thì người dùng tự nhập giờ như trước. *@
 <span class="d-none" data-slot-picker data-days="@Model.Days" data-optional="@(Model.DoctorOptional ? "1" : "0")"
       data-none="@(Model.DoctorOptional ? L("— Không chọn bác sĩ —") : L("— Chọn bác sĩ —"))"
-      data-no-days="@L("Không còn ngày khám.")" data-no-slots="@L("Ngày này không còn khung giờ. Chọn ngày khác.")" data-pick="@L("Chọn khung giờ.")"></span>
+      data-no-days="@L("Không còn ngày khám.")" data-no-slots="@L("Ngày này không còn khung giờ. Chọn ngày khác.")" data-pick="@L("Chọn khung giờ.")" data-full="@L("Đã hết")"></span>
 <div class="@Model.Column d-none" data-part="doctor"><label class="form-label">@L("Bác sĩ")</label><select name="doctorId" class="form-select"></select></div>
 <div class="@Model.Column d-none" data-part="day"><label class="form-label">@L("Ngày khám")</label><select class="form-select"></select></div>
 <div class="@Model.SlotsClass d-none" data-part="slots"><div class="form-label">@L("Khung giờ")</div><div class="d-flex flex-wrap gap-2" data-list></div></div>

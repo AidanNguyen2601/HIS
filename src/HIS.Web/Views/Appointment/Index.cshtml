@@ -4,6 +4,7 @@
     var date = (DateTime)ViewBag.Date;
     var rooms = (List<Room>)ViewBag.Rooms;
     var patient = ViewBag.Patient as Patient;
+    var paid = (Dictionary<int, decimal>)ViewBag.Paid;
 }
 <script src="~/js/booking.js" asp-append-version="true" defer></script>
 <div class="card mb-3"><div class="card-header">@L("Đặt lịch hẹn")</div><div class="card-body">
@@ -32,7 +33,7 @@
             <tr>
                 <td class="fw-bold">@a.ScheduledAt.ToTime()</td><td>@a.Number</td>
                 <td>@a.FullName @if (a.Patient != null) { <small class="text-muted">· @a.Patient.Code</small> }</td>
-                <td>@a.Phone.Mask(3)</td><td>@a.Room!.Name</td><td>@a.Doctor?.FullName</td><td class="small">@a.Reason</td>
+                <td>@a.Phone.Mask(3)</td><td>@a.Room!.Name</td><td>@a.Doctor?.FullName</td><td class="small">@a.Reason@if (a.Coverage != Coverage.None) { <div class="text-muted">@a.Coverage.GetDisplayName() @a.InsuranceCardNo@a.InsurerName @a.PolicyNo</div> }@if (paid.TryGetValue(a.Id, out var money)) { <span class="badge text-bg-success">@L("Đã trả {0} đ", money.ToMoney())</span> }</td>
                 <td><span class="badge @(a.Status == AppointmentStatus.Arrived ? "text-bg-success" : a.Status == AppointmentStatus.Cancelled ? "text-bg-dark" : missed ? "text-bg-danger" : "text-bg-secondary")">@(missed ? L("Không đến") : a.Status.GetDisplayName())</span>
                     @if (a.Encounter != null) { <small class="text-muted">@a.Encounter.Number</small> } <small class="text-muted">@a.CancelReason</small></td>
                 <td class="text-end text-nowrap">

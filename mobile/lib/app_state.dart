@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 
@@ -22,12 +23,16 @@ class SecureSessionStore implements SessionStore {
 
 /// Trạng thái chung: phiên đăng nhập, ngôn ngữ, cấu hình bệnh viện
 class AppState extends ChangeNotifier {
-  AppState({required this.api, required this.store}) {
+  AppState({required this.api, required this.store, Future<bool> Function(Uri)? openUrl})
+      : openUrl = openUrl ?? ((uri) => launchUrl(uri, mode: LaunchMode.externalApplication)) {
     api.onSessionEnded = () => _setSession(null, null);
   }
 
   final ApiClient api;
   final SessionStore store;
+
+  /// Mở trang thanh toán bằng trình duyệt; kiểm thử thay bằng hàm ghi lại địa chỉ
+  final Future<bool> Function(Uri) openUrl;
 
   bool ready = false;
   String? fullName;

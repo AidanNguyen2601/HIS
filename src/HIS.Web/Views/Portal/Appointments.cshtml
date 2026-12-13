@@ -6,8 +6,15 @@
 }
 <div class="card mb-3"><div class="card-header">@L("Đặt lịch khám")</div><div class="card-body">
     <form asp-action="Book" method="post" class="row g-2">
-        <div class="col-md-6"><label class="form-label">@L("Phòng khám")</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
-        <partial name="_SlotPicker" model='new SlotPicker(L("Giờ muốn đến"), "col-md-6", HIS.Web.Services.PortalService.BookingDaysAhead)' />
+        @if (ViewBag.Specialties is List<SpecialtyChoice> { Count: > 0 } specialties)
+        {
+            <partial name="_SpecialtyPicker" model="new SpecialtyPicker(specialties, HIS.Web.Services.PortalService.BookingDaysAhead)" />
+        }
+        else
+        {
+            <div class="col-md-6"><label class="form-label">@L("Phòng khám")</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
+            <partial name="_SlotPicker" model='new SlotPicker(L("Giờ muốn đến"), "col-md-6", HIS.Web.Services.PortalService.BookingDaysAhead)' />
+        }
         <div class="col-md-6"><label class="form-label">@L("Điện thoại liên hệ")</label><input name="phone" class="form-control" value="@patient.Phone" required maxlength="20" /></div>
         <div class="col-md-6"><label class="form-label">@L("Lý do khám")</label><input name="reason" class="form-control" maxlength="300" /></div>
         <div class="col-12"><button class="btn btn-primary">@L("Đặt lịch")</button></div>
@@ -21,6 +28,7 @@
             <div><b>@a.ScheduledAt.ToDateTime()</b> · @a.Room!.Name@(a.Doctor == null ? "" : " · " + a.Doctor.FullName)<div class="small text-muted">@a.Number · @a.Status.GetDisplayName()</div></div>
             @if (a.Status == AppointmentStatus.Booked && a.ScheduledAt > DateTime.Now)
             {
+                if (a.PayToken != null) { <a class="btn btn-sm btn-outline-primary ms-auto" asp-controller="Checkout" asp-action="Index" asp-route-token="@a.PayToken">@L("Bảo hiểm, thanh toán")</a> }
                 <form asp-action="Cancel" method="post"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-sm btn-outline-danger">@L("Hủy")</button></form>
             }
         </div>
