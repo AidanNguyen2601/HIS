@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'account.dart';
 import 'appointments.dart';
 import 'bills.dart';
+import 'booking.dart';
 import 'visits.dart';
 
 /// Khung chính sau khi đăng nhập
@@ -52,6 +53,9 @@ class HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final theme = Theme.of(context);
+    void push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+
     return Loader(
       load: () => app.api.get('home'),
       builder: (context, data, reload) {
@@ -60,50 +64,98 @@ class HomeTab extends StatelessWidget {
         final ticket = data['ticket'] as Json?;
         final due = data['due'] as num;
         return [
-          Text('${app.tr('Xin chào', 'Hello')}, ${app.fullName ?? ''}', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(app.tr('Xin chào,', 'Hello,'), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              Text(app.fullName ?? '', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            ]),
+          ),
           for (final q in queues)
-            Section('${app.tr('Đang chờ khám', 'Waiting to be seen')} · ${q['room']}', children: [
-              Info(app.tr('Số của bạn', 'Your number'), '${q['number']}', bold: true),
-              Info(app.tr('Đang gọi số', 'Now calling'), q['current']?.toString()),
-              Text(q['called'] == true
-                  ? app.tr('Đã đến lượt bạn, mời vào phòng khám.', 'It is your turn, please go in.')
-                  : '${app.tr('Còn trước bạn', 'People ahead of you')}: ${q['ahead']}'),
-            ]),
-          if (ticket != null)
-            Section(app.tr('Số tiếp đón hôm nay', "Today's reception ticket"), children: [
-              Text('${ticket['number']}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.displayMedium),
-              Text(
-                ticket['calledAt'] == null
-                    ? app.tr('Chờ gọi số ở quầy tiếp đón.', 'Wait to be called at reception.')
-                    : '${app.tr('Đã gọi tới quầy', 'Called to desk')} ${ticket['counter'] ?? ''}',
-                textAlign: TextAlign.center,
-              ),
-            ]),
-          if (due > 0)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: ListTile(
-                leading: const Icon(Icons.payments_outlined),
-                title: Text('${app.tr('Còn phải trả', 'Amount due')}: ${money(due)}'),
-                subtitle: Text(app.tr('Tạm tính, có thể thay đổi đến khi quyết toán', 'Provisional until the bill is settled')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => open(3),
-              ),
+            Highlight(
+              title: '${app.tr('Đang chờ khám', 'Waiting to be seen')} · ${q['room']}',
+              number: '${q['number']}',
+              note: [
+                if (q['current'] != null) '${app.tr('Đang gọi số', 'Now calling')} ${q['current']}',
+                q['called'] == true
+                    ? app.tr('Đã đến lượt bạn, mời vào phòng khám.', 'It is your turn, please go in.')
+                    : '${app.tr('Còn trước bạn', 'People ahead of you')}: ${q['ahead']}',
+              ].join('\n'),
             ),
-          Section(app.tr('Lịch hẹn sắp tới', 'Upcoming appointments'), children: [
-            if (upcoming.isEmpty) Empty(app.tr('Bạn chưa có lịch hẹn.', 'You have no appointments.')),
-            for (final a in upcoming)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event),
-                title: Text(dateTime(a['scheduledAt'])),
-                subtitle: Text('${a['room']} · ${a['number']}'),
-                onTap: () => open(2),
-              ),
-          ]),
+          if (ticket != null)
+            Highlight(
+              title: app.tr('Số tiếp đón hôm nay', "Today's reception ticket"),
+              number: '${ticket['number']}',
+              note: ticket['calledAt'] == null
+                  ? app.tr('Chờ gọi số ở quầy tiếp đón.', 'Wait to be called at reception.')
+                  : '${app.tr('Đã gọi tới quầy', 'Called to desk')} ${ticket['counter'] ?? ''}',
+            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _Action(Icons.edit_calendar_outlined, app.tr('Đặt lịch', 'Book'), () async {
+                await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const BookingScreen()));
+                await reload();
+              }),
+              _Action(Icons.science_outlined, app.tr('Kết quả', 'Results'), () => open(1)),
+              _Action(Icons.account_balance_wallet_outlined, app.tr('Thanh toán', 'Payments'), () => open(3)),
+              _Action(Icons.vaccines_outlined, app.tr('Tiêm chủng', 'Vaccines'), () => push(const VaccinationsScreen())),
+            ]),
+          ),
+          if (due > 0)
+            TapCard(
+              leading: const IconBadge(Icons.payments_outlined),
+              onTap: () => open(3),
+              children: [
+                Text('${app.tr('Còn phải trả', 'Amount due')}: ${money(due)}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                StatusChip(app.tr('Tạm tính', 'Provisional'), tone: Tone.warning),
+              ],
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
+            child: Text(app.tr('Lịch hẹn sắp tới', 'Upcoming appointments'),
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+          if (upcoming.isEmpty) Card(child: Empty(app.tr('Bạn chưa có lịch hẹn.', 'You have no appointments.'), icon: Icons.event_busy_outlined)),
+          for (final a in upcoming)
+            TapCard(
+              leading: DateBadge(a['scheduledAt'] as Object),
+              onTap: () => open(2),
+              children: [
+                Text(dateTime(a['scheduledAt']), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text('${a['room']} · ${a['number']}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
         ];
       },
     );
   }
+}
+
+/// Ô thao tác nhanh ở trang chủ
+class _Action extends StatelessWidget {
+  const _Action(this.icon, this.label, this.onTap);
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(children: [
+              IconBadge(icon, size: 56),
+              const SizedBox(height: 6),
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
 }

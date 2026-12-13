@@ -148,6 +148,9 @@ public class PatientApiTests : IClassFixture<PatientAppWebApp>
         var one = (int)(await Json(await http.PostAsync($"/api/patient/appointments/{today.Id}/ticket", null)))["number"]!;
         Assert.Equal(one, (int)(await Json(await http.PostAsync($"/api/patient/appointments/{today.Id}/ticket", null)))["number"]!);
         Assert.Equal(one, (int)(await Json(await http.GetAsync("/api/patient/home")))["ticket"]!["number"]!);
+        var listed = (await Json(await http.GetAsync("/api/patient/appointments"))).AsArray().Single(a => (int)a!["id"]! == today.Id)!;
+        Assert.Equal(one, (int)listed["ticket"]!);
+        Assert.False((bool)listed["canCheckIn"]!);
     }
 
     [DbFact]

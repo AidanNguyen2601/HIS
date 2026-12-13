@@ -53,11 +53,20 @@ MockClient server({bool expired = false}) => MockClient((request) async {
           'due': 1234000,
         });
       }
+      if (path == 'appointments') {
+        return json([
+          {'id': 1, 'number': 'LH001', 'scheduledAt': '2026-12-20T08:30:00', 'room': 'Phòng khám Nội', 'status': 'Đã đặt', 'ticket': 7, 'canCancel': true, 'canCheckIn': false}
+        ]);
+      }
       return json([]);
     });
 
 Future<(AppState, MemoryStore)> start(WidgetTester tester, {bool expired = false, String? token}) async {
   requests.clear();
+  // Cỡ màn hình điện thoại, không dùng khung 800x600 mặc định
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2.625;
+  addTearDown(tester.view.reset);
   final store = MemoryStore();
   if (token != null) store.values['token'] = token;
   final state = AppState(api: ApiClient(client: server(expired: expired), baseUrl: 'http://his.test'), store: store);
@@ -101,6 +110,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
     expect(requests.last.headers['Accept-Language'], 'en');
+  });
+
+  testWidgets('số tiếp đón hiện trên thẻ lịch hẹn, không còn nút lấy số', (tester) async {
+    await start(tester, token: 'tot');
+    await tester.tap(find.text('Lịch hẹn'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('ticketNumber'))).data, '7');
+    expect(find.text('Lấy số tiếp đón'), findsNothing);
+    expect(find.text('Hủy lịch'), findsOneWidget);
   });
 
   test('định dạng tiền và số lượng', () {

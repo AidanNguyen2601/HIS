@@ -254,11 +254,15 @@ public class PatientApiController : Controller
     {
         var list = await _db.Appointments.AsNoTracking().Include(a => a.Room).Where(a => a.PatientId == PatientId)
             .OrderByDescending(a => a.ScheduledAt).Take(30).ToListAsync();
+        var today = DateTime.Today;
+        var tickets = await _db.QueueTickets.AsNoTracking().Where(t => t.Date == today && t.Appointment!.PatientId == PatientId)
+            .Select(t => new { t.AppointmentId, t.Number }).ToListAsync();
         return Ok(list.Select(a => new
         {
             a.Id, a.Number, a.ScheduledAt, room = a.Room!.Name, a.Reason, status = a.Status.GetDisplayName(),
+            ticket = tickets.FirstOrDefault(t => t.AppointmentId == a.Id)?.Number,
             canCancel = a.Status == AppointmentStatus.Booked && a.ScheduledAt > DateTime.Now,
-            canCheckIn = _cfg.KioskEnabled && a.Status == AppointmentStatus.Booked && a.ScheduledAt.Date == DateTime.Today,
+            canCheckIn = _cfg.KioskEnabled && a.Status == AppointmentStatus.Booked && a.ScheduledAt.Date == today && !tickets.Any(t => t.AppointmentId == a.Id),
         }));
     }
 
