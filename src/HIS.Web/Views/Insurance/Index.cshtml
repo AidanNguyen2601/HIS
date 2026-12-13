@@ -34,7 +34,7 @@
             <form asp-action="Create" method="post" data-confirm="@L("Tạo lô XML cho") @pending.Count @L("hồ sơ chưa gửi?")"><input type="hidden" name="year" value="@y" /><input type="hidden" name="month" value="@m" />
                 <button class="btn btn-sm btn-primary" disabled="@(!pending.Any())">@L("Tạo lô XML")</button></form>
         </div>
-            <table class="table table-sm mb-0">
+            <table data-grid="insurance-pending" class="table table-sm mb-0">
                 <thead><tr><th>@L("Mã LK")</th><th>@L("Bệnh nhân")</th><th>@L("Thẻ")</th><th>@L("Loại")</th><th>ICD</th><th class="num">@L("Tổng chi phí")</th><th class="num">@L("BHYT trả")</th><th class="num">@L("Mức hưởng")</th><th>@L("Lô")</th></tr></thead>
                 @foreach (var e in recs)
                 {

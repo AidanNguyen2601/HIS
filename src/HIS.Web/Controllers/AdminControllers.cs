@@ -158,7 +158,7 @@ public class ReportsController : Controller
 
     /// <summary>Nhật ký truy cập hồ sơ bệnh án & thao tác</summary>
     [Authorize(Roles = AppRoles.Managers)]
-    public async Task<IActionResult> Audit(DateTime? from, DateTime? to, string? user, string? action, int page = 1)
+    public async Task<IActionResult> Audit([FromServices] PreferenceService prefs, DateTime? from, DateTime? to, string? user, [FromQuery(Name = "action")] string? action, int page = 1)
     {
         var f = (from ?? DateTime.Today.AddDays(-7)).Date; var t = (to ?? DateTime.Today).Date.AddDays(1);
         var query = _db.AuditLogs.Where(a => a.At >= f && a.At < t);
@@ -166,10 +166,11 @@ public class ReportsController : Controller
         if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => EF.Functions.ILike(a.Action, Search.Pattern(action)));
         var total = await query.CountAsync(); page = Math.Max(1, page);
         ViewBag.From = f; ViewBag.To = t.AddDays(-1); ViewBag.User = user; ViewBag.Action = action;
-        var items = await query.OrderByDescending(a => a.Id).Skip((page - 1) * 50).Take(50).ToListAsync();
+        var size = await prefs.PageSizeAsync(User.GetUserId(), "audit", 50);
+        var items = await query.OrderByDescending(a => a.Id).Skip((page - 1) * size).Take(size).ToListAsync();
         var pids = items.Where(a => a.PatientId != null).Select(a => a.PatientId!.Value).Distinct().ToList();
         ViewBag.Patients = await _db.Patients.Where(p => pids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.FullName);
-        return View(new PagedList<AuditLog>(items, total, page, 50));
+        return View(new PagedList<AuditLog>(items, total, page, size));
     }
 }
 

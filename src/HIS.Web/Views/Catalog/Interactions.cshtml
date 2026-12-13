@@ -9,7 +9,7 @@
         <div class="col-md-1"><button class="btn btn-primary w-100">@L("Thêm")</button></div>
     </form>
 </div></div>
-<div class="card"><table class="table table-sm mb-0">
+<div class="card"><table data-grid="interactions" class="table table-sm mb-0">
     <thead><tr><th>@L("Hoạt chất A")</th><th>@L("Hoạt chất B")</th><th>@L("Mức độ")</th><th>@L("Mô tả")</th><th></th></tr></thead>
     @foreach (var i in Model) { <tr><td>@i.IngredientA</td><td>@i.IngredientB</td><td class="@(i.Severity == InteractionSeverity.Major ? "bad fw-semibold" : "")">@i.Severity.GetDisplayName()</td><td class="small">@i.Description</td><td><form asp-action="DeleteInteraction" asp-route-id="@i.Id" method="post" data-confirm="@L("Xóa cặp tương tác?")"><button class="btn btn-sm btn-link text-danger p-0">@L("Xóa")</button></form></td></tr> }
 </table></div>

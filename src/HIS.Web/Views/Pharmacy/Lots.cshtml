@@ -5,7 +5,7 @@
     var moves = (List<StockTransactionLine>)ViewBag.Moves;
 }
 <div class="card mb-3"><div class="card-header">@L("Tồn theo lô – hạn dùng")</div>
-    <table class="table table-sm mb-0">
+    <table data-grid="lots" class="table table-sm mb-0">
         <thead><tr><th>@L("Số lô")</th><th>@L("Hạn dùng")</th><th class="num">@L("Tồn")</th><th class="num">@L("Đơn giá nhập")</th><th>@L("Kiểm kê")</th><th></th></tr></thead>
         @foreach (var l in Model)
         {
@@ -30,7 +30,7 @@
     </table>
 </div>
 <div class="card"><div class="card-header">@L("Thẻ kho (50 dòng gần nhất)")</div>
-    <table class="table table-sm mb-0 small">
+    <table data-grid="lot-moves" class="table table-sm mb-0 small">
         <thead><tr><th>@L("Ngày")</th><th>@L("Phiếu")</th><th>@L("Loại")</th><th>@L("Lô")</th><th class="num">@L("Nhập")</th><th class="num">@L("Xuất")</th><th>@L("Ghi chú")</th></tr></thead>
         @foreach (var m in moves)
         {

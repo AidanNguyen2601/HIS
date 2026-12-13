@@ -6,7 +6,7 @@
     <button class="btn btn-primary">@L("Xem")</button>
     <a class="btn btn-outline-primary ms-auto" asp-action="Edit">@L("Thêm thiết bị")</a>
 </form>
-<div class="card"><table class="table table-sm mb-0">
+<div class="card"><table data-grid="equipment" class="table table-sm mb-0">
     <thead><tr><th>@L("Mã")</th><th>@L("Tên thiết bị")</th><th>@L("Khoa sử dụng")</th><th>@L("Tình trạng")</th><th>@L("Hạn bảo dưỡng")</th><th>@L("Hạn hiệu chuẩn")</th></tr></thead>
     <tbody>
     @foreach (var e in Model)

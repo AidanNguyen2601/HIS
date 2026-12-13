@@ -47,6 +47,7 @@ builder.Services.AddScoped<BloodService>();
 builder.Services.AddScoped<AntibioticService>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<AlertService>();
+builder.Services.AddScoped<PreferenceService>();
 builder.Services.AddHostedService<AlertWorker>();
 builder.Services.Configure<AnalyzerSettings>(builder.Configuration.GetSection("Analyzers"));
 builder.Services.AddScoped<AnalyzerService>();

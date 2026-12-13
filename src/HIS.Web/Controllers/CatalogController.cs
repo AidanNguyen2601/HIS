@@ -188,13 +188,14 @@ public class CatalogController : Controller
 
     // ------------------------------------------------ ICD-10
     [Authorize(Roles = AppRoles.Managers)]
-    public async Task<IActionResult> Icd(string? q, int page = 1)
+    public async Task<IActionResult> Icd([FromServices] PreferenceService prefs, string? q, int page = 1)
     {
         var query = _db.Icds.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q)) { var p = Search.Pattern(q); query = query.Where(i => EF.Functions.ILike(i.Code, p) || EF.Functions.ILike(i.Name, p)); }
         var total = await query.CountAsync(); page = Math.Max(1, page);
         ViewBag.Q = q;
-        return View(new PagedList<Icd10>(await query.OrderBy(i => i.Code).Skip((page - 1) * 50).Take(50).ToListAsync(), total, page, 50));
+        var size = await prefs.PageSizeAsync(User.GetUserId(), "icd", 50);
+        return View(new PagedList<Icd10>(await query.OrderBy(i => i.Code).Skip((page - 1) * size).Take(size).ToListAsync(), total, page, size));
     }
 
     [Authorize(Roles = AppRoles.Managers), HttpPost]

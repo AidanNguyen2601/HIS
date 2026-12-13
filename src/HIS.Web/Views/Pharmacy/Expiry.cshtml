@@ -6,7 +6,7 @@
     <span class="ms-auto">@L("Giá trị"): <b>@Model.Sum(l => l.Quantity * l.UnitCost).ToMoney()</b> @L("đ")</span>
 </form>
 <div class="card">
-    <table class="table table-sm table-hover mb-0">
+    <table data-grid="expiry" class="table table-sm table-hover mb-0">
         <thead><tr><th>@L("Kho")</th><th>@L("Thuốc")</th><th>@L("Số lô")</th><th>@L("Hạn dùng")</th><th class="num">@L("Còn (ngày)")</th><th class="num">@L("Tồn")</th><th class="num">@L("Giá trị")</th><th></th></tr></thead>
         @foreach (var l in Model)
         {

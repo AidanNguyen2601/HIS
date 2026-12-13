@@ -5,7 +5,7 @@
     <button class="btn btn-outline-primary">@L("Tìm")</button>
     <a class="btn btn-primary ms-auto" asp-action="EditDrug" asp-route-id="0">+ @L("Thêm thuốc")</a>
 </form>
-<div class="card"><table class="table table-sm table-hover mb-0">
+<div class="card"><table data-grid="drugs" class="table table-sm table-hover mb-0">
     <thead><tr><th>@L("Mã")</th><th>@L("Tên thuốc")</th><th>@L("Hoạt chất")</th><th>@L("Hàm lượng")</th><th>@L("ĐVT")</th><th>@L("Đường dùng")</th><th class="num">@L("Đơn giá")</th><th>BHYT</th><th>@L("SĐK")</th><th></th></tr></thead>
     @foreach (var d in Model) { <tr class="@(d.IsActive ? "" : "text-muted")"><td class="small">@d.Code</td><td>@d.Name @if (d.IsSupply) { <span class="badge text-bg-info">@L("Vật tư")</span> }</td><td class="small">@d.ActiveIngredient</td><td>@d.Strength</td><td>@d.Unit</td><td>@d.Route</td><td class="num">@d.Price.ToMoney()</td><td>@(d.IsBhyt ? d.BhytRatePct.ToPct() : "")</td><td class="small">@d.RegistrationNo</td><td><a asp-action="EditDrug" asp-route-id="@d.Id">@L("Sửa")</a></td></tr> }
 </table></div>

@@ -9,7 +9,7 @@
 </div></form>
 <div class="mb-2">@L("Chờ xử lý"): <b>@Model.Where(r => r.Status == RejectionStatus.Open).Sum(r => r.Amount).ToMoney()</b> · @L("Mất"): <b>@Model.Where(r => r.Status == RejectionStatus.Accepted).Sum(r => r.Amount).ToMoney()</b> · @L("Thu lại được"): <b>@Model.Where(r => r.Status == RejectionStatus.Recovered).Sum(r => r.Amount).ToMoney()</b></div>
 <div class="card">
-    <table class="table table-sm mb-0">
+    <table data-grid="rejections" class="table table-sm mb-0">
         <thead><tr><th>@L("Hồ sơ")</th><th>@L("Người bệnh")</th><th class="num">@L("Số tiền")</th><th>@L("Lý do")</th><th>@L("Ngày ghi")</th><th>@L("Xử lý")</th></tr></thead>
         <tbody>
         @foreach (var r in Model)

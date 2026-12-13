@@ -6,7 +6,7 @@
     <button class="btn btn-primary">@L("Xem")</button>
 </form>
 <p class="small text-muted">@L("Chỉ tính thuốc được đánh dấu nhóm kháng sinh trong danh mục. Ngày điều trị (DOT) tính theo đơn đã kê, không theo liều thực dùng.")</p>
-<div class="card"><table class="table table-sm mb-0">
+<div class="card"><table data-grid="antibiotic-usage" class="table table-sm mb-0">
     <thead><tr><th>@L("Thuốc")</th><th>@L("Nhóm quản lý")</th><th class="num">@L("Lượt kê")</th><th class="num">@L("Người bệnh")</th><th class="num">@L("Ngày điều trị (DOT)")</th><th class="num">@L("Số lượng")</th></tr></thead>
     <tbody>
     @foreach (var u in Model)

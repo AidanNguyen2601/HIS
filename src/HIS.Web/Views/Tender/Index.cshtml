@@ -5,7 +5,7 @@
     var drugs = (List<Drug>)ViewBag.Drugs;
 }
 <div class="card mb-3"><div class="card-header">@L("Danh sách hợp đồng")</div><div class="table-responsive">
-    <table class="table table-hover mb-0">
+    <table data-grid="tenders" class="table table-hover mb-0">
         <thead><tr><th>@L("Số hợp đồng")</th><th>@L("Nhà cung cấp")</th><th>@L("Quyết định")</th><th>@L("Hiệu lực")</th><th class="num">@L("Mặt hàng")</th><th class="num">@L("Giá trị")</th><th>@L("Trạng thái")</th></tr></thead>
         <tbody>
         @foreach (var c in Model)

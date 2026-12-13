@@ -37,7 +37,7 @@
     </table>
 </div>
 <div class="card"><div class="card-header">@L("Nhật ký thực hiện")</div>
-    <table class="table table-sm mb-0">
+    <table data-grid="mar-log" class="table table-sm mb-0">
         <thead><tr><th>@L("Thời gian")</th><th>@L("Thuốc")</th><th class="num">@L("Số lượng")</th><th>@L("Trạng thái")</th><th>@L("Người thực hiện")</th><th>@L("Ghi chú")</th></tr></thead>
         <tbody>
         @foreach (var a in log) { <tr><td>@a.At.ToDateTime()</td><td>@a.PrescriptionItem!.Drug!.Name</td><td class="num">@a.Quantity.ToQty()</td><td>@a.Status.GetDisplayName()</td><td>@a.Nurse?.DisplayName</td><td>@a.Note</td></tr> }

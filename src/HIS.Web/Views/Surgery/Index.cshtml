@@ -6,7 +6,7 @@
 }
 <form class="toolbar" method="get"><input type="date" name="date" value="@date.Iso()" class="form-control" style="max-width:200px" onchange="this.form.submit()" /></form>
 <div class="card mb-3"><div class="card-header">@L("Lịch ngày") @date.ToDate()</div><div class="table-responsive">
-    <table class="table table-hover mb-0">
+    <table data-grid="surgery" class="table table-hover mb-0">
         <thead><tr><th>@L("Giờ")</th><th>@L("Phòng")</th><th>@L("Người bệnh")</th><th>@L("Phẫu thuật / thủ thuật")</th><th>Ekip</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var s in Model)

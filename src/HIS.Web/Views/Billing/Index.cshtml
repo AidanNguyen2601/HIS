@@ -16,7 +16,7 @@
     <button class="btn btn-outline-primary">@L("Tìm")</button>
 </form>
 <div class="card">
-    <table class="table table-hover mb-0">
+    <table data-grid="billing" class="table table-hover mb-0">
         <thead><tr><th>@L("Mã LK")</th><th>@L("Bệnh nhân")</th><th>@L("Loại")</th><th>@L("Đối tượng")</th><th>@L("Khoa")</th><th>@(tab == "settled" ? L("Quyết toán lúc") : L("Kết thúc / vào"))</th><th>@L("Trạng thái")</th>@if (tab == "settled") { <th class="num">@L("Tổng chi phí")</th><th class="num">@L("NB trả")</th> }<th></th></tr></thead>
         <tbody>
         @foreach (var e in Model)

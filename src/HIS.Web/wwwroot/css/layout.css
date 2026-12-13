@@ -111,3 +111,36 @@ html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-items a { padding
     body { color: #000; }
     .sidebar, .menu-backdrop { display: none !important; }
 }
+
+/* ----- Yêu thích ----- */
+.menu-group[hidden] { display: none !important; }
+.menu a.current { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.menu .fav-star { margin-left: auto; padding: 0 2px; line-height: 1; opacity: 0; cursor: pointer; }
+.menu a:hover .fav-star, .menu .fav-star:focus-visible { opacity: .8; }
+.menu .fav-star.on { opacity: 1; color: #f5b301; }
+.fav-title { cursor: pointer; font-size: 1.15rem; line-height: 1; color: #94a3b8; }
+.fav-title.on { color: #f5b301; }
+html[data-menu-mini] .menu > .menu-home .fav-star, html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu > .menu-home .fav-star { display: none; }
+@media (hover: none) { .menu .fav-star { opacity: .6; } }
+
+/* ----- Lưới dữ liệu ----- */
+.grid-bar { display: flex; justify-content: flex-end; padding: 4px 6px; }
+.grid-scroll { overflow-x: visible; }
+.grid-scroll.grid-wide { overflow-x: auto; }
+.grid-scroll.grid-wide td { overflow-wrap: anywhere; }
+.grid-table > thead th { position: relative; }
+.grid-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; touch-action: none; }
+.grid-resize:hover { background: rgba(var(--accent-rgb), .35); }
+.grid-hide { display: none; }
+.grid-panel { padding: 8px 10px; max-height: 60vh; overflow-y: auto; min-width: 320px; }
+.grid-col { display: flex; align-items: center; gap: 4px; }
+.grid-col label { display: flex; align-items: center; gap: 6px; flex: 1; margin: 0; white-space: nowrap; }
+.grid-col input[type=number] { width: 82px; }
+.grid-col .btn-link { padding: 0 4px; text-decoration: none; }
+.grid-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 8px; font-size: .875rem; }
+.grid-foot:empty { display: none; }
+.grid-size { display: flex; align-items: center; gap: 6px; margin: 0; }
+.grid-size select, .grid-size input { width: auto; max-width: 110px; }
+@media screen { tr.grid-off { display: none; } }
+@media print { .grid-table { table-layout: auto !important; width: 100% !important; } .grid-table th { width: auto !important; } }
+@media (max-width: 991.98px) { .grid-scroll { overflow-x: auto; } }
