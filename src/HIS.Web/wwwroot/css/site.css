@@ -129,3 +129,16 @@ dl.info dt { color: #64748b; font-weight: 500; }
 .form-sheet .sign i { display: block; font-size: 11px; margin-bottom: 60px; }
 .xml-view { max-height: 420px; overflow: auto; font-size: 12px; background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; }
 @media print { .paper { max-width: none; } .card.paper { border: none; } a[href]:after { content: none; } }
+
+/* Biểu đồ trang phân tích: một màu, lưới mờ, nhãn dùng màu chữ */
+.chart text { font-size: 11px; fill: #64748b; }
+.chart .grid { stroke: #e8ebf2; }
+.chart .axis { stroke: #94a3b8; }
+.chart .bar { fill: var(--accent); }
+.chart .hit { fill: transparent; }
+.chart .mark:hover .hit { fill: #0f172a0d; }
+.hbar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; font-size: .88rem; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { background: #eef0f6; border-radius: 4px; height: 10px; }
+.hbar-track > div { background: var(--accent); height: 100%; border-radius: 0 4px 4px 0; }
+.hbar-value { font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; }

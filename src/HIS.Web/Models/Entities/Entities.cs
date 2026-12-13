@@ -543,6 +543,8 @@ public class VitalSign
     [Display(Name = "SpO2 (%)")] public int? SpO2 { get; set; }
     [Display(Name = "Cân nặng (kg)")] public decimal? Weight { get; set; }
     [Display(Name = "Chiều cao (cm)")] public decimal? Height { get; set; }
+    [Display(Name = "Đang thở oxy")] public bool OnOxygen { get; set; }
+    [Display(Name = "Giảm ý thức / lú lẫn mới")] public bool ReducedConsciousness { get; set; }
     public int? MeasuredById { get; set; }
     public AppUser? MeasuredBy { get; set; }
     [NotMapped] public string BloodPressure => Systolic.HasValue ? $"{Systolic}/{Diastolic}" : "";

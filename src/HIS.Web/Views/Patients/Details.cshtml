@@ -1,4 +1,5 @@
 @model Patient
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
     ViewData["Title"] = "Bệnh nhân " + Model.FullName;
     var encs = (List<Encounter>)ViewBag.Encounters;
@@ -56,6 +57,27 @@
                 }
             </div>
         </div>
+        @if (Cfg.Value.PortalEnabled && User.InAny(HIS.Web.Controllers.PortalAccountController.Issuers))
+        {
+            var account = ViewBag.Portal as PortalAccount;
+            <div class="card mt-3"><div class="card-header d-flex justify-content-between">Cổng người bệnh
+                @if (account == null) { <span class="badge text-bg-secondary">Chưa cấp</span> } else if (!account.IsActive) { <span class="badge text-bg-danger">Đã khóa</span> } else if (account.PasswordHash == null) { <span class="badge text-bg-warning">Chờ kích hoạt</span> } else { <span class="badge text-bg-success">Đang dùng</span> }</div>
+                <div class="card-body small">
+                    @if (TempData["PortalCode"] is string code)
+                    {
+                        <div class="alert alert-warning">Mã kích hoạt: <b class="fs-5">@code</b><br />Chỉ hiện một lần, hết hạn sau @PortalService.ActivationDays ngày. Người bệnh vào <b>/Portal/Activate</b>, nhập mã bệnh nhân @Model.Code, ngày sinh và mã này. Chỉ đưa tận tay người bệnh hoặc người đại diện hợp pháp.</div>
+                    }
+                    @if (account?.LastLoginAt != null) { <div class="mb-2">Đăng nhập gần nhất: @account.LastLoginAt.ToDateTime()</div> }
+                    <div class="d-flex gap-2">
+                        <form asp-controller="PortalAccount" asp-action="Issue" asp-route-id="@Model.Id" method="post" data-confirm="Cấp mã mới? Mật khẩu cũ (nếu có) sẽ bị hủy."><button class="btn btn-sm btn-primary">Cấp mã kích hoạt</button></form>
+                        @if (account != null)
+                        {
+                            <form asp-controller="PortalAccount" asp-action="SetActive" asp-route-id="@Model.Id" method="post"><input type="hidden" name="active" value="@(account.IsActive ? "false" : "true")" /><button class="btn btn-sm btn-outline-secondary">@(account.IsActive ? "Khóa tài khoản" : "Mở lại")</button></form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
         @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">Tiếp đón lượt khám mới</a> <a class="btn btn-outline-primary w-100 mt-2" asp-controller="Appointment" asp-action="Index" asp-route-patientId="@Model.Id">Đặt lịch hẹn</a> }
     </div>
     <div class="col-lg-8">

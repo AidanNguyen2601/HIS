@@ -91,6 +91,40 @@ Dành cho phần mềm trung gian; đây là API JSON, **không phải HL7 hay D
 
 Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS.
 
+## Phân tích, hỗ trợ lâm sàng, cổng người bệnh, FHIR, AI
+
+**Cổng người bệnh, FHIR và AI mặc định tắt.** Trong Docker, bật bằng cách thêm khóa vào `.env` rồi chạy lại `run-his.cmd`.
+
+### Phân tích điều hành (`/Dashboard`, giám đốc / quản trị)
+
+Lượt khám, thực thu, công suất giường theo khoa, bệnh chính thường gặp, thời gian chờ khám và trả xét nghiệm (trung vị), theo 7 / 30 / 90 ngày.
+
+### Cảnh báo lâm sàng (luôn bật)
+
+- **NEWS2** (RCP 2017, thang SpO₂ số 1) từ sinh hiệu mới nhất, cảnh báo khi ≥ 5 điểm hoặc có thông số 3 điểm. Chỉ tính cho người từ 16 tuổi và khi đủ mạch, nhiệt độ, huyết áp, nhịp thở, SpO₂. **Không dùng cho phụ nữ mang thai** (hệ thống không tự nhận biết).
+- **eGFR** (CKD-EPI 2021) từ creatinin đã duyệt trong 12 tháng, người từ 18 tuổi.
+- **Thuốc theo chức năng thận:** chỉ có quy tắc cho metformin, ibuprofen, gliclazid. Không có cảnh báo **không** có nghĩa là thuốc an toàn.
+
+Đây là quy tắc cố định để nhắc việc; hội đồng chuyên môn cần duyệt quy tắc và ngưỡng trước khi dùng thật (`Services/ClinicalDecision.cs`).
+
+### Cổng người bệnh (`HIS_PORTAL_ENABLED=true`, địa chỉ `/Portal/Login`)
+
+1. Tiếp đón / quản trị mở trang bệnh nhân, cấp **mã kích hoạt** (hiện một lần, hạn 7 ngày). Cần xác minh đúng người trước khi trao mã.
+2. Người bệnh kích hoạt bằng mã bệnh nhân + ngày sinh + mã, đặt mật khẩu.
+3. Xem lượt khám đã kết thúc, kết quả đã duyệt, đơn thuốc; đặt / hủy lịch hẹn.
+
+Sai 5 lần thì khóa tạm 15 phút; giới hạn 20 lần đăng nhập mỗi phút theo địa chỉ IP. **Chỉ đưa ra ngoài mạng nội bộ sau khi có HTTPS.** Cổng **không ẩn kết quả nhạy cảm** (ví dụ HIV): mọi kết quả đã duyệt đều hiện. Sau reverse proxy cần cấu hình forwarded headers, nếu không giới hạn theo IP sẽ tính chung cho mọi người.
+
+### FHIR R4 (`HIS_FHIR_API_KEY`, địa chỉ `/fhir`)
+
+Chỉ đọc, một tập con: `metadata`, `Patient`, `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `DiagnosticReport`. Gửi khóa ở tiêu đề `X-Api-Key`; dữ liệu lâm sàng bắt buộc lọc theo `patient`; mỗi lần đọc đều ghi nhật ký. **Khóa này đọc được bệnh án của mọi bệnh nhân** – dùng chuỗi ngẫu nhiên dài, khác khóa tích hợp, chỉ qua HTTPS hoặc mạng nội bộ. Chưa kiểm tra bằng trình xác thực FHIR chính thức. **HL7 v2 chưa làm.**
+
+### Trợ lý AI soạn nháp tóm tắt bệnh án (`HIS_AI_ENABLED=true`, `HIS_AI_API_KEY`)
+
+Bác sĩ / giám đốc / quản trị xem trước đúng nội dung sẽ gửi rồi mới bấm gửi. Chỉ gửi được khi bệnh nhân đã đồng ý xử lý dữ liệu. Bản nháp không tự lưu vào bệnh án.
+
+> **Dữ liệu lâm sàng được gửi ra dịch vụ bên ngoài (Anthropic).** Cần rà soát pháp lý về bảo vệ dữ liệu cá nhân (kể cả chuyển dữ liệu ra nước ngoài) và nội dung phiếu đồng ý trước khi bật. Việc bỏ định danh chỉ ở mức cố gắng: tên viết không dấu, viết tắt, tên gọi đứng một mình hoặc tên người khác trong bệnh sử có thể lọt. Người gửi phải đọc bản xem trước. Phần gọi API mới thử với máy chủ giả, **chưa thử với API thật**.
+
 ## Cấu hình (`appsettings.json` → `His`)
 
 | Khóa | Ý nghĩa | Mặc định |
@@ -103,6 +137,10 @@ Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / b�
 | AppointmentSlotMinutes / AppointmentSlotCapacity | Độ dài khung giờ hẹn / số lượt mỗi phòng mỗi khung | 30 / 4 |
 | BankBin / BankAccountNo / BankAccountName | Tài khoản nhận tiền cho VietQR (Docker: `HIS_BANK_BIN`, `HIS_BANK_ACCOUNT`, `HIS_BANK_ACCOUNT_NAME` trong `.env`) | trống = tắt |
 | IntegrationApiKey | Khóa API tích hợp (Docker: `HIS_API_KEY`) | trống = tắt |
+| PortalEnabled | Bật cổng người bệnh (Docker: `HIS_PORTAL_ENABLED`) | false |
+| FhirApiKey | Khóa đọc FHIR (Docker: `HIS_FHIR_API_KEY`) | trống = tắt |
+
+Mục `Ai` (riêng, ngoài `His`): `Enabled` (false; Docker: `HIS_AI_ENABLED`), `ApiKey` (Docker: `HIS_AI_API_KEY`; để trống thì SDK đọc `ANTHROPIC_API_KEY`), `Model` (`claude-opus-5-5`), `BaseUrl` (chỉ khi đi qua cổng trung gian).
 
 Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__HospitalName`.
 
@@ -130,7 +168,7 @@ HIS/
 ├─ src/HIS.Web/
 │  ├─ Models/Entities/Entities.cs     – thực thể, enum, vai trò
 │  ├─ Data/HisDbContext.cs, DbSeeder.cs
-│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation)
+│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation, ClinicalDecision, Portal, AiSummary)
 │  ├─ Controllers/, Views/, ViewModels/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml

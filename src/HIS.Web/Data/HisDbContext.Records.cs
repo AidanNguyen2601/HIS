@@ -14,7 +14,7 @@ public static class ClinicalRecord
     {
         [typeof(Encounter)] = new[] { "Type", "DoctorId", "Reason", "History", "Examination", "ExamStartedAt", "MainIcdId", "SecondaryIcds", "DiagnosisText",
             "Conclusion", "Advice", "Result", "DischargeType", "TransferTo", "EndedAt", "AdmittedAt", "TreatmentMethod", "DischargeCondition" },
-        [typeof(VitalSign)] = new[] { "MeasuredAt", "Pulse", "Temperature", "Systolic", "Diastolic", "RespiratoryRate", "SpO2", "Weight", "Height", "MeasuredById" },
+        [typeof(VitalSign)] = new[] { "MeasuredAt", "Pulse", "Temperature", "Systolic", "Diastolic", "RespiratoryRate", "SpO2", "Weight", "Height", "MeasuredById", "OnOxygen", "ReducedConsciousness" },
         [typeof(ServiceOrder)] = new[] { "OrderedAt", "DoctorId", "Note" },
         [typeof(ServiceOrderItem)] = new[] { "ServiceItemId", "Quantity", "ResultText", "Conclusion", "ResultAt", "PerformedById", "ApprovedById", "Note" },
         [typeof(LabResult)] = new[] { "LabParameterId", "Value", "Flag" },
@@ -26,6 +26,9 @@ public static class ClinicalRecord
         [typeof(Surgery)] = new[] { "OperatingRoomId", "ScheduledAt", "DurationMinutes", "AnesthesiaMethod", "PreDiagnosis", "PostDiagnosis", "Report", "Complications", "StartedAt", "EndedAt" },
         [typeof(SurgeryMember)] = new[] { "UserId", "Role" },
     };
+
+    /// <summary>Trường đúng/sai thêm sau: chỉ đưa vào nội dung ký khi có giá trị "đúng", để chữ ký cũ vẫn khớp</summary>
+    public static readonly IReadOnlySet<string> OptionalFlags = new HashSet<string> { "OnOxygen", "ReducedConsciousness" };
 
     /// <summary>Trạng thái "Đã hủy" (OrderItemStatus, PrescriptionStatus đều = 9)</summary>
     public const int CancelledStatus = 9;
@@ -41,7 +44,7 @@ public partial class HisDbContext
         ["Address"] = "Địa chỉ", ["Allergies"] = "Tiền sử dị ứng", ["Reason"] = "Lý do", ["History"] = "Bệnh sử", ["Examination"] = "Khám lâm sàng",
         ["MainIcdId"] = "Bệnh chính (mã nội bộ)", ["SecondaryIcds"] = "Bệnh kèm theo", ["DiagnosisText"] = "Chẩn đoán", ["Conclusion"] = "Kết luận",
         ["Advice"] = "Lời dặn", ["Status"] = "Trạng thái", ["Value"] = "Kết quả", ["Flag"] = "Cờ", ["ResultText"] = "Mô tả kết quả",
-        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng", ["Report"] = "Tường trình", ["PostDiagnosis"] = "Chẩn đoán sau mổ", ["ScheduledAt"] = "Giờ mổ"
+        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng", ["Report"] = "Tường trình", ["PostDiagnosis"] = "Chẩn đoán sau mổ", ["ScheduledAt"] = "Giờ mổ", ["OnOxygen"] = "Thở oxy", ["ReducedConsciousness"] = "Giảm ý thức"
     };
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)

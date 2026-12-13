@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212234825_AddOperations";
+    public override string LastMigrationId => "20261213000356_AddPortalAndCds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1201,6 +1201,59 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Payments");
             });
 
+        modelBuilder.Entity("HIS.Web.Models.Entities.PortalAccount", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime?>("ActivationExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("ActivationHash")
+                    .HasColumnType("text");
+
+                b.Property<int>("FailedCount")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("IssuedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int?>("IssuedById")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("LastLoginAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("LockedUntil")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("PasswordHash")
+                    .HasColumnType("text");
+
+                b.Property<int>("PatientId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SecurityStamp")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IssuedById");
+
+                b.HasIndex("PatientId")
+                    .IsUnique();
+
+                b.ToTable("PortalAccounts");
+            });
+
         modelBuilder.Entity("HIS.Web.Models.Entities.Prescription", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1961,8 +2014,14 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("MeasuredById")
                     .HasColumnType("integer");
 
+                b.Property<bool>("OnOxygen")
+                    .HasColumnType("boolean");
+
                 b.Property<int?>("Pulse")
                     .HasColumnType("integer");
+
+                b.Property<bool>("ReducedConsciousness")
+                    .HasColumnType("boolean");
 
                 b.Property<int?>("RespiratoryRate")
                     .HasColumnType("integer");
@@ -2369,6 +2428,24 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Cashier");
 
                 b.Navigation("Encounter");
+            });
+
+        modelBuilder.Entity("HIS.Web.Models.Entities.PortalAccount", b =>
+            {
+                b.HasOne("HIS.Web.Models.Entities.AppUser", "IssuedBy")
+                    .WithMany()
+                    .HasForeignKey("IssuedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HIS.Web.Models.Entities.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("IssuedBy");
+
+                b.Navigation("Patient");
             });
 
         modelBuilder.Entity("HIS.Web.Models.Entities.Prescription", b =>

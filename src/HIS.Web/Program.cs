@@ -28,6 +28,12 @@ builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<SurgeryService>();
 builder.Services.AddScoped<SupplyService>();
 builder.Services.AddScoped<HIS.Web.Controllers.ApiKeyFilter>();
+builder.Services.AddScoped<ClinicalAlertService>();
+builder.Services.AddScoped<PortalService>();
+builder.Services.Configure<AiSettings>(builder.Configuration.GetSection("Ai"));
+builder.Services.AddScoped<AiSummaryService>();
+builder.Services.AddScoped<HIS.Web.Controllers.FhirKeyFilter>();
+builder.Services.AddScoped<HIS.Web.Controllers.PortalEnabledFilter>();
 builder.Services.AddScoped<TransactionFilter>();
 builder.Services.AddScoped<BusinessExceptionFilter>();
 
@@ -56,7 +62,25 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.SlidingExpiration = true;
         o.Cookie.Name = "HIS.Auth";
         o.Cookie.HttpOnly = true;
+    })
+    // Cổng người bệnh dùng cookie riêng, tách hẳn khỏi đăng nhập nội bộ
+    .AddCookie(HIS.Web.Controllers.PortalAuth.Scheme, o =>
+    {
+        o.LoginPath = "/Portal/Login";
+        o.AccessDeniedPath = "/Portal/Login";
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(20);
+        o.SlidingExpiration = true;
+        o.Cookie.Name = "HIS.Portal";
+        o.Cookie.HttpOnly = true;
     });
+// Giới hạn dò mật khẩu cổng người bệnh theo địa chỉ IP (ngoài khóa theo tài khoản)
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(HIS.Web.Controllers.PortalAuth.RateLimit, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddAuthorization(o =>
 {
     // Mặc định mọi trang đều phải đăng nhập
@@ -88,6 +112,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

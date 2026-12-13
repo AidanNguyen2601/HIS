@@ -98,6 +98,10 @@
             <button type="button" class="menu-group-toggle" title="Báo cáo"><svg class="menu-ico"><use href="#i-report" /></svg><span class="menu-label">Báo cáo</span><span class="menu-caret"></span></button>
             <div class="menu-items">
                 <div class="menu-items-title">Báo cáo</div>
+                @if (In(AppRoles.Managers))
+                {
+                    <a class="@A("Dashboard")" asp-controller="Dashboard" asp-action="Index">Phân tích điều hành</a>
+                }
                 <a class="@A("Reports", "Revenue")" asp-controller="Reports" asp-action="Revenue">Doanh thu viện phí</a>
                 <a class="@A("Reports", "Activity")" asp-controller="Reports" asp-action="Activity">Hoạt động KCB</a>
                 @if (In(AppRoles.Managers))

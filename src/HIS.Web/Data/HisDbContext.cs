@@ -46,6 +46,7 @@ public partial class HisDbContext : DbContext
     public DbSet<SurgeryMember> SurgeryMembers => Set<SurgeryMember>();
     public DbSet<TenderContract> TenderContracts => Set<TenderContract>();
     public DbSet<TenderItem> TenderItems => Set<TenderItem>();
+    public DbSet<PortalAccount> PortalAccounts => Set<PortalAccount>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -61,6 +62,7 @@ public partial class HisDbContext : DbContext
 
         mb.Entity<Department>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<Room>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<PortalAccount>().HasIndex(x => x.PatientId).IsUnique();
         mb.Entity<Bed>().HasIndex(x => x.Code).IsUnique();
         mb.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
         mb.Entity<Icd10>().HasIndex(x => x.Code).IsUnique();

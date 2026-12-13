@@ -55,6 +55,8 @@ public class ReceptionViewModel
 
 public class VitalInput
 {
+    public bool OnOxygen { get; set; }
+    public bool ReducedConsciousness { get; set; }
     public int? Pulse { get; set; }
     public decimal? Temperature { get; set; }
     public int? Systolic { get; set; }
@@ -75,6 +77,7 @@ public class RxLine
 /// <summary>Toàn bộ dữ liệu bệnh án một hồ sơ (dùng cho màn hình khám / điều trị)</summary>
 public class EncounterWorkspace
 {
+    public List<HIS.Web.Services.ClinicalAlert> Alerts { get; set; } = new();
     public Encounter Encounter { get; set; } = null!;
     public List<VitalSign> Vitals { get; set; } = new();
     public List<ServiceOrder> Orders { get; set; } = new();

@@ -39,6 +39,11 @@ services:
       His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
       His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
       His__IntegrationApiKey: "${HIS_API_KEY:-}"
+      # Cổng người bệnh, FHIR, trợ lý AI: mặc định tắt (xem README trước khi bật)
+      His__PortalEnabled: "${HIS_PORTAL_ENABLED:-false}"
+      His__FhirApiKey: "${HIS_FHIR_API_KEY:-}"
+      Ai__Enabled: "${HIS_AI_ENABLED:-false}"
+      Ai__ApiKey: "${HIS_AI_API_KEY:-}"
     ports:
       - "${HIS_WEB_PORT:-8150}:8080"
     volumes:

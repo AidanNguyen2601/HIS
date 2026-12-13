@@ -35,7 +35,7 @@ function Get-FreePort([int]$preferred) {
 function Read-Env {
     $h = @{}
     if (Test-Path .env) {
-        Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.*)$' } | ForEach-Object { $h[$Matches[1]] = $Matches[2].Trim() }
+        Get-Content .env -Encoding UTF8 | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.*)$' } | ForEach-Object { $h[$Matches[1]] = $Matches[2].Trim() }
     }
     return $h
 }
@@ -59,12 +59,12 @@ if (-not $running) {
     $envs['HIS_WEB_PORT'] = Get-FreePort ([int]($(if ($envs['HIS_WEB_PORT']) { $envs['HIS_WEB_PORT'] } else { 8150 })))
     $envs['HIS_DB_PORT'] = Get-FreePort ([int]($(if ($envs['HIS_DB_PORT']) { $envs['HIS_DB_PORT'] } else { 5433 })))
 }
-@(
-    "# Tạo bởi deploy-his.ps1 – KHÔNG chia sẻ file này",
-    "HIS_DB_PASSWORD=$($envs['HIS_DB_PASSWORD'])",
-    "HIS_WEB_PORT=$($envs['HIS_WEB_PORT'])",
-    "HIS_DB_PORT=$($envs['HIS_DB_PORT'])"
-) | Set-Content -Path .env -Encoding ASCII
+# Giữ lại các khóa người vận hành tự thêm (API key, tài khoản ngân hàng, cổng người bệnh…)
+$managed = 'HIS_DB_PASSWORD', 'HIS_WEB_PORT', 'HIS_DB_PORT'
+$lines = @("# Tạo bởi deploy-his.ps1 – KHÔNG chia sẻ file này") + ($managed | ForEach-Object { "$_=$($envs[$_])" })
+$lines += $envs.Keys | Where-Object { $managed -notcontains $_ } | Sort-Object | ForEach-Object { "$_=$($envs[$_])" }
+# UTF-8 không BOM để docker compose đọc đúng
+[IO.File]::WriteAllLines((Join-Path (Get-Location).Path '.env'), [string[]]$lines)
 Log "Cổng web: $($envs['HIS_WEB_PORT']) · cổng PostgreSQL: $($envs['HIS_DB_PORT'])"
 
 # 3. Reset dữ liệu nếu yêu cầu

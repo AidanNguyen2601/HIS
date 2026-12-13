@@ -1,0 +1,14 @@
+@model List<Encounter>
+@{ ViewData["Title"] = "Lịch sử khám"; Layout = "_PortalLayout"; }
+<h5 class="fw-bold">Các lượt khám đã kết thúc</h5>
+<div class="list-group">
+    @foreach (var e in Model)
+    {
+        <a class="list-group-item list-group-item-action" asp-action="Visit" asp-route-id="@e.Id">
+            <div class="d-flex justify-content-between"><b>@e.ReceivedAt.ToDate()</b><span class="small text-muted">@e.Type.GetDisplayName()</span></div>
+            <div class="small">@e.Department?.Name</div>
+            <div>@(e.DiagnosisText ?? e.MainIcd?.Name)</div>
+        </a>
+    }
+</div>
+@if (!Model.Any()) { <p class="text-muted">Chưa có lượt khám nào đã kết thúc.</p> }

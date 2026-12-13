@@ -249,6 +249,8 @@ public class ClinicalService
             if (da != null && db2 != null && da.Id != db2.Id && (drugs.Contains(da) || drugs.Contains(db2)))
                 warnings.Add($"Tương tác {r.Severity.GetDisplayName().ToLower()}: {da.Name} + {db2.Name} – {r.Description}");
         }
+        if (patient != null && await new ClinicalAlertService(_db).LatestEgfrAsync(patient) is { } kidney)
+            warnings.AddRange(ClinicalDecision.Renal(drugs, kidney.Egfr).Select(a => $"{a.Title}: {a.Detail}"));
         return warnings.Distinct().ToList();
     }
 

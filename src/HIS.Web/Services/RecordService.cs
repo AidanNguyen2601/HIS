@@ -85,7 +85,8 @@ public class RecordService
                 rows.Add(new
                 {
                     Entity = typeof(T).Name, Id = key(item), Cancelled = cancelled?.Invoke(item) ?? false,
-                    Values = names.ToDictionary(n => n, n => typeof(T).GetProperty(n)!.GetValue(item))
+                    Values = names.Select(n => (Name: n, Value: typeof(T).GetProperty(n)!.GetValue(item)))
+                        .Where(x => !(ClinicalRecord.OptionalFlags.Contains(x.Name) && x.Value is false)).ToDictionary(x => x.Name, x => x.Value)
                 });
         }
 

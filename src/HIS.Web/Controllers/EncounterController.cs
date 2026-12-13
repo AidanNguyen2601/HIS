@@ -20,9 +20,10 @@ public class EncounterController : Controller
     private readonly PharmacyService _pharmacy;
     private readonly AuditService _audit;
     private readonly RecordService _records;
+    private readonly ClinicalAlertService _alerts;
     private readonly HisSettings _cfg;
-    public EncounterController(HisDbContext db, ClinicalService clinical, InpatientService inpatient, PharmacyService pharmacy, AuditService audit, IOptions<HisSettings> cfg, RecordService records)
-    { _db = db; _clinical = clinical; _inpatient = inpatient; _pharmacy = pharmacy; _audit = audit; _cfg = cfg.Value; _records = records; }
+    public EncounterController(HisDbContext db, ClinicalService clinical, InpatientService inpatient, PharmacyService pharmacy, AuditService audit, IOptions<HisSettings> cfg, RecordService records, ClinicalAlertService alerts)
+    { _db = db; _clinical = clinical; _inpatient = inpatient; _pharmacy = pharmacy; _audit = audit; _cfg = cfg.Value; _records = records; _alerts = alerts; }
 
     private async Task<Encounter> GetAsync(int id) =>
         await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
@@ -69,6 +70,8 @@ public class EncounterController : Controller
                     .Where(b => !occupied.ContainsKey(b.Id)).ToList();
             }
         }
+        if (enc.Status != EncounterStatus.Cancelled && User.InAny(AppRoles.Clinical + "," + AppRoles.Pharmacist))
+            ws.Alerts = await _alerts.ForEncounterAsync(enc, ws.Vitals);
         ws.Signatures = await _records.SignaturesAsync(id);
         var signature = ws.Signatures.FirstOrDefault(s => s.RevokedAt == null);
         if (signature != null) { ws.CanEdit = false; ws.SignatureIntact = await _records.IsIntactAsync(signature); }
@@ -104,7 +107,7 @@ public class EncounterController : Controller
         await _clinical.AddVitalsAsync(enc, new VitalSign
         {
             Pulse = v.Pulse, Temperature = v.Temperature, Systolic = v.Systolic, Diastolic = v.Diastolic, RespiratoryRate = v.RespiratoryRate,
-            SpO2 = v.SpO2, Weight = v.Weight, Height = v.Height
+            SpO2 = v.SpO2, Weight = v.Weight, Height = v.Height, OnOxygen = v.OnOxygen, ReducedConsciousness = v.ReducedConsciousness
         });
         TempData["Success"] = "Đã ghi sinh hiệu.";
         return Back(id, "exam");

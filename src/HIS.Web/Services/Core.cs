@@ -41,6 +41,10 @@ public class HisSettings
     public string BankAccountName { get; set; } = "";
     /// <summary>Khóa cho máy xét nghiệm / PACS gọi API (để trống = tắt API)</summary>
     public string IntegrationApiKey { get; set; } = "";
+    /// <summary>Bật cổng người bệnh (/Portal). Mặc định tắt.</summary>
+    public bool PortalEnabled { get; set; }
+    /// <summary>Khóa đọc API FHIR (để trống = tắt)</summary>
+    public string FhirApiKey { get; set; } = "";
     public decimal LowCostThreshold => Math.Round(BaseSalary * LowCostThresholdPct / 100, 0);
 }
 
@@ -102,7 +106,7 @@ public class CurrentUser
 {
     private readonly IHttpContextAccessor _http;
     public CurrentUser(IHttpContextAccessor http) => _http = http;
-    public int? Id => _http.HttpContext?.User.Identity?.IsAuthenticated == true ? _http.HttpContext.User.GetUserId() : null;
+    public int? Id => _http.HttpContext?.User.Identity?.IsAuthenticated == true && _http.HttpContext.User.GetUserId() is > 0 and var id ? id : null;
     public string Name => _http.HttpContext?.User.GetFullName() ?? "Hệ thống";
     public string? Username => _http.HttpContext?.User.Identity?.Name;
     public string? Ip => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
