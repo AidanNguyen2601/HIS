@@ -1,0 +1,26 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ var p = Model.Patient; var e = Model.Encounter; var born = Model.D("born"); }
+<partial name="_PrintHeader" model='"GIẤY CHỨNG SINH"' />
+<div class="d-flex justify-content-between small">
+    <div>Cấp lần đầu: @FormPrint.Box(!Model.Is("reissue")) · Cấp lại: @FormPrint.Box(Model.Is("reissue"))</div>
+    <div>Mã số GCS: <b>@Model.V("gcs")</b></div>
+</div>
+<div class="mt-2">Họ, chữ đệm, tên khai sinh của mẹ: <b class="text-uppercase">@p.FullName</b></div>
+<div>Ngày, tháng, năm sinh: @p.DateOfBirth.ToDate() · Dân tộc: @p.Ethnicity</div>
+<div>Số ĐDCN/Hộ chiếu: @p.IdentityNo</div>
+<div>Nơi cư trú: @p.Address</div>
+<div>Mã số BHXH/Thẻ BHYT số: @(e.CardNo ?? "0000000000")</div>
+<div>Đã sinh con vào lúc: @FormPrint.LongTime(born)</div>
+<div>Tại: @(Model.Is("place") ? Model.V("place") : Cfg.Value.HospitalName + (Cfg.Value.Address.Length > 0 ? ", " + Cfg.Value.Address : ""))</div>
+<div>Số con trong lần sinh này: @Model.V("count")</div>
+<div>Giới tính của con: <b>@Model.V("sex")</b> · Cân nặng: @Model.V("weight") gam.</div>
+<div>Dự định đặt tên con là: @Model.V("name")</div>
+<div class="pre">Ghi chú: @Model.V("condition")</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><b>Thân nhân của trẻ</b><i>(Ký, ghi rõ họ tên)</i><div class="mt-5">@Model.V("father")</div></div>
+    <div><b>Người đỡ đẻ</b><i>(Ký, ghi rõ họ tên)</i><div class="mt-5">@Model.V("midwife")</div></div>
+    <div><b>Đại diện cơ sở KBCB</b><i>(Ký, ghi rõ họ tên và đóng dấu)</i><div class="mt-5">&nbsp;</div></div>
+</div>
+<div class="small mt-3">- Tên con dự định đặt có thể thay đổi khi khai sinh.<br />- Ghi chú với trường hợp sinh con phải phẫu thuật hoặc sinh con dưới 32 tuần hoặc các nội dung khác cần lưu ý.</div>

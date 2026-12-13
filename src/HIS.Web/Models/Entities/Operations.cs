@@ -28,6 +28,8 @@ public class Appointment
     public int? CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? RemindedAt { get; set; }
+    public int ReminderAttempts { get; set; }
 }
 
 /// <summary>Một lần gọi số ở phòng khám; màn hình chờ hiển thị lần gọi mới nhất của mỗi phòng</summary>

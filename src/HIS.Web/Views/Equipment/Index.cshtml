@@ -1,0 +1,20 @@
+@model List<Equipment>
+@{ ViewData["Title"] = L("Thiết bị, tài sản"); }
+<form class="toolbar" method="get">
+    <div><label class="form-label small mb-0" for="q">@L("Tìm")</label><input class="form-control" id="q" name="q" value="@ViewBag.Q" placeholder="@L("Tên, mã, số máy")" /></div>
+    <div class="form-check"><input type="checkbox" class="form-check-input" id="due" name="due" value="true" checked="@((bool)ViewBag.Due)" /><label class="form-check-label" for="due">@L("Sắp đến hạn trong 30 ngày")</label></div>
+    <button class="btn btn-primary">@L("Xem")</button>
+    <a class="btn btn-outline-primary ms-auto" asp-action="Edit">@L("Thêm thiết bị")</a>
+</form>
+<div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th>@L("Mã")</th><th>@L("Tên thiết bị")</th><th>@L("Khoa sử dụng")</th><th>@L("Tình trạng")</th><th>@L("Hạn bảo dưỡng")</th><th>@L("Hạn hiệu chuẩn")</th></tr></thead>
+    <tbody>
+    @foreach (var e in Model)
+    {
+        <tr><td><a asp-action="Details" asp-route-id="@e.Id">@e.Code</a></td><td>@e.Name</td><td>@e.Department?.Name</td><td>@e.Status.GetDisplayName()</td>
+            <td class="@(e.NextMaintenance <= DateTime.Today ? "text-danger fw-bold" : "")">@e.NextMaintenance.ToDate()</td>
+            <td class="@(e.NextCalibration <= DateTime.Today ? "text-danger fw-bold" : "")">@e.NextCalibration.ToDate()</td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+    </tbody>
+</table></div>

@@ -3,7 +3,7 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 <div class="d-flex justify-content-between small mb-2">
     <div class="text-center" style="width:45%">
-        <div>SỞ Y TẾ TP. HỒ CHÍ MINH</div>
+        <div>@Cfg.Value.Authority</div>
         <div class="fw-bold text-uppercase">@Cfg.Value.HospitalName</div>
         <div>Mã CSKCB: @Cfg.Value.HospitalCode</div>
     </div>

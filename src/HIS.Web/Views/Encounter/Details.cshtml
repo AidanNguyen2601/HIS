@@ -32,9 +32,12 @@
         <div class="ms-auto text-end">
             <span class="badge fs-6 @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span>
             <div class="mt-1 no-print">
-                <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? L("Giấy ra viện / tóm tắt") : L("Tóm tắt khám"))</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? L("Giấy ra viện") : L("Tóm tắt khám"))</a>
+                @if (isInpatient) { <a class="btn btn-sm btn-outline-secondary" asp-action="PrintRecordSummary" asp-route-id="@e.Id">@L("Tóm tắt hồ sơ bệnh án")</a> }
                 @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Supply" asp-action="Use" asp-route-id="@e.Id">@L("Vật tư")</a> }
                 @if (User.InAny(AppRoles.MedicalRecord)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="ClinicalForm" asp-action="Index" asp-route-id="@e.Id">@L("Biểu mẫu")</a> }
+                @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Transfusion" asp-action="Index" asp-route-id="@e.Id">@L("Truyền máu")</a> }
+                @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Vaccination" asp-action="Patient" asp-route-id="@e.PatientId">@L("Tiêm chủng")</a> }
                 @if (isInpatient && User.InAny(AppRoles.Clinical))
                 {
                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Nursing" asp-action="Mar" asp-route-id="@e.Id">@L("Thực hiện y lệnh")</a>

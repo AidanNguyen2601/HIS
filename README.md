@@ -103,7 +103,7 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 ## Bổ sung: danh mục, biểu mẫu, y lệnh, dược, thu ngân, lưu trữ
 
 - **Nạp danh mục** (`/CatalogImport`): dịch vụ, thuốc – vật tư, ICD-10, ICD-9 CM từ `.xlsx` (trang đầu) hoặc `.csv` UTF-8 theo tệp mẫu. Xem trước; còn một dòng lỗi thì không nạp gì. `effective_date` trong tương lai thì giá chờ, ứng dụng kiểm tra mỗi giờ và áp khi tới ngày.
-- **Biểu mẫu bệnh án:** chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, ADR. **Là mẫu của hệ thống, không phải mẫu chính thức của Bộ Y tế / BHXH**: cần đối chiếu trước khi dùng, nhất là giấy có giá trị pháp lý.
+- **Biểu mẫu bệnh án:** chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, ADR và các phiếu chuyên khoa. Một phần được trình bày theo mẫu của Bộ Y tế, xem mục "Mẫu giấy và báo cáo theo văn bản Bộ Y tế".
 - **Thực hiện y lệnh:** điều dưỡng quét vòng tay (QR mã bệnh nhân), không ghi quá số đã cấp.
 - **Dược:** khoa dự trù, cấp theo lô (FEFO), hoàn trả; báo cáo nhập – xuất – tồn; sổ thuốc kiểm soát đặc biệt.
 - **Thu ngân:** mở / chốt ca, đối chiếu chuyển khoản và thẻ thủ công, ghi số hóa đơn đã phát hành ở phần mềm khác.
@@ -111,7 +111,73 @@ Cấu hình lưu trong `localStorage` của trình duyệt, riêng theo từng t
 - **Kế hoạch tổng hợp:** lưu trữ và cho mượn bệnh án, gộp hồ sơ trùng (không hoàn tác), tổng hợp theo chương ICD-10.
 - **Tiếp đón:** quét mã QR trên CCCD gắn chip để điền sẵn thông tin.
 
-**Chưa làm** (cần tài khoản, đặc tả hoặc thiết bị của bên thứ ba): tra cứu thẻ BHYT trên cổng BHXH, gửi XML lên cổng giám định, các bảng XML6–XML15, liên thông đơn thuốc quốc gia, phát hành hóa đơn điện tử, ký số bằng USB token / ký số từ xa, đọc chip CCCD / VNeID, cảnh báo qua email / tin nhắn.
+**Chưa làm** (cần tài khoản, đặc tả hoặc thiết bị của bên thứ ba): tra cứu thẻ BHYT trên cổng BHXH, gửi XML lên cổng giám định, các bảng XML6–XML15, liên thông đơn thuốc quốc gia, phát hành hóa đơn điện tử, ký số bằng USB token / ký số từ xa, đọc chip CCCD / VNeID, khám từ xa (telemedicine).
+
+## Mẫu giấy và báo cáo theo văn bản Bộ Y tế
+
+Đơn vị chưa cung cấp mẫu đang dùng, nên các mẫu dưới đây dựng lại từ bản công bố công khai. **Cần đối chiếu với văn bản gốc và mẫu đơn vị trước khi in giấy có giá trị pháp lý.**
+
+| Nội dung | Căn cứ | Nguồn đã dùng |
+|---|---|---|
+| Giấy ra viện, tóm tắt hồ sơ bệnh án, giấy báo tử, giấy nghỉ ốm | TT 25/2025/TT-BYT, Phụ lục II (mẫu 02, 03, 05, 07) | [bản PDF trên ebh.vn](https://ebh.vn/Download/vanbanphapquy/thong-tu-25-2025-tt-byt.pdf) |
+| Phiếu cam đoan, biên bản hội chẩn | TT 32/2023/TT-BYT, Phụ lục XXIX | [bản PDF](https://storage-vnportal.vnpt.vn/sla-ubnd/4772/vanban/29.-phu-luc-xix.-mau-giay-phieu.pdf) |
+| Giấy chuyển tuyến | TT 01/2025/TT-BYT, Phụ lục VI | [luatvietnam.vn](https://luatvietnam.vn/bieu-mau/mau-giay-chuyen-tuyen-kham-chua-benh-bhyt-571-94072-article.html) |
+| Giấy chứng sinh | TT 22/2025/TT-BYT | [hoatieu.vn](https://hoatieu.vn/bieu-mau/mau-giay-chung-sinh-moi-va-cach-ghi-mau-01-234397) (chỉ đối chiếu được nguồn thứ cấp) |
+| Biểu 14/BCT – tình hình bệnh tật, tử vong (`/Reports/Bieu14`) | TT 23/2025/TT-BYT, Phụ lục V | [datafiles.chinhphu.vn](https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/2_phulucv.signed.pdf) |
+
+- Phần "cơ quan chủ quản" trên giấy lấy từ `His:Authority`.
+- Biểu 14: nhóm bệnh ở `Data/Reference/bieu14.tsv`. Hai nhóm trong văn bản gốc có khoảng mã ICD chồng nhau (A49, H54) được giữ nguyên như văn bản.
+- Các phiếu còn lại (chăm sóc, tiền mê, ADR, phiếu chuyên khoa) là mẫu của hệ thống.
+
+## Kiosk lấy số, đặt lịch, nhắc lịch
+
+Ba tính năng mặc định tắt; thêm vào `.env` rồi chạy lại.
+
+| Tính năng | Khóa `.env` | Địa chỉ |
+|---|---|---|
+| Kiosk lấy số ở sảnh (số thường / ưu tiên; nhận lịch hẹn bằng mã + số điện thoại) | `HIS_KIOSK_ENABLED=true` | `/Kiosk` (không cần đăng nhập); quầy gọi số ở `/Ticket` |
+| Đặt lịch khám trực tuyến | `HIS_BOOKING_ENABLED=true` | `/Booking` (không cần đăng nhập) |
+| Nhắc lịch hẹn trước 24 giờ | `HIS_SMS_REMINDERS=true` và `HIS_SMS_WEBHOOK_URL` | chạy nền, chỉ gửi từ 7 đến 20 giờ |
+
+Đặt lịch **không xác minh số điện thoại** (không có OTP): chỉ giới hạn tần suất, số lịch mở mỗi số và một ô bẫy chương trình tự động. Đưa ra Internet cần HTTPS và nên có thêm lớp chống spam. Tin Zalo đi qua cùng webhook với SMS, do dịch vụ trung gian của đơn vị chuyển tiếp; chưa thử với nhà cung cấp thật.
+
+## Xét nghiệm: nhãn ống và máy phân tích
+
+- Ở màn hình nhập kết quả có nút in **nhãn mã vạch Code 128**; mã là số phiếu chỉ định.
+- Nhận kết quả từ máy qua **HL7 v2 (MLLP, cổng 2575)** hoặc **ASTM (TCP, cổng 2576)**, mặc định tắt:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.analyzers.yml up -d
+```
+
+- Cần `HIS_ANALYZER_IPS` (danh sách địa chỉ được phép) trong `.env`; cổng chỉ mở cho máy chủ trừ khi đặt `HIS_ANALYZER_BIND`.
+- Máy phải gửi lại đúng mã mẫu và mã chỉ số trùng với danh mục. Kết quả luôn ở trạng thái **chưa duyệt**.
+- Hai giao thức không có xác thực, không mã hóa: chỉ dùng trong mạng tách riêng. **Mới thử bằng bản tin mô phỏng, chưa thử với máy thật.**
+
+## Chẩn đoán hình ảnh: PACS và worklist
+
+```
+docker compose -f docker-compose.yml -f docker-compose.pacs.yml up -d
+```
+
+- Thêm `HIS_PACS_PASSWORD` vào `.env` trước. Lệnh chạy thêm máy chủ Orthanc (`his-pacs`): giao diện xem ảnh `http://127.0.0.1:8042` (tài khoản `his`), cổng DICOM 4242 (`HIS_PACS_BIND` để máy chụp trong mạng nội bộ kết nối được).
+- HIS ghi **DICOM Modality Worklist** cho các chỉ định đang chờ; màn hình kết quả có liên kết mở ảnh theo số Accession.
+- Ảnh nằm trong volume `his_pacs`, **không nằm trong bản sao lưu của `his-backup`**: phải sao lưu riêng.
+- Đã thử truy vấn worklist với Orthanc, **chưa thử với máy chụp thật**.
+- `run-his.cmd` chỉ chạy `docker-compose.yml`. Sau mỗi lần chạy lại `run-his.cmd`, chạy lại lệnh trên nếu đang dùng PACS hoặc máy xét nghiệm.
+
+## Chuyên khoa
+
+| Trang | Nội dung | Vai trò |
+|---|---|---|
+| Tiêm chủng (`/Vaccination`) | khám sàng lọc trong ngày → tiêm → theo dõi phản ứng, hẹn mũi sau, giấy chứng nhận | bác sĩ, điều dưỡng, ban giám đốc, quản trị |
+| Truyền máu (`/Blood`, nút "Truyền máu" trên bệnh án) | kho túi máu, nhóm máu, chặn không hòa hợp ABO/Rh, bắt buộc phản ứng chéo với chế phẩm có hồng cầu, hai người đối chiếu | bác sĩ, điều dưỡng, KTV xét nghiệm, ban giám đốc, quản trị |
+| Quản lý kháng sinh (`/Antibiotic`) | kháng sinh nhóm 1 phải ghi lý do và được người khác duyệt trước khi cấp; báo cáo số ngày điều trị (DOT) | quản trị, ban giám đốc, bác sĩ, dược sĩ |
+| Thiết bị (`/Equipment`) | danh mục, bảo dưỡng, hiệu chuẩn, hỏng / sửa / thanh lý, nhắc hạn | ban giám đốc, quản trị |
+| Biểu mẫu chuyên khoa | khám thai, chuyển dạ, khám nhi, y học cổ truyền, răng hàm mặt, dinh dưỡng, giám sát nhiễm khuẩn, tư vấn từ xa | theo bệnh án |
+
+- Phân nhóm kháng sinh khai ở danh mục thuốc. Người bệnh cấp cứu được cấp trước, duyệt sau.
+- Đây là chức năng **mức cơ bản**, không thay cho phần mềm chuyên ngành (quản lý ngân hàng máu, tiêm chủng quốc gia…). Không liên thông với hệ thống tiêm chủng quốc gia. Biểu "tư vấn từ xa" chỉ là phiếu ghi chép, không có cuộc gọi video.
 
 ## Ký số của đơn vị
 
@@ -140,14 +206,14 @@ Khi có cấu hình, chữ ký xác nhận bệnh án và tệp XML giám địn
 
 ### API máy xét nghiệm / PACS
 
-Dành cho phần mềm trung gian; đây là API JSON, **không phải HL7 hay DICOM**, chưa thử với thiết bị thật. Bật bằng `His:IntegrationApiKey` (chuỗi ngẫu nhiên dài), gửi ở tiêu đề `X-Api-Key`, chỉ dùng qua HTTPS hoặc mạng nội bộ.
+Dành cho phần mềm trung gian; đây là API JSON, chưa thử với thiết bị thật. Bật bằng `His:IntegrationApiKey` (chuỗi ngẫu nhiên dài), gửi ở tiêu đề `X-Api-Key`, chỉ dùng qua HTTPS hoặc mạng nội bộ.
 
 | Lời gọi | Nội dung |
 |---|---|
 | `GET /api/integration/orders?kind=lab` (hoặc `imaging`) | Chỉ định chờ kết quả (người bệnh thu phí đã đóng tiền) |
 | `POST /api/integration/results` | `{"orderItemId":1,"results":[{"code":"CHOL","value":"6.1"}]}` hoặc `{"orderItemId":2,"resultText":"…","conclusion":"…","studyUrl":"https://…"}` |
 
-Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS.
+Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / bác sĩ kiểm tra và duyệt trên HIS. Kết nối trực tiếp với máy xét nghiệm (HL7, ASTM) và máy chụp (DICOM) xem hai mục riêng ở trên.
 
 ## An toàn dữ liệu và vận hành
 
@@ -159,7 +225,14 @@ Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / b�
 - Nhập sai mật khẩu khi ký, hủy chữ ký bệnh án hoặc đổi mật khẩu tính chung vào bộ đếm trên; đến giới hạn thì tài khoản bị khóa và **mọi phiên của tài khoản đó bị đăng xuất**.
 - Phiên hết hạn khi không thao tác 30 phút (`HIS_IDLE_TIMEOUT_MINUTES`; thực tế có thể sớm hơn vài phút) hoặc khi đóng trình duyệt. Không còn "Ghi nhớ đăng nhập". Riêng màn hình đang tự tải lại (màn hình gọi số, phòng khám, danh sách cận lâm sàng đang chờ) vẫn giữ phiên: **rời máy phải đăng xuất hoặc khóa máy**.
 
-- **Xác thực 2 lớp** (TOTP): mỗi người tự bật ở menu tài khoản; quản trị gỡ khi mất điện thoại. Không bắt buộc theo vai trò. Khóa bí mật lưu trong CSDL dạng rõ, ai đọc được CSDL đều tạo được mã.
+- **Xác thực 2 lớp** (TOTP): mỗi người bật ở menu tài khoản; quản trị gỡ khi mất điện thoại.
+  - **Bắt buộc theo vai trò:** đặt `HIS_2FA_ROLES=Admin,Director` (hoặc `*` cho mọi vai trò) trong `.env`; mặc định không bắt buộc. Người thuộc vai trò đó phải bật xong mới dùng được hệ thống và không tự tắt được.
+  - **Khóa bí mật được mã hóa** trong CSDL; khóa giải mã nằm ở volume `his_keys`, không nằm trong bản sao lưu CSDL. Khóa cũ lưu dạng rõ được mã hóa khi ứng dụng khởi động.
+  - **Mất volume `his_keys`** (đổi máy chủ, `run-his.cmd -Reset` rồi khôi phục bản sao lưu) thì người đã bật không đăng nhập được: quản trị gỡ và họ bật lại. Sao lưu volume này cùng nơi an toàn. Nếu chính quản trị cũng bị khóa, gỡ bằng lệnh sau (thay `admin` nếu cần):
+
+```
+docker exec his-db psql -U his_app -d his_db -c "UPDATE \"Users\" SET \"TotpSecret\" = NULL WHERE \"Username\" = 'admin';"
+```
 
 ### Tài khoản CSDL
 
@@ -187,14 +260,35 @@ docker exec his-backup bash /backup.sh once                  # sao lưu ngay
 
 - Bản sao lưu **chứa toàn bộ bệnh án**. Đặt `HIS_BACKUP_PASSPHRASE` trong `.env` để mã hóa AES-256 (tệp `.dump.gpg`; `restore-his.ps1` tự giải mã). **Cất mật khẩu ở nơi khác máy chủ: mất mật khẩu là mất bản sao lưu.** Bản cũ chưa mã hóa vẫn nằm đó cho tới khi hết hạn giữ.
 - Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: đặt `HIS_BACKUP_COPY_DIR` (ổ khác hoặc thư mục chia sẻ mà Docker truy cập được) để chép thêm một bản.
-- Quá 26 giờ không sao lưu được thì `docker ps` hiện `his-backup` là `unhealthy`; không có email hay tin nhắn cảnh báo.
+- Quá 26 giờ không sao lưu được thì `docker ps` hiện `his-backup` là `unhealthy`; cấu hình "Cảnh báo sự cố" để nhận thêm email / tin nhắn.
 - Nên khôi phục thử định kỳ. `run-his.cmd -Reset` xóa CSDL nhưng không xóa `backups/`.
 
 ### Theo dõi
 
-- `GET /health` (không cần đăng nhập) trả `Healthy` khi ứng dụng kết nối được CSDL. Docker kiểm tra địa chỉ này; xem bằng `docker ps`. Docker **chỉ đánh dấu** `unhealthy`, không tự khởi động lại và không gửi cảnh báo.
+- `GET /health` (không cần đăng nhập) trả `Healthy` khi ứng dụng kết nối được CSDL. Docker kiểm tra địa chỉ này; xem bằng `docker ps`. Docker **chỉ đánh dấu** `unhealthy`, không tự khởi động lại.
 - Nhật ký mỗi container giới hạn 5 tệp × 10 MB.
 - CI (`.github/workflows/ci.yml`): chạy kiểm thử trên PostgreSQL 19 và build image mỗi lần push / pull request.
+
+### Cảnh báo sự cố qua email / tin nhắn
+
+Trang `/Alerts` (ban giám đốc / quản trị) liệt kê sự kiện và cho gửi thử. Sự kiện: sao lưu lỗi hoặc quá 26 giờ, ổ đĩa còn dưới 10%, tài khoản bị khóa do sai mật khẩu, dùng quyền truy cập khẩn cấp bệnh án, thiết bị đến hạn bảo dưỡng / hiệu chuẩn. Mỗi loại cùng đối tượng chỉ báo một lần trong 24 giờ. Nội dung **không chứa dữ liệu người bệnh** (có thể chứa tên đăng nhập của nhân viên).
+
+```
+HIS_SMTP_HOST=smtp.example.vn
+HIS_SMTP_PORT=587
+HIS_SMTP_USER=...
+HIS_SMTP_PASSWORD=...
+HIS_SMTP_FROM=his@example.vn
+HIS_ALERT_EMAILS=it@example.vn,truc@example.vn
+
+HIS_SMS_WEBHOOK_URL=https://...     # nhận POST {"to":"…","message":"…"}
+HIS_SMS_API_KEY=...                 # gửi ở tiêu đề Authorization: Bearer
+HIS_ALERT_PHONES=0900000000
+```
+
+- Chỉ hỗ trợ STARTTLS (cổng 587), chưa hỗ trợ TLS ngầm định cổng 465. SMS đi qua webhook của đơn vị hoặc nhà cung cấp; định dạng khác thì cần dịch vụ chuyển đổi.
+- Ứng dụng hoặc máy chủ ngừng hẳn thì **không tự báo được**: cần giám sát `GET /health` từ máy khác.
+- Chưa thử với máy chủ thư và cổng SMS thật.
 
 ### HTTPS và truy cập từ máy khác
 
@@ -224,6 +318,9 @@ Lượt khám, thực thu, công suất giường theo khoa, bệnh chính thư�
 - **eGFR** (CKD-EPI 2021) từ creatinin đã duyệt trong 12 tháng, người từ 18 tuổi.
 - **Thuốc theo chức năng thận:** chỉ có quy tắc cho metformin, ibuprofen, gliclazid. Không có cảnh báo **không** có nghĩa là thuốc an toàn.
 
+- **Thai kỳ, trẻ em, người từ 65 tuổi:** một danh sách ngắn hoạt chất cần lưu ý, hiện khi kê đơn và trên bệnh án. Thai kỳ nhận biết qua chẩn đoán O, Z33–Z35 hoặc phiếu khám thai; không ghi thì không cảnh báo.
+- **Kết quả xét nghiệm báo động:** glucose, kali, natri, huyết sắc tố, tiểu cầu, bạch cầu vượt ngưỡng (theo đơn vị của danh mục mẫu; đơn vị khác thì phải sửa ngưỡng).
+
 Đây là quy tắc cố định để nhắc việc; hội đồng chuyên môn cần duyệt quy tắc và ngưỡng trước khi dùng thật (`Services/ClinicalDecision.cs`).
 
 ### Cổng người bệnh (`HIS_PORTAL_ENABLED=true`, địa chỉ `/Portal/Login`)
@@ -236,7 +333,7 @@ Sai 5 lần thì khóa tạm 15 phút; giới hạn 20 lần đăng nhập mỗi
 
 ### FHIR R4 (`HIS_FHIR_API_KEY`, địa chỉ `/fhir`)
 
-Chỉ đọc, một tập con: `metadata`, `Patient`, `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `DiagnosticReport`. Gửi khóa ở tiêu đề `X-Api-Key`; dữ liệu lâm sàng bắt buộc lọc theo `patient`; mỗi lần đọc đều ghi nhật ký. **Khóa này đọc được bệnh án của mọi bệnh nhân** – dùng chuỗi ngẫu nhiên dài, khác khóa tích hợp, chỉ qua HTTPS hoặc mạng nội bộ. Chưa kiểm tra bằng trình xác thực FHIR chính thức. **HL7 v2 chưa làm.**
+Chỉ đọc, một tập con: `metadata`, `Patient`, `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `DiagnosticReport`, `Immunization`, `AllergyIntolerance`. Định danh người bệnh (mã bệnh án, CCCD, thẻ BHYT) theo URI của [VN Core](https://fhir.hl7.org.vn/core/StructureDefinition/vn-core-patient) bản nháp 0.10.0; **chỉ phần định danh**, không tuyên bố tuân thủ VN Core. Gửi khóa ở tiêu đề `X-Api-Key`; dữ liệu lâm sàng bắt buộc lọc theo `patient`; mỗi lần đọc đều ghi nhật ký. **Khóa này đọc được bệnh án của mọi bệnh nhân** – dùng chuỗi ngẫu nhiên dài, khác khóa tích hợp, chỉ qua HTTPS hoặc mạng nội bộ. Chưa kiểm tra bằng trình xác thực FHIR chính thức. **HL7 v2 chưa làm.**
 
 ### Trợ lý AI soạn nháp tóm tắt bệnh án (`HIS_AI_ENABLED=true`, `HIS_AI_API_KEY`)
 
@@ -253,6 +350,7 @@ Bác sĩ / giám đốc / quản trị xem trước đúng nội dung sẽ gửi
 | LowCostThresholdPct | Ngưỡng chi phí thấp (% lương cơ sở) | 15 |
 | OffRouteInpatientRatePct / OffRouteOutpatientRatePct | Tỷ lệ hưởng khi không đúng tuyến | 100 / 0 |
 | NearExpiryDays | Cảnh báo thuốc cận hạn | 90 |
+| Authority | Cơ quan chủ quản in trên mẫu giấy | SỞ Y TẾ TP. HỒ CHÍ MINH |
 | AppointmentSlotMinutes / AppointmentSlotCapacity | Độ dài khung giờ hẹn / số lượt mỗi phòng mỗi khung | 30 / 4 |
 | BankBin / BankAccountNo / BankAccountName | Tài khoản nhận tiền cho VietQR (Docker: `HIS_BANK_BIN`, `HIS_BANK_ACCOUNT`, `HIS_BANK_ACCOUNT_NAME` trong `.env`) | trống = tắt |
 | IntegrationApiKey | Khóa API tích hợp (Docker: `HIS_API_KEY`) | trống = tắt |
@@ -274,7 +372,7 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 
 ## Kiểm thử
 
-`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, mã dân tộc, kho, cấp số song song, khóa đăng nhập và xác nhận mật khẩu, phân quyền khoa) trên một PostgreSQL tạm trong Docker:
+`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, mã dân tộc, kho, cấp số song song, khóa đăng nhập và xác nhận mật khẩu, phân quyền khoa, xác thực 2 lớp, cảnh báo, biểu mẫu, máy xét nghiệm / DICOM / kiosk, chuyên khoa) trên một PostgreSQL tạm trong Docker:
 
 ```
 powershell -ExecutionPolicy Bypass -File test-his.ps1
@@ -294,7 +392,7 @@ HIS/
 ├─ src/HIS.Web/
 │  ├─ Models/Entities/Entities.cs     – thực thể, enum, vai trò
 │  ├─ Data/HisDbContext.cs, DbSeeder.cs
-│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation, ClinicalDecision, Portal, AiSummary)
+│  ├─ Services/                       – nghiệp vụ (Reception, Clinical, Paraclinical, Pharmacy, Inpatient, Billing, BhytXml, BillingCalculator, Record, Operation, ClinicalDecision, Portal, AiSummary, Alert, Analyzers, Dicom, Reminders, Wave4)
 │  ├─ Controllers/, Views/, ViewModels/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml

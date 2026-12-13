@@ -1,0 +1,69 @@
+@model Encounter
+@{
+    var p = Model.Patient!;
+    ViewData["Title"] = L("Truyền máu – {0}", p.FullName);
+    var units = (List<BloodUnit>)ViewBag.Units; var rows = (List<Transfusion>)ViewBag.Rows; var checkers = (List<AppUser>)ViewBag.Checkers;
+}
+<div class="mb-2"><a asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← @L("Về bệnh án")</a></div>
+<div class="mb-2"><b>@Model.Number · @p.FullName</b> · @p.DateOfBirth.ToDate()</div>
+<form asp-action="Group" asp-route-id="@Model.Id" method="post" class="toolbar">
+    <div><label class="form-label small mb-0" for="group">@L("Nhóm máu người bệnh")</label>
+        <select class="form-select" id="group" name="group" required>
+            <option value="">—</option>
+            @foreach (var g in Enum.GetValues<BloodGroup>()) { <option value="@g" selected="@(p.BloodGroup == g)">@BloodRules.Name(g)</option> }
+        </select></div>
+    <button class="btn btn-outline-primary">@L("Ghi nhóm máu")</button>
+</form>
+@if (p.BloodGroup == null) { <div class="alert alert-warning">@L("Chưa có nhóm máu: ghi kết quả định nhóm trước khi phát máu.")</div> }
+else
+{
+    <form asp-action="Issue" asp-route-id="@Model.Id" method="post" class="card mb-3">
+        <div class="card-header">@L("Phát máu (chỉ liệt kê túi hòa hợp còn hạn)")</div>
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-md-5"><label class="form-label" for="unit">@L("Túi máu")</label>
+                <select class="form-select" id="unit" name="unitId" required>
+                    <option value="">—</option>
+                    @foreach (var u in units) { <option value="@u.Id">@u.Code · @u.Component.GetDisplayName() · @BloodRules.Name(u.Group) · @u.VolumeMl ml · @u.ExpiryDate.ToDate()</option> }
+                </select></div>
+            <div class="col-md-4"><label class="form-label" for="cross">@L("Kết quả phản ứng hòa hợp")</label><input class="form-control" id="cross" name="crossmatch" maxlength="300" /></div>
+            <div class="col-md-2"><div class="form-check"><input type="checkbox" class="form-check-input" id="ok" name="compatible" value="true" /><label class="form-check-label" for="ok">@L("Hòa hợp đạt")</label></div></div>
+            <div class="col-md-1"><button class="btn btn-primary">@L("Phát")</button></div>
+        </div>
+    </form>
+}
+<div class="card"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>@L("Túi máu")</th><th>@L("Phát lúc")</th><th>@L("Bắt đầu")</th><th>@L("Kết thúc")</th><th>@L("Phản ứng truyền máu")</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var t in rows)
+    {
+        <tr>
+            <td>@t.BloodUnit!.Code<div class="small text-muted">@t.BloodUnit.Component.GetDisplayName() · @BloodRules.Name(t.BloodUnit.Group)</div></td>
+            <td>@t.IssuedAt.ToDateTime()<div class="small text-muted">@t.IssuedBy?.DisplayName</div></td>
+            <td>@t.StartedAt.ToDateTime()@if (t.StartedAt != null) { <div class="small text-muted">@t.Nurse?.DisplayName, @t.Checker?.DisplayName</div> }</td>
+            <td>@t.EndedAt.ToDateTime()</td><td>@(t.EndedAt != null ? t.Reaction ?? L("Không ghi nhận") : "")</td>
+            <td class="text-end">
+                @if (t.StartedAt == null)
+                {
+                    <form asp-action="Start" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1">
+                        <input type="hidden" name="transfusionId" value="@t.Id" />
+                        <select class="form-select form-select-sm" name="checkerId" required aria-label="@L("Người đối chiếu thứ hai")">
+                            <option value="">@L("Người đối chiếu thứ hai")</option>
+                            @foreach (var u in checkers) { <option value="@u.Id">@u.DisplayName</option> }
+                        </select>
+                        <button class="btn btn-sm btn-primary text-nowrap">@L("Bắt đầu truyền")</button>
+                    </form>
+                }
+                else if (t.EndedAt == null)
+                {
+                    <form asp-action="Finish" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1">
+                        <input type="hidden" name="transfusionId" value="@t.Id" />
+                        <input class="form-control form-control-sm" name="reaction" placeholder="@L("Phản ứng (bỏ trống nếu không)")" />
+                        <button class="btn btn-sm btn-primary text-nowrap">@L("Kết thúc truyền")</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (rows.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Chưa truyền máu.")</td></tr> }
+    </tbody>
+</table></div>

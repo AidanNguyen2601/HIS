@@ -57,7 +57,10 @@ public static partial class HelpContent
     private static PageLink Merge => new(("Gộp hồ sơ trùng", "Merge duplicates"), "/PatientMerge");
     private static PageLink TwoFactor => new(("Xác thực 2 lớp", "Two-factor authentication"), "/Account/TwoFactor");
 
-    public static readonly Flow[] Flows =
+    public static Flow[] Flows => AllFlows ??= CoreFlows.Concat(ExtensionFlows).ToArray();
+    private static Flow[]? AllFlows;
+
+    private static readonly Flow[] CoreFlows =
     {
         new("ngoai-tru-bhyt", ("Khám ngoại trú có BHYT", "Outpatient visit with health insurance"),
             ("Người bệnh có thẻ BHYT đến khám, làm cận lâm sàng, được kê đơn và về trong ngày.", "An insured patient is examined, has tests, receives a prescription and goes home the same day."),
@@ -195,7 +198,7 @@ public static partial class HelpContent
             {
                 new(Nurse, ("In vòng tay", "Print the wristband"), ("Mở bệnh án nội trú, bấm Vòng tay và in. Mã QR chứa mã bệnh nhân.", "Open the inpatient record, press Wristband and print. The QR code holds the patient code."), Inpatient),
                 new(Nurse, ("Thực hiện y lệnh", "Give the medication"), ("Bấm Thực hiện y lệnh, quét vòng tay (hoặc gõ mã bệnh nhân), ghi số lượng. Người bệnh từ chối hoặc hoãn thì phải ghi lý do. Chỉ ghi được thuốc khoa Dược đã cấp.", "Press Medication administration, scan the wristband (or type the patient code) and enter the quantity. Refused or held doses need a reason. Only dispensed drugs can be recorded."), Inpatient),
-                new(Doctor, ("Lập biểu mẫu", "Complete record forms"), ("Bấm Biểu mẫu: phiếu chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, báo cáo ADR. In để ký tay. Đây là mẫu của hệ thống, cần đối chiếu mẫu chính thức của Bộ Y tế.", "Press Record forms: care sheet, consultation, pre-anaesthesia, consent, referral, sick leave, birth, death and ADR report. Print for signature. These are system templates; check them against official Ministry of Health forms."), Inpatient, Exam),
+                new(Doctor, ("Lập biểu mẫu", "Complete record forms"), ("Bấm Biểu mẫu: phiếu chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, báo cáo ADR. In để ký tay. Một số in theo mẫu công bố, số còn lại là mẫu nội bộ; hãy đối chiếu mẫu đơn vị đang dùng.", "Press Record forms: care sheet, consultation, pre-anaesthesia, consent, referral, sick leave, birth, death and ADR report. Print for signature. Some follow published templates, the rest are internal; check them against your facility's forms."), Inpatient, Exam),
                 new(Doctor, ("Ký bệnh án", "Sign the record"), ("Ký xác nhận khóa cả biểu mẫu và nhật ký thực hiện y lệnh. Nếu đơn vị đã cấu hình chứng thư thì bản ghi được ký số kèm theo.", "Signing locks the forms and the administration log too. If the hospital has configured a certificate, a digital signature is added."), Exam, Inpatient),
             }),
 
@@ -229,7 +232,7 @@ public static partial class HelpContent
                 new(Manager, ("Lưu kho", "Archive"), ("Hồ sơ đã thanh toán: nhập vị trí kệ / hộp để cấp số lưu.", "For paid encounters enter the shelf / box to get an archive number."), Archive),
                 new(Manager, ("Cho mượn, nhận trả", "Lend and receive back"), ("Ghi người mượn, mục đích, hạn trả; quá hạn được đánh dấu.", "Record borrower, purpose and due date; overdue loans are flagged."), Archive),
                 new(Manager, ("Gộp hồ sơ trùng", "Merge duplicate patients"), ("Xem danh sách nghi trùng, đối chiếu kỹ hai hồ sơ rồi gộp, ghi cách xác minh. Không hoàn tác được.", "Check the suspected list, compare both files carefully, then merge and state how you verified. It cannot be undone."), Merge),
-                new(Manager, ("Tổng hợp số liệu", "Summarise"), ("Bệnh tật theo chương ICD-10 và kết quả điều trị. Không phải biểu mẫu báo cáo của Bộ Y tế.", "Diseases by ICD-10 chapter and outcomes. Not a Ministry of Health report form."), Planning),
+                new(Manager, ("Tổng hợp số liệu", "Summarise"), ("Bệnh tật theo chương ICD-10 và kết quả điều trị (số liệu nội bộ). Mẫu nộp theo Biểu 14 ở trang riêng.", "Diseases by ICD-10 chapter and outcomes (internal figures). The official Form 14 has its own page."), Planning, Bieu14),
             }),
 
         new("danh-muc-bao-mat", ("Triển khai: nạp danh mục và bảo mật", "Go-live: importing catalogues and security"),

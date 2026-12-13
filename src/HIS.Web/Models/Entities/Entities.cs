@@ -268,7 +268,8 @@ public class AppUser
     public DateTime? LockedUntil { get; set; }
     public bool MustChangePassword { get; set; }
     /// <summary>Khóa bí mật xác thực 2 lớp (base32); null = chưa bật</summary>
-    [StringLength(64)] public string? TotpSecret { get; set; }
+    /// <summary>Khóa xác thực 2 lớp đã mã hóa (SecretProtector)</summary>
+    [StringLength(600)] public string? TotpSecret { get; set; }
     /// <summary>Bước thời gian của mã đã dùng gần nhất, chống dùng lại mã</summary>
     public long TotpLastStep { get; set; }
     /// <summary>Đổi giá trị này thì mọi phiên đăng nhập cũ hết hiệu lực</summary>
@@ -352,6 +353,8 @@ public class Drug
     [Display(Name = "Là vật tư y tế")] public bool IsSupply { get; set; }
     /// <summary>Thuốc kiểm soát đặc biệt (gây nghiện, hướng thần, tiền chất): theo dõi sổ riêng</summary>
     [Display(Name = "Thuốc kiểm soát đặc biệt")] public bool IsControlled { get; set; }
+    /// <summary>Kháng sinh: 0 không theo dõi, 1 phải được duyệt trước khi cấp phát, 2 theo dõi sử dụng</summary>
+    [Range(0, 2)][Display(Name = "Quản lý kháng sinh")] public int AntibioticTier { get; set; }
 }
 
 public class DrugInteraction
@@ -463,6 +466,8 @@ public class Patient
     public string Nationality { get; set; } = "000";
     [StringLength(100)][Display(Name = "Nghề nghiệp")] public string? Occupation { get; set; }
     [StringLength(500)][Display(Name = "Tiền sử dị ứng")] public string? Allergies { get; set; }
+    /// <summary>Chỉ ghi ở trang truyền máu sau khi có kết quả định nhóm</summary>
+    public BloodGroup? BloodGroup { get; set; }
     [StringLength(150)][Display(Name = "Người thân")] public string? RelativeName { get; set; }
     [StringLength(20)][Display(Name = "ĐT người thân")] public string? RelativePhone { get; set; }
     // Thẻ BHYT gần nhất (điền sẵn khi tiếp đón lần sau)

@@ -21,7 +21,15 @@ decrypt() { gpg_run -o "$2" --decrypt "$1"; }
 # Chỉ dọn bản cũ sau khi đã có bản mới tốt
 prune() { find "$1" \( -name 'his_*.dump' -o -name 'his_*.dump.gpg' \) -type f -mtime "+$keep" -delete; }
 
-fail() { echo "$(date '+%F %T') LỖI: $1" >&2; return 1; }
+# Báo kết quả vào CSDL để ứng dụng gửi cảnh báo. Lỗi ở đây không làm hỏng việc sao lưu.
+report() {
+  [ -n "${PGDATABASE:-}" ] || return 0
+  psql -q -v ON_ERROR_STOP=1 -v kind="$1" -v msg="$2" >/dev/null 2>&1 <<'SQL' || true
+insert into "SystemEvents" ("At", "Kind", "Key", "Message", "Attempts") values (localtimestamp, :'kind', 'backup', :'msg', 0);
+SQL
+}
+
+fail() { echo "$(date '+%F %T') LỖI: $1" >&2; report backup-failed "Sao lưu: $1"; return 1; }
 
 backup() {
   local file="$dir/his_$(date +%Y%m%d_%H%M%S).dump"
@@ -49,6 +57,7 @@ backup() {
     fi
   fi
   touch "$dir/.last-success"
+  report backup-ok "Đã sao lưu $(basename "$file")"
 }
 
 case "${1:-}" in

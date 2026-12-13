@@ -1,0 +1,18 @@
+@model List<AntibioticUsage>
+@{ ViewData["Title"] = L("Báo cáo sử dụng kháng sinh"); }
+<form class="toolbar" method="get">
+    <div><label class="form-label small mb-0" for="from">@L("Từ ngày")</label><input class="form-control" type="date" id="from" name="from" value="@(((DateTime)ViewBag.From).Iso())" /></div>
+    <div><label class="form-label small mb-0" for="to">@L("Đến ngày")</label><input class="form-control" type="date" id="to" name="to" value="@(((DateTime)ViewBag.To).Iso())" /></div>
+    <button class="btn btn-primary">@L("Xem")</button>
+</form>
+<p class="small text-muted">@L("Chỉ tính thuốc được đánh dấu nhóm kháng sinh trong danh mục. Ngày điều trị (DOT) tính theo đơn đã kê, không theo liều thực dùng.")</p>
+<div class="card"><table class="table table-sm mb-0">
+    <thead><tr><th>@L("Thuốc")</th><th>@L("Nhóm quản lý")</th><th class="num">@L("Lượt kê")</th><th class="num">@L("Người bệnh")</th><th class="num">@L("Ngày điều trị (DOT)")</th><th class="num">@L("Số lượng")</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr><td>@u.Drug</td><td>@(u.Tier == AntibioticService.Restricted ? L("Cần duyệt") : L("Theo dõi"))</td><td class="num">@u.Courses</td><td class="num">@u.Patients</td><td class="num">@u.DaysOfTherapy</td><td class="num">@u.Quantity.ToQty() @u.Unit</td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+    </tbody>
+</table></div>

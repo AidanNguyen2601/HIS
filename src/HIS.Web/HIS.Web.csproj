@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Localization\en.json" LogicalName="HIS.Web.Localization.en.json" />
+    <EmbeddedResource Include="Data\Reference\bieu14.tsv" LogicalName="HIS.Web.Data.Reference.bieu14.tsv" />
   </ItemGroup>
 
   <ItemGroup>

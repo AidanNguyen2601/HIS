@@ -1,0 +1,14 @@
+# Tùy chọn: nhận kết quả từ máy xét nghiệm (HL7 v2 qua MLLP, ASTM qua TCP).
+#   docker compose -f docker-compose.yml -f docker-compose.analyzers.yml up -d
+# Hai giao thức không có xác thực và không mã hóa: chỉ dùng trong mạng nội bộ tách riêng.
+# HIS_ANALYZER_IPS là địa chỉ được phép, theo địa chỉ mà container NHÌN THẤY. Với Docker Desktop, địa chỉ này
+# thường là cổng NAT của Docker chứ không phải địa chỉ của máy: xem nhật ký "Từ chối kết nối" để biết.
+services:
+  his-web:
+    environment:
+      Analyzers__Hl7Port: "2575"
+      Analyzers__AstmPort: "2576"
+      Analyzers__AllowedIps: "${HIS_ANALYZER_IPS:?Đặt HIS_ANALYZER_IPS trong .env}"
+    ports:
+      - "${HIS_ANALYZER_BIND:-127.0.0.1}:2575:2575"
+      - "${HIS_ANALYZER_BIND:-127.0.0.1}:2576:2576"

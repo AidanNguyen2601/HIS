@@ -1,0 +1,17 @@
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ Layout = "_AuthLayout"; ViewData["Title"] = L("Lấy số khám bệnh"); }
+<div class="container text-center" style="max-width:640px">
+    <h3 class="text-white">@Cfg.Value.HospitalName</h3>
+    <h4 class="mb-4 text-white">@L("Lấy số khám bệnh")</h4>
+    @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+    <form asp-action="Take" method="post" class="d-grid gap-3 mb-4">
+        <button class="btn btn-primary btn-lg py-4" name="priority" value="false">@L("Lấy số")</button>
+        <button class="btn btn-warning btn-lg py-4" name="priority" value="true">@L("Số ưu tiên")<br /><small>@L("Người cao tuổi, trẻ em, phụ nữ có thai, người khuyết tật")</small></button>
+    </form>
+    <form asp-action="Take" method="post" class="card"><div class="card-body row g-2">
+        <div class="col-12 fw-bold">@L("Đã đặt lịch hẹn hôm nay")</div>
+        <div class="col-6"><input name="appointment" class="form-control form-control-lg" placeholder="@L("Mã lịch hẹn")" required /></div>
+        <div class="col-6"><input name="phone" class="form-control form-control-lg" placeholder="@L("Số điện thoại")" inputmode="numeric" required /></div>
+        <div class="col-12"><button class="btn btn-outline-primary btn-lg w-100">@L("Lấy số theo lịch hẹn")</button></div>
+    </div></form>
+</div>

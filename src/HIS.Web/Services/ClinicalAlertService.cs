@@ -25,6 +25,16 @@ public class ClinicalAlertService
         return egfr == null ? null : (egfr.Value, row.ResultAt!.Value);
     }
 
+    /// <summary>Suy ra từ chẩn đoán sản khoa (ICD O…, Z33–Z35) hoặc phiếu khám thai của hồ sơ này</summary>
+    public async Task<bool> IsPregnantAsync(Encounter enc, Patient patient)
+    {
+        if (patient.Gender != Gender.Female) return false;
+        var codes = (enc.SecondaryIcds ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        if (enc.MainIcdId != null && await _db.Icds.Where(i => i.Id == enc.MainIcdId).Select(i => i.Code).FirstOrDefaultAsync() is { } main) codes.Add(main);
+        return codes.Any(c => c.StartsWith('O') || c.StartsWith("Z33") || c.StartsWith("Z34") || c.StartsWith("Z35"))
+            || await _db.ClinicalForms.AnyAsync(f => f.EncounterId == enc.Id && f.Type == "KHAMTHAI" && !f.IsCancelled);
+    }
+
     public async Task<List<ClinicalAlert>> ForEncounterAsync(Encounter enc, IReadOnlyList<VitalSign> vitalsNewestFirst)
     {
         var alerts = new List<ClinicalAlert>();
@@ -35,12 +45,20 @@ public class ClinicalAlertService
             alerts.Add(new ClinicalAlert(news.Score >= 7 ? "danger" : "warning", L("NEWS2 = {0} – nguy cơ {1}", news.Score, L(news.Risk).ToLower()),
                 L("Theo sinh hiệu lúc {0}. Đánh giá lại người bệnh; không áp dụng khi đang mang thai.", vital.MeasuredAt.ToDateTime())));
 
+        var labs = await _db.LabResults
+            .Where(r => r.ServiceOrderItem!.ServiceOrder!.EncounterId == enc.Id && r.ServiceOrderItem.ApprovedById != null && r.ServiceOrderItem.Status != OrderItemStatus.Cancelled)
+            .Select(r => new { r.LabParameter!.Code, r.LabParameter.Name, r.LabParameter.Unit, r.Value }).ToListAsync();
+        foreach (var r in labs.Where(r => ClinicalDecision.IsCritical(r.Code, r.Value)))
+            alerts.Add(new ClinicalAlert("danger", L("Kết quả xét nghiệm nguy kịch"), L("{0}: {1} {2}. Báo bác sĩ điều trị và đánh giá ngay.", r.Name, r.Value, r.Unit ?? "")));
+
+        var drugs = (await _db.PrescriptionItems
+            .Where(i => i.Prescription!.EncounterId == enc.Id && i.Prescription.Status != PrescriptionStatus.Cancelled)
+            .Select(i => i.Drug!).ToListAsync()).DistinctBy(d => d.Id).ToList();
+        alerts.AddRange(ClinicalDecision.Population(drugs, patient.Age, await IsPregnantAsync(enc, patient)));
+
         if (await LatestEgfrAsync(patient) is { } kidney)
         {
-            var drugs = await _db.PrescriptionItems
-                .Where(i => i.Prescription!.EncounterId == enc.Id && i.Prescription.Status != PrescriptionStatus.Cancelled)
-                .Select(i => i.Drug!).ToListAsync();
-            alerts.AddRange(ClinicalDecision.Renal(drugs.DistinctBy(d => d.Id), kidney.Egfr));
+            alerts.AddRange(ClinicalDecision.Renal(drugs, kidney.Egfr));
             if (kidney.Egfr < 60)
                 alerts.Add(new ClinicalAlert("warning", L("eGFR {0} mL/phút/1,73m²", kidney.Egfr), L("Tính từ creatinin ngày {0}. Lưu ý liều thuốc và thuốc cản quang.", kidney.At.ToDate())));
         }

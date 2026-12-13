@@ -1,0 +1,23 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{ var p = Model.Patient; var e = Model.Encounter; var at = Model.D("at"); }
+<div class="d-flex justify-content-between small"><div><b class="text-uppercase">@Cfg.Value.HospitalName</b><div>Khoa: @e.Department?.Name</div></div><div class="text-end">MS: 27/BV-02<div>Số vào viện: @e.Number</div></div></div>
+<partial name="_PrintHeader" model='"TRÍCH BIÊN BẢN HỘI CHẨN " + Model.V("mode").ToUpperInvariant()' />
+<div>- Họ tên người bệnh: <b>@p.FullName</b> · Tuổi: @p.Age · @p.Gender.GetDisplayName()</div>
+<div>- Đã điều trị từ ngày @((e.AdmittedAt ?? e.ReceivedAt).ToDate()) đến ngày @((e.EndedAt ?? Model.SignedOn).ToDate())</div>
+<div>- Tại số giường: …… Buồng: …… Khoa: @e.Department?.Name</div>
+<div>- Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name) · Hội chẩn lúc @FormPrint.LongTime(at)</div>
+<div>- Chủ tọa: @Model.V("chair") · Thư ký: @Model.V("secretary")</div>
+<div class="pre">- Thành viên tham gia: @Model.V("members")</div>
+<div class="fw-bold mt-2">Tóm tắt quá trình diễn biến bệnh, quá trình điều trị và chăm sóc người bệnh:</div>
+<div class="pre">@Model.V("summary")</div>
+@if (Model.Is("opinions")) { <div class="fw-bold mt-2">Ý kiến hội chẩn:</div><div class="pre">@Model.V("opinions")</div> }
+<div class="fw-bold mt-2">Kết luận (sau khi đã khám lại và thảo luận):</div>
+<div class="pre">@Model.V("conclusion")</div>
+<div class="fw-bold mt-2">Hướng điều trị tiếp:</div>
+<div class="pre">@Model.V("next")</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><b>Thư ký</b><div class="mt-5">@Model.V("secretary")</div></div>
+    <div><b>Chủ tọa</b><div class="mt-5">@Model.V("chair")</div></div>
+</div>

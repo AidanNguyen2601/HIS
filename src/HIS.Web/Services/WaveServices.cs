@@ -241,6 +241,9 @@ public class PatientMergeService
         target.Phone ??= source.Phone;
         target.Address ??= source.Address;
         target.InsuranceCardNo ??= source.InsuranceCardNo;
+        if (target.BloodGroup != null && source.BloodGroup != null && target.BloodGroup != source.BloodGroup)
+            throw new BusinessException(L("Hai hồ sơ ghi hai nhóm máu khác nhau. Định nhóm lại trước khi gộp."));
+        target.BloodGroup ??= source.BloodGroup;
         source.IdentityNo = null; source.InsuranceCardNo = null; source.Phone = null;
         source.MergedIntoId = targetId;
         await _db.SaveChangesAsync();

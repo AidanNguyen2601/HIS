@@ -61,12 +61,20 @@ public class QueueController : Controller
         var waiting = await _db.Encounters.Where(e => e.ReceivedAt >= today && e.Status == EncounterStatus.Waiting)
             .Select(e => new { e.Id, e.ExamRoomId, e.QueueNo, e.IsEmergency }).ToListAsync();
         var called = calls.Select(c => c.EncounterId).ToHashSet();
-        return Json(rooms.Select(r =>
+        // Số kiosk đang được gọi ở quầy tiếp đón, hiện như một "phòng" riêng
+        var tickets = await _db.QueueTickets.Where(t => t.Date == today).ToListAsync();
+        var desk = tickets.Where(t => t.CalledAt != null).OrderByDescending(t => t.CalledAt).FirstOrDefault();
+        var deskRoom = tickets.Count == 0 ? Array.Empty<QueueRoom>() : new[]
+        {
+            new QueueRoom(0, L("Quầy tiếp đón {0}", desk?.Counter ?? "").Trim(), desk?.Number, desk?.CalledAt, desk?.Id,
+                tickets.Where(t => t.CalledAt == null).OrderByDescending(t => t.Priority).ThenBy(t => t.Number).Take(5).Select(t => t.Number).ToList())
+        };
+        return Json(deskRoom.Concat(rooms.Select(r =>
         {
             var last = calls.FirstOrDefault(c => c.RoomId == r.Id);
             return new QueueRoom(r.Id, r.Name, last?.Encounter!.QueueNo, last?.CalledAt, last?.Id,
                 waiting.Where(w => w.ExamRoomId == r.Id && !called.Contains(w.Id)).OrderByDescending(w => w.IsEmergency).ThenBy(w => w.QueueNo).Take(5).Select(w => w.QueueNo).ToList());
-        }));
+        })));
     }
 
     [HttpPost, Authorize(Roles = AppRoles.Clinical + "," + AppRoles.Receptionist)]

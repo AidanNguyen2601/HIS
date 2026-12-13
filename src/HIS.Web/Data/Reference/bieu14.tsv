@@ -1,0 +1,335 @@
+# Danh mục nhóm bệnh của Biểu 14/BCT, Phụ lục V Thông tư 23/2025/TT-BYT (mã <tab> tên <tab> khoảng mã ICD-10)
+# Giữ nguyên khoảng mã như phụ lục đã công bố, kể cả hai chỗ chồng nhau: A49 (nhóm 018 và 019), H54 (nhóm 138 và 139); ca được tính vào nhóm đứng trước
+C01	Chương I: Bệnh nhiễm khuẩn và kí sinh vật	A00-B99
+001	Tả - Cholera	A00
+002	Thương hàn, phó thương hàn	A01
+003	Iả chảy do Shigella	A03
+004	Lỵ Amip	A06
+005	Iả chảy, viêm dạy dày, ruột non có nguồn gốc nhiễm khuẩn	A09
+006	Các bệnh nhiễm khuẩn ruột khác	A02,A04-A05,A07-A08
+007	Lao bộ máy hô hấp	A15-A16
+008	Các dạng lao khác	A17-A19
+009	Dịch hạch	A20
+010	Bệnh do Brucella	A23
+011	Phong	A30
+012	Uốn ván sơ sinh	A33
+013	Các dạng uốn ván khác	A34-A35
+014	Bạch hầu	A36
+015	Ho gà	A37
+016	Nhiễm khuẩn não mô cầu	A39
+017	Nhiễm khuẩn huyết	A40-A41
+018	Các bệnh do vi khuẩn khác	A21-A22,A24-A28,A31-A32,A38,A42-A49
+019	Giang mai bẩm sinh	A49
+020	Giang mai sớm (Giang mai I, II và kín)	A50
+021	Các loại giang mai khác	A51-A53
+022	Nhiễm lậu cầu khuẩn	A54
+023	Nhiễm khuẩn Chlamydia lây truyền qua đường tình dục	A55-A56
+024	Nhiễm khuẩn khác lây truyền qua đường tình dục	A57-A64
+025	Sốt hồi quy	A68
+026	Mắt hột	A71
+027	Sốt Rickettsia	A75
+028	Bại liệt cấp	A80
+029	Dại	A82
+030	Viêm não Virut	A83-A86
+031	Sốt vàng	A95
+032	Sốt virut khác do tiết túc truyền và sốt virus xuất huyết	A90-A94,A96-A99
+033	Nhiễm virut Héc-pét	B00
+034	Thuỷ đậu và zôna	B01-B02
+035	Sởi	B05
+036	Rubêon	B06
+037	Viêm gan B cấp	B16
+038	Viêm gan virut khác	B15,B17-B19
+039	Nhiễm HIV	B20-B24
+040	Quai bị	B26
+041	Bệnh virut khác	A81,A87-A89,B03-B04,B07-B09,B25,B27-B34
+042	Nấm	B35-B49
+043	Sốt rét	B50-B54
+044	Leishamania	B55
+045	Trypanosomia	B56-B57
+046	Sán máng	B65
+047	Các nhiễm khuẩn do sán lá	B66
+048	Sán Echinococ	B67
+049	Giun rồng	B72
+050	Giun onchocerca	B73
+051	Giun chỉ	B74
+052	Giun móc	B76
+053	Bệnh giun sán khác	B68-B71,B75,B77-B83
+054	Di chứng lao	B90
+055	Di chứng viêm tuỷ xám cấp	B91
+056	Di chứng phong	B92
+057	Bệnh nhiễm khuẩn và kí sinh vật khác	A65-A67,A69-A70,A74,A77-A79,B58,B64,B85-B89,B94-B99
+C02	Chương II: Khối u	C00-D48
+058	U ác môi, khoang miệng, họng	C00-C14
+059	U ác thực quản	C15
+060	U ác dạ dày	C16
+061	U ác đại tràng	C18
+062	U ác chỗ nối trực tràng sigma, trực tràng, hậu môn và ống hậu môn	C19-C21
+063	U ác gan và đường mật trong gan	C22
+064	U ác tuỵ	C25
+065	Các u khác cơ quan tiêu hoá	C17,C23-C24,C26
+066	U ác thanh quản	C32
+067	U ác khí quản, phế quản và phổi	C33-C34
+068	Các u khác cơ quan hô hấp và lồng ngực	C30-C31,C37-C39
+069	U ác xương và sụn khớp	C40-C41
+070	U ác hắc tố da	C43
+071	Các u ác khác của da	C44
+072	U ác mạc treo và các mô mềm	C45-C49
+073	U ác vú	C50
+074	U ác khác cơ quan sinh dục nữ	C51-C52,C57-C58
+075	U ác cổ tử cung	C53
+076	U ác các phần khác và không xác định của tử cung	C54-C55
+077	U tiền liệt tuyến	C61
+078	U ác khác của cơ quan sinh dục nam	C60,C62-C63
+079	U ác bàng quang	C67
+080	U ác khác của đường tiết niệu	C64-C66,C68
+081	U ác mắt và các phần phụ	C69
+082	U ác não	C71
+083	U ác các phần khác của hệ thần kinh trung ương	C70,C72
+084	U ác các khu trú khác, khó định nghĩa, thứ phát, không xác định rõ và phức hợp	C73-C80,C97
+085	Bệnh Hodgkin	C81
+086	U bạch huyết không phải Hodgkin	C82-C85
+087	Bệnh bạch cầu	C91-C95
+088	U ác limphô khác, cơ quan tạo máu và tổ chức có liên quan	C86,C88-C90,C96
+089	Caxinom cổ tử cung	D06
+090	U da lành	D22-D23
+091	U vú lành	D24
+092	U cơ trơn tử cung	D25
+093	U buồng trứng lành	D27
+094	U lành cơ quan tiết niệu	D30
+095	U lành não và các phần khác của hệ thần kinh trung ương	D33
+096	U khác insitu, lành tính và các u tiến triển không chắc chắn hoặc chưa rõ	D00-D05,D07,D21,D26,D28-D29,D31,D32,D34-D48
+C03	Chương III: Bệnh của máu , cơ quan tạo máu và cơ chế miễn dịch	D50-D89
+097	Thiếu máu do thiếu sắt	D50
+098	Thiếu máu khác	D51-D64
+099	Tổn thương chảy máu, bệnh khác của máu và cơ quan tạo máu	D65-D77
+100	Một số rối loạn hệ miễn dịch	D80-D89
+C04	Chương IV: Bệnh nội tiết, dinh dưỡng chuyển hoá	E00-E90
+101	Tổn thương tuyến giáp liên quan đến thiếu iod	E00-E02
+102	Nhiễm độc do tuyến giáp (cường giáp)	E05
+103	Tổn thương khác của tuyến giáp	E03-E04,E06-E07
+104	Đái tháo đường	E10-E14
+105	Suy dinh dưỡng	E40-E46
+106	Thiếu Vitamin A	E50
+107	Thiếu vitamin khác	E51-E56
+108	Hậu quả của suy dinh dưỡng và thiếu chất dinh dưỡng khác	E64
+109	Béo phì	E66
+110	Giảm lượng máu	E86
+111	Bệnh khác về nội tiết, dinh dưỡng và chuyển hoá	E15-E35,E58-E63,E65,E67-E84,E85,E87,E88-E89,E90
+C05	Chương V: Rối loạn tâm thần và hành vi	F00-F99
+112	Sa sút trí tuệ	F00-F03
+113	Rối loạn tâm thần và ứng xử liên quan uống rượu	F10
+114	Rối loạn tâm thần và ứng xử liên quan dùng các chất kích thích tâm lí khác	F11-F19
+115	Tâm thần phân liệt, rối loạn dạng phân liệt và hoang tưởng	F20-F29
+116	Rối loạn khí sắc	F30-F39
+117	Loạn thần kinh, rối loạn gắn liền với các yếu tố stress và các rối loạn thuộc thân thể	F40-F48
+118	Chậm phát triển tâm thần	F70-F79
+119	Rối loạn tâm thần và nhân cách khác	F04-F09,F50-F69,F80-F99
+C06	Chương VI: Bệnh của hệ thống thần kinh	G00-G99
+120	Viêm hệ thần kinh trung ương	G00-G09
+121	Parkinson	G20
+122	Alzheimer	G30
+123	Xơ cứng nhiều nơi	G35
+124	Động kinh	G40-G41
+125	Đau nửa đầu và các hội chứng đau đầu khác	G43-G44
+126	Cơn thiếu máu não thoáng qua và các hội chứng tương tự	G45
+127	Tổn thương thần kinh, rễ và đám rối thần kinh	G50-G59
+128	Liệt não, hội chứng liệt khác	G80-G83
+129	Bệnh khác của hệ thần kinh	G10-G14,G21-G26,G31-G32,G36-G37,G46-G47,G60-G73,G90-G99
+C07	Chương VII: Bệnh của mắt và phần phụ	H00-H59
+130	Viêm mi mắt	H00-H01
+131	Viêm kết mạc ,tổn thương khác của kết mạc	H10-H13
+132	Viêm giác mạc, tổn thương khác của củng mạc và giác mạc	H15-H22
+133	Đục thể thuỷ tinh, tổn thương khác của thể thuỷ tinh	H25-H28
+134	Bong và rách võng mạc	H33
+135	Glôcôm	H40-H42
+136	Lác mắt	H49-H50
+137	Tật khúc xạ, các rối loạn điều tiết	H52
+138	Mù loà và giảm thị lực	H54
+139	Các bệnh khác của mắt và phần phụ mắt	H30-H32,H34-H36,H43-H48,H51,H53-H55,H57-H59
+C08	Chương VIII: Bệnh của tai và xương chũm	H60-H95
+140	Viêm tai giữa , bệnh khác của tai giữa và xương chũm	H65-H75
+141	Mất thính giác	H90-H91
+142	Bệnh khác của tai và xương chũm	H60-H62,H80-H83,H92-H95
+C09	Chương IX: Bệnh của hệ tuần hoàn	I00-I99
+143	Thấp khớp cấp	I00-I02
+144	Bệnh thấp tim mãn	I05-I09
+145	Tăng huyết áp nguyên phát	I10
+146	Bệnh tăng huyết áp khác	I11-I15
+147	Nhồi máu cơ tim	I21-I22
+148	Bệnh tim thiếu máu cục bộ khác	I20,I23-I25
+149	Tắc động mạch phổi	I26
+150	Rối loạn dẫn truyền và loạn nhịp tim	I44-I49
+151	Suy tim	I50
+152	Bệnh tim khác	I27-I43,I51-I52
+153	Chảy máu não	I60-I62
+154	Nhồi máu não	I63
+155	Tai biến mạch máu não, không xác định rõ chảy máu hoặc do nhồi máu	I64
+156	Bệnh mạch máu não khác	I65-I69
+157	Xơ vữa độngmạch	I70
+158	Bệnh mạch máu ngoại vi khác	I73
+159	Nghẽn và huyết khối động mạch	I74
+160	Bệnh khác của động mạch, tiểu động mạch và mao mạch	I71-I72
+161	Viêm tĩnh mạch, viêm tĩnh mạch huyết khối, nghẽn mạch và huyết khối tĩnh mạch	I80-I82
+162	Dẫn tĩnh mạch chi dưới	I83
+163	Trĩ	I84
+164	Các bệnh khác của bộ máy tuần hoàn	I85-I99,I77-I79,I95-I99
+C10	Chương X: Bệnh của hệ hô hấp	J00-J99
+165	Viêm họng và viêm amidan cấp	J02-J03
+166	Viêm thanh, khí quản cấp	J04
+167	Viêm cấp đường hô hấp trên khác	J00-J01,J05-J06
+168	Cúm	J09-J11
+169	Các bệnh viêm phổi	J12-J18
+170	Viêm phế quản và viêm tiểu phế quản cấp	J20-J21
+171	Viêm xoang mạn tính	J32
+172	Bệnh của mũi và các xoang phụ của mũi	J30-J31,J33-J34
+173	Bệnh mạn tính của amidan và của VA	J35
+174	Bệnh khác đường hô hấp trên	J36-J39
+175	Viêm phế quản tràn khí và các bệnh phổi tắc nghẽn mạn tính	J40-J44
+176	Hen	J45-J46
+177	Giãn phế quản	J47
+178	Bệnh phổi không do phế cầu khuẩn	J60
+179	Bệnh khác của bộ máy hô hấp	J22,J61-J99
+C11	Chương XI: Bệnh của hệ tiêu hoá	K00-K93
+180	Sâu răng	K02
+181	Tổn thương khác liên quan đến răng và mô quanh răng	K03-K08,K00-K01
+182	Bệnh khác của khoang miệng, tuyến nước bọt và hàm	K09-K14
+183	Loét dạ dày và tá tràng	K25-K27
+184	Viêm dạ dày và tá tràng	K29
+185	Bệnh khác của thực quản, dạ dày và tá tràng	K20-K23,K28,K30-K31
+186	Bệnh của ruột thừa	K35-K38
+187	Thoát vị bẹn	K40
+188	Các thoát vị khác	K41-K46
+189	Bệnh Crohn (viêm ruột non từng vùng) và viêm loét đại tràng	K50-K51
+190	Tắc liệt ruột và tắc ruột không do thoát vị	K56
+191	Bệnh túi thừa của ruột non	K57
+192	Bệnh khác của ruột non và màng bụng	K52-K55,K58-K67
+193	Bệnh gan do rượu	K70
+194	Các bệnh khác của gan	K71-K77
+195	Sỏi mật và viêm túi mật	K80-K81
+196	Viêm tuỵ cấp và bệnh khác của tuỵ	K85-K86
+197	Bệnh khác của bộ máy tiêu hoá	K87-K93,K82-K83
+C12	Chương XII: Bệnh của da và tổ chức dưới da	L00-L99
+198	Bệnh nhiễm khuẩn da và mô tế bào dưới da	L00-L08
+199	Bệnh khác của da và mô tế bào dưới da	L10-L99
+C13	Chương XIII: Bệnh của hệ thống cơ, xương và mô liên kết	M00-M99
+200	Viêm khớp dạng thấp và viêm khớp khác	M05-M14
+201	Bệnh thoái hoá khớp	M15-M19
+202	Biến dạng các chi mắc phải	M20-M21
+203	Bệnh khác của khớp	M00-M03,M22-M25
+204	Bệnh của hệ thống tổ chức liên kết	M30-M36
+205	Trật đốt sống cổ và các đốt sống khác	M50-M51
+206	Bệnh khác của cột sống	M40-M49,M53-M54
+207	Tổn thương các mô mềm	M60-M79
+208	Di tật về mật độ và cấu trúc của xương	M80-M85
+209	Viêm xương tuỷ	M86
+210	Bệnh khác của hệ xương khớp, cơ và mô liên kết	M87-M99
+C14	Chương XIV: Bệnh của hệ tiết niệu sinh dục	N00-N99
+211	Hội chứng viêm thận cấp và tiến triển nhanh	N00-N01
+212	Bệnh cầu thận khác	N02-N08
+213	Bệnh ống thận kẽ	N10-N16
+214	Suy thận	N17-N19
+215	Sỏi tiết niệu	N20-N23
+216	Viêm bàng quang	N30
+217	Bệnh khác của bộ máy tiết niệu	N25-N29,N31-N39
+218	Quá sản tuyến tiền liệt	N40
+219	Tổn thương khác của tuyến tiền liệt	N41-N42
+220	Tràn dịch tinh mạc, u nang tinh dịch	N43
+221	Thừa bao qui đầu, hẹp và nghẹt bao qui đầu	N47
+222	Bệnh khác của cơ quan sinh dục nam	N44-N46,N48,N49-N51
+223	Tổn thương của vú	N60-N64
+224	Viêm vòi trứng và viêm buồng trứng	N70
+225	Viêm nhiễm cổ tử cung	N72
+226	Tổn thương viêm khác của các cơ quan khung chậu nữ	N71,N73-N77
+227	Viêm niêm mạc tử cung	N80
+228	Sa sinh dục nữ	N81
+229	Tổn thương không viêm của buồng trứng, vòi fallope và dây chằng rộng	N83
+230	Rối loạn kinh nguyệt	N91-N92
+231	Rối loạn mãn kinh và xung quanh mãn kinh khác	N95
+232	Vô sinh nữ	N97
+233	Bệnh khác của bộ máy sinh dục tiết niệu	N82,N84-N90,N93,N94,N96,N98-N99
+C15	Chương XV: Chửa, đẻ và sau đẻ	O00-O99
+234	Xẩy thai tự nhiên	O03
+235	Xẩy thai do can thiệp y tế	O04
+236	Xẩy thai khác	O00-O02,O05-O08
+237	Phù nề, protein-niệu, tăng huyết áp, rối loạn thai nghén, đẻ và sau đẻ	O10-O16
+238	Rau tiền đạo, rau bong sớm (U máu sau rau) và chảy máu trước khi đẻ	O46
+239	Chăm sóc khác cho người mẹ liên quan đến thai, buồng ối và những vấn đề có thể xảy ra do đẻ	O30-O43,O47-O48
+240	Đẻ khó do cản trở (vật chướng ngại)	O64-O66
+241	Chảy máu sau đẻ	O72
+242	Các biến chứng khác của chửa đẻ	O20-O29,O60-O63,O67,O71,O73-O75,O81-O84
+243	Đẻ tự nhiên đơn giản	O80
+244	Các biến chứng liên quan sinh đẻ và những vấn đề sản khoa chưa xếp ở chỗ khác	O85-O99
+C16	Chương XVI: Một số bệnh trong thời kì chu sinh	P00-P96
+245	Bệnh lí thai nhi và sơ sinh do biến chứng thai nghén, chửa, đẻ	P00-P04
+246	Thai chậm phát triển, suy dinh dưỡng, rối loạn gắn liền với thai nghén và cân nặng không đủ khi sinh	P05-P07
+247	Các chấn thương sản khoa	P10-P15
+248	Thiếu ô xy trong tử cung và trong đẻ	P20-P21
+249	Các tổn thương hô hấp đặc hiệu khác của thời kỳ chu sinh	P22-P28
+250	Nhiễm khuẩn và kí sinh vật bẩm sinh	P35-P37
+251	Nhiễm khuẩn đặc hiệu khác thời kỳ chu sinh	P38-P39
+252	Bệnh tan máu của thai và sơ sinh	P55
+253	Tổn thương khác có nguồn gốc trong thời kỳ chu sinh	P08,P29,P50-P54,P56,P96
+C17	Chương XVII: Dị dạng bẩm sinh, biến dạng của cromosom	Q00-Q99
+254	Gai đôi cột sống	Q05
+255	Dị tật bẩm sinh khác của hệ thần kinh	Q00-Q04,Q06-Q07
+256	Dị tật bẩm sinh khác của bộ máy tuần hoàn	Q20-Q28
+257	Sứt môi và hở hàm ếch	Q35-Q37
+258	Không có, tịt hoặc hẹp ruột non	Q41
+259	Dị tật bẩm sinh khác của bộ máy sinh dục tiết niệu	Q38-Q40,Q42-Q45
+260	Tinh hoàn lạc chỗ	Q53
+261	Dị dạng bẩm sinh của bộ máy sinh dục tiết niệu	Q50-Q52,Q54-Q64
+262	Dị dạng bẩm sinh hông	Q65
+263	Dị dạng bẩm sinh bàn chân	Q66
+264	Dị dạng bẩm sinh khác của hệ xương và cơ	Q67-Q79
+265	Dị dạng bẩm sinh khác	Q10-Q18,Q30-Q34,Q80-Q89
+266	Dị thường nhiễm sắc thể, chưa xếp ở chỗ khác	Q90-Q99
+C18	Chương XVIII: Triệu chứng, dấu hiệu và phát hiện bất thường lâm sàng, xét nghiệm	R00-R99
+267	Đau bụng và khung chậu	R10
+268	Sốt không rõ nguyên nhân	R50
+269	Lão suy	R54
+270	Các triệu chứng, dấu hiệu và kết quả bất thường về khám lâm sàng và xét nghiệm khác, chưa xếp ở chỗ khác	R00-R09,R11-R49,R51,R53,R55-R99
+C19	Chương XIX: Vết thương, ngộ độc và kết quả của các nguyên nhân bên ngoài	S00-T98
+271	Vỡ xương sọ và các xương mặt	S02
+272	Gãy xương cổ, ngực, khung chậu	S12,S22,S32,T08
+273	Gãy xương đùi	S72
+274	Gãy các phần khác của chi: do lao động và giao thông	S42,S52,S62,S82,S92,T12
+275	Gãy nhiều xương của cơ thể: do lao động và giao thông	T02
+276	Sai khớp, bong gân, tổn thương khu trú và ở nhiều vùng cơ thể	S03,S13,S23,S33,S43,S63,S73,S83,S93,T03
+277	Thương tổn do chấn thương ở mắt và hốc mắt	S05
+278	Thương tổn do chấn thương trong sọ	S06
+279	Thương tổn do chấn thương các nội tạng khác	S26-S27,S36-S37
+280	Chấn thương dập nát và cắt cụt đã xác định và nhiều vùng trong cơ thể	S07-S08,S17-S18,S28,S38,S47,S48,S57-S58,S67,S68,S77-S78,S87-S88,S97-S98,T04-T05
+281	Các tổn thương khác do chấn thương xác định và ở nhiều nơi	S00-S01,S04,S09-S11,S14-S16,S19-S21,S24-S25,S29-S31,S34-S35,S39-S41,S44-S46,S49-S51,S54-S56,S59-S61,S64-S66,S69-S71,S74-S76,S79-S81,S84-S86,S89-S91,S94-S96,S99-T01,T06-T07,T09,T13-T14
+282	Hậu quả do dị vật vào hốc tự nhiên	T15-T19
+283	Bỏng và sự ăn mòn	T20-T32
+284	Nhiễm độc thuốc và các sinh phẩm	T36-T50
+285	Tác hại của các chất có nguồn gốc chủ yếu không phải thuốc	T51-T65
+286	Các hội chứng do điều trị xấu	T74
+287	Hiệu quả của các nguyên nhân bên ngoài khác và không xác định	T33-T35,T66-T73,T75-T78
+288	Một số biến chứng sớm của chấn thương, của chăm sóc ngoại khoa và y học, chưa xếp ở nơi khác	T79-T88
+289	Di chứng, thương tổn do chấn thương, do ngộ độc và hậu quả khác do nguyên nhân bên ngoài	T90-T98
+C20	Chương XX: Nguyên nhân bên ngoài của bệnh tật và tử vong	V01-Y98
+290	Tai nạn giao thông	V01-V99
+291	Tai nạn do các nguyên nhân sức mạnh cơ học và không cố ý	W00-W64
+292	Tai nạn chết đuối, chết chìm	W65-W84
+293	Tai nạn do dòng điện bức xạ, nhiệt độ và áp lực không khí quá cao	W85-W99
+294	Tai nạn do tiếp xúc với khói, lửa và đám cháy	X00-X09
+295	Tai nạn do tiếp xúc với các chất nóng	X10-X19
+296	Tai nạn do tiếp xúc với động vật và cây độc	X20-X29
+297	Tai nạn ngộ độc do các chất độc	X40-X49
+298	Tự tử	X60-X84
+299	Bạo lực đánh nhau	X85-Y09
+300	Tai biến của thuốc và các chất sinh học trong điều trị	Y40-Y59
+301	Tai nạn rủi ro với người bệnh trong chăm sóc nội khoa	Y60-Y69
+302	Tai nạn do sử dụng thiết bị trong chẩn đoán và điều trị	Y70-Y84
+303	Các yếu tố tăng cường cho nguyên nhân bệnh tật tử vong đã có trong phân loại	Y90-Y98
+C21	Chương XXI: Các yếu tố ảnh hưởng đến sức khoẻ người khám nghiệm và điều tra	Z00-Z99
+304	Người tiếp xúc với các dịch vụ y tế làm các khám xét và điều tra	Z00-Z01
+305	Nhiễm HIV không có triệu chứng	Z21
+306	Người có nguy cơ liên quan đến bệnh truyền nhiễm	Z20,Z22-Z29
+307	Quản lí các biện pháp tránh thai	Z30
+308	Giám sát thai nghén và phát hiện trước đẻ	Z34-Z36
+309	Trẻ đẻ ra sống phân theo nơi sinh	Z38
+310	Chăm sóc và khám xét sau đẻ	Z39
+311	Bệnh do tiếp xúc với dịch vụ y tế phải chăm sóc và khám xét đặc biệt	Z40-Z54
+312	Bệnh do tiếp xúc với dịch vụ y tế vì những lý do khác	Z31-Z33,Z37,Z55-Z99

@@ -3,7 +3,10 @@ namespace HIS.Web.Services.Help;
 /// <summary>Sổ tay sử dụng. Ảnh chụp từ dữ liệu giả, xem wwwroot/help/</summary>
 public static partial class HelpContent
 {
-    public static readonly Chapter[] Chapters =
+    public static Chapter[] Chapters => AllChapters ??= CoreChapters.Concat(ExtensionChapters).ToArray();
+    private static Chapter[]? AllChapters;
+
+    private static readonly Chapter[] CoreChapters =
     {
         new("bat-dau", ("Bắt đầu sử dụng", "Getting started"),
             ("Đăng nhập, làm quen màn hình, đổi ngôn ngữ và giao diện.", "Sign in, learn the screen, change language and appearance."),

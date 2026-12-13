@@ -25,12 +25,19 @@ public class SecuritySettings
     public int EmergencyAccessHours { get; set; } = 12;
     /// <summary>Chỉ bật khi ứng dụng CHỈ nhận kết nối qua reverse proxy</summary>
     public bool TrustForwardedHeaders { get; set; }
+    /// <summary>Vai trò bắt buộc bật xác thực 2 lớp, cách nhau dấu phẩy (ví dụ "Admin,Director"); "*" = mọi vai trò</summary>
+    public string TwoFactorRoles { get; set; } = "";
+
+    public bool RequiresTwoFactor(string role) =>
+        TwoFactorRoles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r == "*" || r.Equals(role, StringComparison.OrdinalIgnoreCase));
 }
 
 public static class SecurityClaims
 {
     public const string Stamp = "stamp";
     public const string MustChangePassword = "pwd:change";
+    public const string MustSetUpTwoFactor = "2fa:setup";
 }
 
 public static class PasswordPolicy
@@ -57,7 +64,8 @@ public class StaffLoginService
     private readonly HisDbContext _db;
     private readonly SecuritySettings _cfg;
     private readonly PasswordHasher<AppUser> _hasher = new();
-    public StaffLoginService(HisDbContext db, IOptions<SecuritySettings> cfg) { _db = db; _cfg = cfg.Value; }
+    private readonly SecretProtector? _secrets;
+    public StaffLoginService(HisDbContext db, IOptions<SecuritySettings> cfg, SecretProtector? secrets = null) { _db = db; _cfg = cfg.Value; _secrets = secrets; }
 
     /// <summary>Trả null nếu sai hoặc đang bị khóa. Không ném lỗi: bộ đếm phải được lưu lại.</summary>
     public async Task<AppUser?> VerifyAsync(string? username, string? password, string? code = null)
@@ -74,7 +82,10 @@ public class StaffLoginService
         {
             // Thiếu mã thì chỉ từ chối; mã sai mới tính vào bộ đếm khóa tài khoản
             if (string.IsNullOrWhiteSpace(code)) return null;
-            var step = Totp.Verify(user.TotpSecret, code, user.TotpLastStep, DateTime.UtcNow);
+            // Không giải mã được (mất khóa) thì từ chối, không bao giờ bỏ qua lớp thứ hai
+            var secret = _secrets == null ? user.TotpSecret : _secrets.Unprotect(user.TotpSecret);
+            if (secret == null) return null;
+            var step = Totp.Verify(secret, code, user.TotpLastStep, DateTime.UtcNow);
             if (step == null) { await RecordFailureAsync(user); return null; }
             user.TotpLastStep = step.Value;
         }
@@ -118,6 +129,11 @@ public class StaffLoginService
         var locked = await _db.Users.Where(u => u.Id == user.Id && u.FailedCount >= _cfg.MaxFailedLogins)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.LockedUntil, until).SetProperty(u => u.FailedCount, 0));
         await _db.Entry(user).ReloadAsync();
+        if (locked > 0)
+        {
+            await AlertService.RaiseAsync(_db, "account-locked", user.Username, $"Tài khoản {user.Username} bị khóa tạm do nhập sai nhiều lần.");
+            await _db.SaveChangesAsync();
+        }
         return locked > 0;
     }
 }
@@ -169,6 +185,8 @@ public class EncounterAccessService
         {
             UserId = userId, EncounterId = encounterId, Reason = reason.Trim(), At = now, ExpiresAt = now.AddHours(_cfg.EmergencyAccessHours)
         });
+        var username = await _db.Users.Where(u => u.Id == userId).Select(u => u.Username).FirstOrDefaultAsync();
+        await AlertService.RaiseAsync(_db, "emergency-access", $"{userId}:{encounterId}", $"Tài khoản {username} dùng quyền truy cập khẩn cấp bệnh án. Xem nhật ký truy cập.");
         await _db.SaveChangesAsync();
     }
 }

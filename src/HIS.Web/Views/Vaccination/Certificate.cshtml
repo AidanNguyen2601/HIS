@@ -1,0 +1,19 @@
+@model Patient
+@{ Lang.UseVietnamese(); }
+@{
+    ViewData["Title"] = "Xác nhận tiêm chủng " + Model.Code;
+    var rows = (List<Vaccination>)ViewBag.Rows;
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Patient" asp-route-id="@Model.Id">Quay lại</a>
+    <span class="small text-muted ms-2">Mẫu nội bộ của hệ thống, không thay cho giấy chứng nhận tiêm chủng theo quy định.</span></div>
+<div class="card paper" style="max-width:800px"><div class="card-body">
+    <partial name="_PrintHeader" model='"Xác nhận tiêm chủng"' />
+    <div>Họ và tên: <b>@Model.FullName</b> · Mã: @Model.Code · Ngày sinh: @Model.DateOfBirth.ToDate()</div>
+    <div class="mb-3">Địa chỉ: @Model.Address</div>
+    <table class="table table-sm table-bordered">
+        <thead><tr><th>Ngày tiêm</th><th>Vắc xin</th><th>Mũi</th><th>Số lô</th><th>Vị trí</th><th>Phản ứng sau tiêm</th></tr></thead>
+        <tbody>@foreach (var v in rows) { <tr><td>@v.GivenAt.ToDate()</td><td>@v.Vaccine</td><td>@v.DoseNo</td><td>@v.LotNo</td><td>@v.Site</td><td>@v.Reaction</td></tr> }</tbody>
+    </table>
+    <div class="text-end fst-italic mt-3">Ngày @DateTime.Today.ToDate()</div>
+    <div class="sign"><div><i>&nbsp;</i><b>&nbsp;</b></div><div><i>&nbsp;</i><b>Người xác nhận</b><div class="mt-5">&nbsp;</div></div></div>
+</div></div>

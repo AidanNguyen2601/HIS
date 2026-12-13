@@ -1,0 +1,34 @@
+@model FormPrint
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
+@{
+    var p = Model.Patient; var e = Model.Encounter;
+    var days = ClinicalFormService.LeaveDays(Model.Values);
+    // Hồ sơ lập trước đây chỉ có một ô "cha, mẹ"
+    var father = Model.V("father").Length > 0 ? Model.V("father") : Model.V("parent");
+}
+<div class="d-flex justify-content-between small mb-2">
+    <div style="width:55%"><div class="fw-bold text-uppercase">@Cfg.Value.HospitalName</div><div>Số khám bệnh: @e.Number</div></div>
+    <div class="text-end"><div>Mẫu số 07</div><div>Số: @Model.Form.Number</div><div>Số seri: ……………</div>@if (Model.Is("reissue")) { <div class="fw-bold border border-dark px-2">CẤP LẠI</div> }</div>
+</div>
+<h4 class="text-center fw-bold my-2">GIẤY CHỨNG NHẬN<br />NGHỈ VIỆC HƯỞNG BẢO HIỂM XÃ HỘI</h4>
+<div class="text-center fst-italic mb-3">(chỉ áp dụng cho điều trị ngoại trú)</div>
+<div class="fw-bold">I. Thông tin người bệnh</div>
+<div>Họ và tên: <b class="text-uppercase">@p.FullName</b> · ngày sinh: @p.DateOfBirth.ToDate()</div>
+<div>Mã số BHXH/Số thẻ BHYT: @(e.CardNo ?? "……………………")</div>
+<div>Số CCCD/CMND/Định danh công dân/Hộ chiếu: @(p.IdentityNo ?? "……………………") · Ngày cấp: ……/……/……</div>
+<div>Giới tính: @p.Gender.GetDisplayName()</div>
+<div>Đơn vị làm việc: @Model.V("workplace")</div>
+<div>Ngày khám bệnh, chữa bệnh: @FormPrint.LongDate(e.ReceivedAt)</div>
+<div class="fw-bold mt-2">II. Chẩn đoán và phương pháp điều trị</div>
+<div>Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name)</div>
+<div class="pre">Phương pháp điều trị: @Model.V("method")</div>
+<div>Số ngày nghỉ: <b>@days</b></div>
+<div>(Từ ngày @Model.D("from").ToDate() đến hết ngày @Model.D("to").ToDate())</div>
+<div class="fw-bold mt-2">III. Thông tin cha, mẹ <span class="fw-normal">(chỉ áp dụng đối với người bệnh là trẻ em dưới 07 tuổi)</span></div>
+<div>- Họ và tên cha: @father</div>
+<div>- Họ và tên mẹ: @Model.V("mother")</div>
+<div class="text-end fst-italic mt-3">@FormPrint.LongDate(Model.SignedOn)</div>
+<div class="sign">
+    <div><b>ĐẠI DIỆN ĐƠN VỊ</b><i>(Ký, ghi rõ họ tên, đóng dấu)</i><div class="mt-5">&nbsp;</div></div>
+    <div><b>Người hành nghề KB, CB</b><i>(Ký, ghi rõ họ tên)</i><div class="mt-5">&nbsp;</div></div>
+</div>

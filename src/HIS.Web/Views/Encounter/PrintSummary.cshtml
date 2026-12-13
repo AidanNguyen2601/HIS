@@ -8,7 +8,13 @@
 }
 <div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id">Quay lại bệnh án</a></div>
 <div class="card paper form-sheet"><div class="card-body">
-    <partial name="_PrintHeader" model='inpatient ? "GIẤY RA VIỆN" : "PHIẾU TÓM TẮT KHÁM BỆNH"' />
+@if (inpatient)
+{
+    <partial name="_DischargePaper" model="Model" />
+}
+else
+{
+    <partial name="_PrintHeader" model='"PHIẾU TÓM TẮT KHÁM BỆNH"' />
     <div class="row g-1">
         <div class="col-7">Họ tên người bệnh: <b>@p.FullName</b></div><div class="col-5">Ngày sinh: @p.DateOfBirth.ToDate() · @p.Gender.GetDisplayName()</div>
         <div class="col-7">Dân tộc: @p.Ethnicity</div><div class="col-5">Nghề nghiệp: @p.Occupation</div>
@@ -36,7 +42,7 @@
     }
     <div class="pre"><b>Kết luận:</b> @e.Conclusion</div>
     <div class="pre"><b>Lời dặn:</b> @e.Advice</div>
-    @{ var signature = Model.Signatures.FirstOrDefault(s => s.RevokedAt == null); }
+    var signature = Model.Signatures.FirstOrDefault(s => s.RevokedAt == null);
     @if (signature != null)
     {
         <div class="small mt-2">Bệnh án đã được @signature.SignerName ký xác nhận điện tử lúc @signature.SignedAt.ToDateTime() (mã kiểm tra @signature.ContentHash[..16]).</div>
@@ -45,4 +51,5 @@
         <div><i>&nbsp;</i><b>@(inpatient ? "Trưởng khoa" : "Người bệnh / người nhà")</b></div>
         <div><i>Ngày @((e.EndedAt ?? DateTime.Now).Day) tháng @((e.EndedAt ?? DateTime.Now).Month) năm @((e.EndedAt ?? DateTime.Now).Year)</i><b>@(inpatient ? "Giám đốc bệnh viện" : "Bác sĩ khám bệnh")</b><div class="mt-5">@(inpatient ? "" : e.Doctor?.DisplayName)</div></div>
     </div>
+}
 </div></div>

@@ -1,15 +1,22 @@
 @{ ViewData["Title"] = L("Xác thực 2 lớp"); var enabled = (bool)ViewBag.Enabled; }
 <div class="card" style="max-width:640px"><div class="card-body">
     <div asp-validation-summary="All" class="text-danger small mb-2"></div>
+    @if ((bool)ViewBag.Required && !enabled)
+    {
+        <div class="alert alert-warning">@L("Vai trò của bạn bắt buộc dùng xác thực 2 lớp. Bật xong mới dùng được các trang khác.")</div>
+    }
     @if (enabled)
     {
         <p><span class="badge text-bg-success">@L("Đang bật")</span> @L("Mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực.")</p>
+        @if (!(bool)ViewBag.Required)
+        {
         <form asp-action="TwoFactor" method="post" class="d-flex flex-wrap gap-2">
             <input type="hidden" name="disable" value="true" />
             <input type="password" name="password" class="form-control" style="max-width:220px" placeholder="@L("Mật khẩu hiện tại")" required />
             <input name="code" class="form-control" style="max-width:140px" placeholder="@L("Mã 6 số")" inputmode="numeric" required />
             <button class="btn btn-outline-danger">@L("Tắt xác thực 2 lớp")</button>
         </form>
+        }
     }
     else
     {

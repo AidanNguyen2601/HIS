@@ -53,6 +53,7 @@ public class EncounterAccessFilter : IAsyncActionFilter
             case "Ai":
             case "ClinicalForm":
             case "Nursing":
+            case "Transfusion":
                 return id;
             case "Record" when action != "Consent":
                 return id;
@@ -82,6 +83,7 @@ public static class StaffCookie
 
     public static async Task SignInAsync(HttpContext http, AppUser user, bool mustChangePassword)
     {
+        var cfg = http.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<SecuritySettings>>().Value;
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -92,6 +94,7 @@ public static class StaffCookie
         };
         if (user.DepartmentId.HasValue) claims.Add(new Claim(ClaimsExtensions.DepartmentClaim, user.DepartmentId.Value.ToString()));
         if (mustChangePassword) claims.Add(new Claim(SecurityClaims.MustChangePassword, "1"));
+        if (user.TotpSecret == null && cfg.RequiresTwoFactor(user.Role)) claims.Add(new Claim(SecurityClaims.MustSetUpTwoFactor, "1"));
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
         http.User = principal;

@@ -1,0 +1,37 @@
+@model List<BloodUnit>
+@{ ViewData["Title"] = L("Kho máu"); }
+<form asp-action="Receive" method="post" class="card mb-3">
+    <div class="card-header">@L("Nhập túi máu")</div>
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label" for="code">@L("Mã túi máu")</label><input class="form-control" id="code" name="code" maxlength="40" required /></div>
+        <div class="col-md-2"><label class="form-label" for="component">@L("Chế phẩm")</label><select class="form-select" id="component" name="component">@foreach (var c in Enum.GetValues<BloodComponent>()) { <option value="@c">@c.GetDisplayName()</option> }</select></div>
+        <div class="col-md-1"><label class="form-label" for="group">@L("Nhóm")</label><select class="form-select" id="group" name="group">@foreach (var g in Enum.GetValues<BloodGroup>()) { <option value="@g">@BloodRules.Name(g)</option> }</select></div>
+        <div class="col-md-1"><label class="form-label" for="volume">ml</label><input class="form-control" id="volume" name="volumeMl" type="number" min="20" max="1000" value="250" required /></div>
+        <div class="col-md-2"><label class="form-label" for="expiry">@L("Hạn dùng")</label><input class="form-control" id="expiry" name="expiry" type="date" required /></div>
+        <div class="col-md-3"><label class="form-label" for="source">@L("Nguồn cung cấp")</label><input class="form-control" id="source" name="source" maxlength="150" /></div>
+        <div class="col-md-1"><button class="btn btn-primary">@L("Lưu")</button></div>
+    </div>
+</form>
+<div class="mb-2"><a asp-action="Index" asp-route-all="@(!(bool)ViewBag.All)">@((bool)ViewBag.All ? L("Chỉ túi còn trong kho, đã phát") : L("Xem tất cả"))</a></div>
+<div class="card"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>@L("Mã túi máu")</th><th>@L("Chế phẩm")</th><th>@L("Nhóm")</th><th class="num">ml</th><th>@L("Hạn dùng")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr class="@(u.Status == BloodUnitStatus.InStock && u.ExpiryDate < DateTime.Today ? "table-danger" : u.Status == BloodUnitStatus.InStock && u.ExpiryDate <= DateTime.Today.AddDays(3) ? "table-warning" : "")">
+            <td>@u.Code</td><td>@u.Component.GetDisplayName()</td><td><b>@BloodRules.Name(u.Group)</b></td><td class="num">@u.VolumeMl</td><td>@u.ExpiryDate.ToDate()</td>
+            <td>@u.Status.GetDisplayName() <span class="small text-muted">@u.DiscardReason</span></td>
+            <td class="text-end">
+                @if (u.Status == BloodUnitStatus.InStock)
+                {
+                    <form asp-action="Discard" asp-route-id="@u.Id" method="post" class="d-inline-flex gap-1">
+                        <input class="form-control form-control-sm" name="reason" placeholder="@L("Lý do hủy")" style="width:160px" required />
+                        <button class="btn btn-sm btn-outline-danger">@L("Hủy bỏ")</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="7" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+    </tbody>
+</table></div>

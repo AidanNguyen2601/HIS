@@ -92,4 +92,15 @@ public class ParaclinicalController : Controller
     }
 
     public async Task<IActionResult> Print(int id) => View(await LoadAsync(id));
+
+    /// <summary>Nhãn mã vạch dán ống bệnh phẩm; mã là số phiếu chỉ định, máy xét nghiệm gửi lại đúng mã này. id = một dòng chỉ định của phiếu.</summary>
+    public async Task<IActionResult> Labels(int id, int count = 1)
+    {
+        var item = await LoadAsync(id);
+        var order = await _db.ServiceOrders.Include(o => o.Encounter).ThenInclude(e => e!.Patient).Include(o => o.Items).ThenInclude(i => i.ServiceItem)
+            .FirstAsync(o => o.Id == item.ServiceOrderId);
+        ViewBag.Count = Math.Clamp(count, 1, 10);
+        await _audit.LogAsync("In nhãn ống mẫu", "ServiceOrder", order.Id, order.Encounter!.PatientId, order.Number);
+        return View(order);
+    }
 }

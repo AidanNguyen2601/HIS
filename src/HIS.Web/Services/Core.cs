@@ -16,6 +16,8 @@ public class BusinessException : Exception
 public class HisSettings
 {
     public string HospitalName { get; set; } = "Bệnh viện Đa khoa Demo";
+    /// <summary>Cơ quan chủ quản in ở đầu biểu mẫu</summary>
+    public string Authority { get; set; } = "SỞ Y TẾ TP. HỒ CHÍ MINH";
     /// <summary>Mã cơ sở KCB – MA_CSKCB</summary>
     public string HospitalCode { get; set; } = "79999";
     public string Address { get; set; } = "";
@@ -41,6 +43,16 @@ public class HisSettings
     public string BankAccountName { get; set; } = "";
     /// <summary>Khóa cho máy xét nghiệm / PACS gọi API (để trống = tắt API)</summary>
     public string IntegrationApiKey { get; set; } = "";
+    /// <summary>Kiosk lấy số ở sảnh tiếp đón (không cần đăng nhập)</summary>
+    public bool KioskEnabled { get; set; }
+    /// <summary>Trang đặt lịch khám trực tuyến (không cần đăng nhập)</summary>
+    public bool OnlineBookingEnabled { get; set; }
+    /// <summary>Nhắc lịch hẹn qua cổng tin nhắn (Alerts:SmsWebhookUrl)</summary>
+    public bool SmsReminders { get; set; }
+    /// <summary>Thư mục ghi DICOM Modality Worklist (để trống = tắt)</summary>
+    public string WorklistPath { get; set; } = "";
+    /// <summary>Mẫu địa chỉ xem ảnh trên PACS, {accession} được thay bằng số chỉ định</summary>
+    public string PacsViewerUrl { get; set; } = "";
     /// <summary>Bật cổng người bệnh (/Portal). Mặc định tắt.</summary>
     public bool PortalEnabled { get; set; }
     /// <summary>Khóa đọc API FHIR (để trống = tắt)</summary>

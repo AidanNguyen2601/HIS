@@ -1,6 +1,8 @@
 @model ServiceOrderItem
+@inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
-    var studyUrl = Model.StudyUrl;
+    var studyUrl = Model.StudyUrl ?? (Model.ServiceItem!.Group == ServiceGroup.Imaging && Cfg.Value.PacsViewerUrl.Length > 0
+        ? Cfg.Value.PacsViewerUrl.Replace("{accession}", HIS.Web.Services.DicomWorklist.Accession(Model.Id)) : null);
     var e = Model.ServiceOrder!.Encounter!; var p = e.Patient!;
     var s = Model.ServiceItem!;
     ViewData["Title"] = s.Name;
@@ -16,7 +18,7 @@
     <div class="ms-auto"><span class="badge fs-6 @Badges.Css(Model.Status)">@Model.Status.GetDisplayName()</span></div>
 </div></div>
 <form asp-action="Result" asp-route-id="@Model.Id" method="post">
-<div class="card"><div class="card-header d-flex justify-content-between">@L("Kết quả") @if (Model.Status == OrderItemStatus.Completed) { <a asp-action="Print" asp-route-id="@Model.Id">@L("In phiếu kết quả")</a> }</div><div class="card-body">
+<div class="card"><div class="card-header d-flex justify-content-between">@L("Kết quả") @if (s.Group == ServiceGroup.Lab) { <a class="ms-auto me-3" asp-action="Labels" asp-route-id="@Model.Id" target="_blank">@L("In nhãn ống mẫu")</a> } @if (Model.Status == OrderItemStatus.Completed) { <a asp-action="Print" asp-route-id="@Model.Id">@L("In phiếu kết quả")</a> }</div><div class="card-body">
     <fieldset disabled="@(!canEdit)">
     @if (isLab)
     {
