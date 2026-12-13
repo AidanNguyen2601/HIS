@@ -50,17 +50,20 @@ Log "Docker: $dv"
 # 2. Cấu hình .env
 $envs = Read-Env
 $running = (docker ps --format '{{.Names}}') -contains 'his-web'
-if (-not $envs['HIS_DB_PASSWORD']) {
-    $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
-    $envs['HIS_DB_PASSWORD'] = -join (1..24 | ForEach-Object { $chars | Get-Random })
-    Log "Tạo mật khẩu PostgreSQL ngẫu nhiên (lưu trong .env)"
+$chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+# HIS_DB_PASSWORD: tài khoản quản trị (sao lưu, khôi phục); HIS_DB_APP_PASSWORD: tài khoản ứng dụng
+foreach ($key in 'HIS_DB_PASSWORD', 'HIS_DB_APP_PASSWORD') {
+    if (-not $envs[$key]) {
+        $envs[$key] = -join (1..24 | ForEach-Object { $chars | Get-Random })
+        Log "Tạo $key ngẫu nhiên (lưu trong .env)"
+    }
 }
 if (-not $running) {
     $envs['HIS_WEB_PORT'] = Get-FreePort ([int]($(if ($envs['HIS_WEB_PORT']) { $envs['HIS_WEB_PORT'] } else { 8150 })))
     $envs['HIS_DB_PORT'] = Get-FreePort ([int]($(if ($envs['HIS_DB_PORT']) { $envs['HIS_DB_PORT'] } else { 5433 })))
 }
 # Giữ lại các khóa người vận hành tự thêm (API key, tài khoản ngân hàng, cổng người bệnh…)
-$managed = 'HIS_DB_PASSWORD', 'HIS_WEB_PORT', 'HIS_DB_PORT'
+$managed = 'HIS_DB_PASSWORD', 'HIS_DB_APP_PASSWORD', 'HIS_WEB_PORT', 'HIS_DB_PORT'
 $lines = @("# Tạo bởi deploy-his.ps1 – KHÔNG chia sẻ file này") + ($managed | ForEach-Object { "$_=$($envs[$_])" })
 $lines += $envs.Keys | Where-Object { $managed -notcontains $_ } | Sort-Object | ForEach-Object { "$_=$($envs[$_])" }
 # UTF-8 không BOM để docker compose đọc đúng
@@ -83,10 +86,13 @@ if ($LASTEXITCODE -ne 0) { Log "docker compose lỗi – xem deploy.log" 'Red'; 
 
 # 5. Chờ web sẵn sàng
 $url = "http://localhost:$($envs['HIS_WEB_PORT'])"
+# Kiểm tra bằng địa chỉ IPv4 vì mặc định cổng chỉ mở trên 127.0.0.1
+$probe = "http://127.0.0.1:$($envs['HIS_WEB_PORT'])"
+if ($envs['HIS_WEB_BIND'] -and $envs['HIS_WEB_BIND'] -ne '0.0.0.0') { $probe = "http://$($envs['HIS_WEB_BIND']):$($envs['HIS_WEB_PORT'])" }
 Log "Chờ HIS khởi động tại $url …"
 $ok = $false
 for ($i = 0; $i -lt 60; $i++) {
-    try { $r = Invoke-WebRequest "$url/Account/Login" -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch { }
+    try { $r = Invoke-WebRequest "$probe/Account/Login" -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch { }
     Start-Sleep -Seconds 2
 }
 if (-not $ok) {
@@ -95,4 +101,7 @@ if (-not $ok) {
     exit 1
 }
 Log "HIS đã chạy: $url  (tài khoản admin / Abc@123 – đổi mật khẩu sau khi đăng nhập)" 'Green'
+if (-not $envs['HIS_WEB_BIND'] -and $envs['COMPOSE_PROFILES'] -notmatch 'https') {
+    Log "Lưu ý: cổng HTTP chỉ mở cho máy này. Để máy khác truy cập, bật HTTPS (khuyên dùng) hoặc đặt HIS_WEB_BIND=0.0.0.0 trong .env – xem README." 'Yellow'
+}
 if (-not $NoBrowser) { Start-Process $url }

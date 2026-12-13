@@ -6,7 +6,7 @@ ASP.NET Core MVC **.NET 11** + **PostgreSQL 19** (EF Core 11 / Npgsql 11), chạ
 
 1. Mở Docker Desktop.
 2. Nhấp đúp **`run-his.cmd`**. Script `deploy-his.ps1` sẽ:
-   - tạo file `.env` với mật khẩu PostgreSQL ngẫu nhiên (chỉ tạo lần đầu),
+   - tạo file `.env` với mật khẩu PostgreSQL ngẫu nhiên: tài khoản quản trị và tài khoản riêng của ứng dụng (chỉ tạo lần đầu),
    - chọn cổng trống: web **8150**, PostgreSQL **5433** (nếu bị chiếm thì tăng dần),
    - `docker compose up -d --build`, chờ web sẵn sàng rồi mở trình duyệt,
    - ghi nhật ký vào `deploy.log`.
@@ -14,7 +14,8 @@ ASP.NET Core MVC **.NET 11** + **PostgreSQL 19** (EF Core 11 / Npgsql 11), chạ
 
 Tham số: `run-his.cmd -Rebuild` (build lại không cache), `run-his.cmd -Reset` (xóa dữ liệu, tạo lại dữ liệu mẫu), `-NoBrowser`.
 
-Container: `his-web` (cổng 8150 → 8080) và `his-db` (`postgres:19`, cổng 5433 → 5432). Dữ liệu nằm trong volume `his_pgdata`, khóa cookie trong `his_keys`.
+Container: `his-web` (cổng 8150 → 8080), `his-db` (`postgres:19`, cổng 5433 → 5432), `his-db-setup` (chạy một lần khi khởi động rồi thoát) và `his-backup`. Dữ liệu nằm trong volume `his_pgdata`, khóa cookie trong `his_keys`.
+Cả hai cổng **mặc định chỉ mở cho chính máy chủ** (`127.0.0.1`); xem mục HTTPS để cho máy khác truy cập.
 Container khác tên với HRM / Healthcare nên chạy song song được.
 
 ## Chạy khi phát triển (không Docker)
@@ -100,6 +101,12 @@ Kết quả nhận về ở trạng thái chưa duyệt; kỹ thuật viên / b�
 - Sai 5 lần liên tiếp thì khóa tạm 15 phút; giới hạn 30 lần đăng nhập mỗi phút theo địa chỉ IP. Quản trị mở khóa sớm bằng cách mở tài khoản và bấm Lưu.
 - Mật khẩu yếu, mật khẩu mẫu hoặc do quản trị đặt phải đổi ngay sau khi đăng nhập.
 - Khóa tài khoản, đổi vai trò / khoa / mật khẩu thì phiên đang mở hết hiệu lực ngay.
+- Nhập sai mật khẩu khi ký, hủy chữ ký bệnh án hoặc đổi mật khẩu tính chung vào bộ đếm trên; đến giới hạn thì tài khoản bị khóa và **mọi phiên của tài khoản đó bị đăng xuất**.
+- Phiên hết hạn khi không thao tác 30 phút (`HIS_IDLE_TIMEOUT_MINUTES`; thực tế có thể sớm hơn vài phút) hoặc khi đóng trình duyệt. Không còn "Ghi nhớ đăng nhập". Riêng màn hình đang tự tải lại (màn hình gọi số, phòng khám, danh sách cận lâm sàng đang chờ) vẫn giữ phiên: **rời máy phải đăng xuất hoặc khóa máy**.
+
+### Tài khoản CSDL
+
+Ứng dụng kết nối bằng `his_web`: sở hữu CSDL HIS (để tự chạy migration) nhưng không phải superuser. `his_app` là tài khoản quản trị, chỉ dùng cho sao lưu, khôi phục. `ops/db-app-role.sql` tạo và cập nhật `his_web` ở mỗi lần `docker compose up`, nên cài đặt đã có dữ liệu cũng được chuyển sang tự động; đổi mật khẩu ứng dụng bằng cách sửa `HIS_DB_APP_PASSWORD` rồi chạy lại. Chạy `docker compose` trực tiếp (không qua `run-his.cmd`) thì phải tự thêm `HIS_DB_APP_PASSWORD` vào `.env`.
 
 ### Phân quyền theo khoa
 
@@ -125,18 +132,25 @@ docker exec his-backup bash /backup.sh once                  # sao lưu ngay
 - Bản nằm cùng máy **không cứu được khi hỏng ổ đĩa**: phải chép định kỳ sang thiết bị khác.
 - Nên khôi phục thử định kỳ. `run-his.cmd -Reset` xóa CSDL nhưng không xóa `backups/`.
 
-### HTTPS
+### Theo dõi
 
-Thêm vào `.env` rồi chạy `run-his.cmd`:
+- `GET /health` (không cần đăng nhập) trả `Healthy` khi ứng dụng kết nối được CSDL. Docker kiểm tra địa chỉ này; xem bằng `docker ps`. Docker **chỉ đánh dấu** `unhealthy`, không tự khởi động lại và không gửi cảnh báo.
+- Nhật ký mỗi container giới hạn 5 tệp × 10 MB.
+- CI (`.github/workflows/ci.yml`): chạy kiểm thử trên PostgreSQL 19 và build image mỗi lần push / pull request.
+
+### HTTPS và truy cập từ máy khác
+
+Cổng HTTP mặc định chỉ mở cho chính máy chủ. Để máy trạm truy cập, thêm vào `.env` rồi chạy `run-his.cmd`:
 
 ```
 COMPOSE_PROFILES=https
 HIS_DOMAIN=his.benhvien.vn
 HIS_TRUST_PROXY=true
-HIS_WEB_BIND=127.0.0.1
 ```
 
-`his-https` (Caddy) nhận cổng 443 / 80. Tên miền công khai được cấp chứng thư tự động; tên nội bộ dùng CA riêng của Caddy, phải cài chứng thư gốc (`docker cp his-https:/data/caddy/pki/authorities/local/root.crt .`) lên các máy trạm. `HIS_TRUST_PROXY=true` **chỉ an toàn khi đi kèm** `HIS_WEB_BIND=127.0.0.1`, nếu không người dùng có thể giả địa chỉ IP trong nhật ký và né giới hạn đăng nhập.
+`his-https` (Caddy) nhận cổng 443 / 80. Tên miền công khai được cấp chứng thư tự động; tên nội bộ dùng CA riêng của Caddy, phải cài chứng thư gốc (`docker cp his-https:/data/caddy/pki/authorities/local/root.crt .`) lên các máy trạm. `HIS_TRUST_PROXY=true` **chỉ an toàn khi cổng HTTP không mở ra mạng** (mặc định), nếu không người dùng có thể giả địa chỉ IP trong nhật ký và né giới hạn đăng nhập.
+
+Mở cổng HTTP cho cả mạng (`HIS_WEB_BIND=0.0.0.0`) vẫn được nhưng mật khẩu và bệnh án đi dạng rõ; chỉ nên dùng khi thử nghiệm. PostgreSQL tương tự có `HIS_DB_BIND` (mặc định `127.0.0.1`).
 
 ## Phân tích, hỗ trợ lâm sàng, cổng người bệnh, FHIR, AI
 
@@ -193,7 +207,8 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 
 ## Lưu ý trước khi dùng thật
 
-- **XML 130**: danh sách trường là tập con thường dùng theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT). Một số mã (MA_DOITUONG_KCB, MA_DANTOC, MA_QUOCTICH, MA_KHUVUC…) đang để mặc định – **cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định** trước khi gửi.
+- **XML 130**: danh sách trường là tập con thường dùng theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT). Một số mã (MA_DOITUONG_KCB, MA_KHUVUC, MA_NGHE_NGHIEP…) đang để mặc định – **cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định** trước khi gửi.
+- **Dân tộc, quốc tịch:** MA_DANTOC lấy theo danh mục QĐ 121-TCTK/PPCĐ (mã 55 cho người nước ngoài), đối chiếu với [bộ mã VN Core FHIR](https://fhir.hl7.org.vn/core/CodeSystem/vn-ethnicity-cs), chưa đối chiếu với văn bản gốc. MA_QUOCTICH nhập tay trên hồ sơ người bệnh (000 = Việt Nam; hệ thống chỉ kiểm tra đủ 3 chữ số). Hồ sơ có dân tộc ngoài danh mục thì **không lập được lô XML** cho đến khi sửa. Người bệnh nhập trước bản này đều mang quốc tịch 000: cần rà soát người nước ngoài.
 - **Giá dịch vụ, thuốc, danh mục ICD-10** trong dữ liệu mẫu chỉ để minh họa – nạp danh mục được phê duyệt của bệnh viện.
 - **Quy tắc tuyến / mức hưởng / ngày giường** đã tham số hóa ở mức cơ bản; cần rà soát lại theo Luật BHYT sửa đổi và thông tư hướng dẫn hiện hành.
 - CSDL quản lý bằng EF Core Migrations. CSDL do bản cũ tạo (`EnsureCreated`) được tự đánh dấu migration gốc rồi nâng cấp, giữ nguyên dữ liệu; nên sao lưu trước. Sau khi sửa entity: `dotnet ef migrations add <Tên> -o Data/Migrations`.
@@ -201,7 +216,7 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 
 ## Kiểm thử
 
-`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, kho, cấp số song song, khóa đăng nhập, phân quyền khoa) trên một PostgreSQL tạm trong Docker:
+`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, mã dân tộc, kho, cấp số song song, khóa đăng nhập và xác nhận mật khẩu, phân quyền khoa) trên một PostgreSQL tạm trong Docker:
 
 ```
 powershell -ExecutionPolicy Bypass -File test-his.ps1
@@ -226,6 +241,7 @@ HIS/
 │  └─ Infrastructure/Helpers.cs       – định dạng, filter lỗi nghiệp vụ, transaction, số chứng từ, đọc số bằng chữ
 ├─ Dockerfile, docker-compose.yml
 ├─ deploy-his.ps1, run-his.cmd, restore-his.ps1, test-his.ps1
-├─ ops/                               – backup.sh, Caddyfile
+├─ ops/                               – backup.sh, Caddyfile, db-app-role.sql
+├─ .github/workflows/ci.yml
 └─ tests/                             – HIS.Tests (xUnit), smoke.py
 ```

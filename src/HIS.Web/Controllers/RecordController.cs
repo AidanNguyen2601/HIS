@@ -15,7 +15,9 @@ public class RecordController : Controller
     private readonly HisDbContext _db;
     private readonly RecordService _records;
     private readonly AuditService _audit;
-    public RecordController(HisDbContext db, RecordService records, AuditService audit) { _db = db; _records = records; _audit = audit; }
+    private readonly StaffLoginService _login;
+    public RecordController(HisDbContext db, RecordService records, AuditService audit, StaffLoginService login)
+    { _db = db; _records = records; _audit = audit; _login = login; }
 
     private async Task<Encounter> GetAsync(int id) =>
         await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
@@ -25,7 +27,9 @@ public class RecordController : Controller
     [HttpPost, Authorize(Roles = Signers)]
     public async Task<IActionResult> Sign(int id, string? password)
     {
-        await _records.SignAsync(await GetAsync(id), password);
+        var (user, failed) = await ConfirmPasswordAsync(id, password);
+        if (user == null) return failed!;
+        await _records.SignAsync(await GetAsync(id), user);
         TempData["Success"] = "Đã ký xác nhận. Nội dung chuyên môn của bệnh án đã được khóa.";
         return BackToRecord(id);
     }
@@ -33,9 +37,22 @@ public class RecordController : Controller
     [HttpPost, Authorize(Roles = Signers)]
     public async Task<IActionResult> Revoke(int id, string? password, string? reason)
     {
-        await _records.RevokeAsync(await GetAsync(id), password, reason, User.InAny(AppRoles.Managers));
+        var (user, failed) = await ConfirmPasswordAsync(id, password);
+        if (user == null) return failed!;
+        await _records.RevokeAsync(await GetAsync(id), user, reason, User.InAny(AppRoles.Managers));
         TempData["Success"] = "Đã hủy chữ ký. Bệnh án được mở lại để sửa.";
         return BackToRecord(id);
+    }
+
+    /// <summary>Sai mật khẩu thì trả về trang kết quả (không ném lỗi, để số lần sai được lưu)</summary>
+    private async Task<(AppUser? User, IActionResult? Failed)> ConfirmPasswordAsync(int encounterId, string? password)
+    {
+        var (result, user) = await _login.ConfirmAsync(User.GetUserId(), password);
+        if (result == PasswordConfirmation.Ok) return (user, null);
+        if (result == PasswordConfirmation.JustLocked) return (null, await this.SignOutLockedAsync(_audit));
+        TempData["Error"] = result == PasswordConfirmation.Locked
+            ? "Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần." : "Mật khẩu xác nhận không đúng.";
+        return (null, BackToRecord(encounterId));
     }
 
     [Authorize(Roles = AppRoles.MedicalRecord)]

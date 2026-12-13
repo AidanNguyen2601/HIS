@@ -145,6 +145,32 @@ public class DatabaseTests : IClassFixture<TestDatabase>
     }
 
     [DbFact]
+    public async Task WrongConfirmationPasswordsLockTheAccountAndEndItsSessions()
+    {
+        // Mỗi lần thử là một request: một giao dịch riêng được commit, như TransactionFilter
+        async Task<PasswordConfirmation> Try(int id, string password)
+        {
+            await using var db = _database.Create();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var (result, _) = await Login(db).ConfirmAsync(id, password);
+            await tx.CommitAsync();
+            return result;
+        }
+
+        await using var read = _database.Create();
+        var user = await read.Users.AsNoTracking().SingleAsync(u => u.Username == "thungan");
+        Assert.Equal(PasswordConfirmation.Wrong, await Try(user.Id, "sai"));
+        Assert.Equal(PasswordConfirmation.Ok, await Try(user.Id, DbSeeder.DemoPassword));   // đúng thì đếm lại từ đầu
+        Assert.Equal(PasswordConfirmation.Wrong, await Try(user.Id, "sai"));
+        Assert.Equal(PasswordConfirmation.Wrong, await Try(user.Id, "sai"));
+        Assert.Equal(PasswordConfirmation.JustLocked, await Try(user.Id, "sai"));
+        Assert.Equal(PasswordConfirmation.Locked, await Try(user.Id, DbSeeder.DemoPassword));
+        var after = await read.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
+        Assert.NotEqual(user.SecurityStamp, after.SecurityStamp);
+        Assert.True(after.LockedUntil > DateTime.Now);
+    }
+
+    [DbFact]
     public async Task DoctorsOnlyOpenRecordsOfTheirDepartment()
     {
         await using var db = _database.Create();

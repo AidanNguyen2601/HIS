@@ -7,7 +7,8 @@ param(
     [string]$DbContainer = 'his-db',
     [string]$WebContainer = 'his-web',
     [string]$Database = 'his_db',
-    [string]$User = 'his_app'
+    [string]$User = 'his_app',
+    [string]$AppUser = 'his_web'
 )
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $File).Path
@@ -44,7 +45,12 @@ try {
     Invoke-Db dropdb -U $User --force $Database
     Invoke-Db createdb -U $User $Database
     Invoke-Db pg_restore -U $User -d $Database --no-owner --exit-on-error /tmp/restore.dump
+    # Bản khôi phục thuộc tài khoản quản trị: trả quyền sở hữu cho tài khoản ứng dụng
+    docker cp (Join-Path $PSScriptRoot 'ops\db-app-role.sql') "${DbContainer}:/tmp/db-app-role.sql"
+    if ($LASTEXITCODE -ne 0) { throw 'Không chép được ops\db-app-role.sql; chưa cấp lại quyền cho ứng dụng.' }
+    docker exec -e HIS_APP_USER=$AppUser $DbContainer psql -q -U $User -d $Database -f /tmp/db-app-role.sql | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Không cấp lại được quyền cho $AppUser. Chạy lại: docker compose up -d" }
     docker start $WebContainer | Out-Null
     Write-Host 'Khôi phục xong.' -ForegroundColor Green
 }
-finally { docker exec $DbContainer sh -c 'rm -f /tmp/restore.dump /tmp/truoc_khoi_phuc_*.dump' | Out-Null }
+finally { docker exec $DbContainer sh -c 'rm -f /tmp/restore.dump /tmp/db-app-role.sql /tmp/truoc_khoi_phuc_*.dump' | Out-Null }

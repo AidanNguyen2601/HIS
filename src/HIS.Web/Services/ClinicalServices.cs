@@ -92,7 +92,8 @@ public class ReceptionService
         p.FullName = form.FullName.Trim().ToUpper();
         p.DateOfBirth = form.DateOfBirth.Date; p.Gender = form.Gender;
         p.IdentityNo = string.IsNullOrWhiteSpace(form.IdentityNo) ? null : form.IdentityNo.Trim();
-        p.Phone = form.Phone; p.Address = form.Address; p.Ethnicity = string.IsNullOrWhiteSpace(form.Ethnicity) ? "Kinh" : form.Ethnicity;
+        p.Phone = form.Phone; p.Address = form.Address; p.Ethnicity = EthnicGroups.Canonical(form.Ethnicity);
+        p.Nationality = string.IsNullOrWhiteSpace(form.Nationality) ? EthnicGroups.Vietnam : form.Nationality.Trim();
         p.Occupation = form.Occupation; p.Allergies = form.Allergies; p.RelativeName = form.RelativeName; p.RelativePhone = form.RelativePhone;
         await _db.SaveChangesAsync();
         return p;

@@ -42,6 +42,7 @@ var security = builder.Configuration.GetSection("Security").Get<SecuritySettings
 builder.Services.AddScoped<StaffLoginService>();
 builder.Services.AddScoped<EncounterAccessService>();
 builder.Services.AddScoped<EncounterAccessFilter>();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // Không mã hóa ký tự tiếng Việt thành &#x...; trong HTML
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
@@ -65,7 +66,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         o.LoginPath = "/Account/Login";
         o.AccessDeniedPath = "/Account/AccessDenied";
-        o.ExpireTimeSpan = TimeSpan.FromHours(10);
+        // Cookie phiên (mất khi đóng trình duyệt), gia hạn khi còn thao tác
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(Math.Max(1, security.IdleTimeoutMinutes));
         o.SlidingExpiration = true;
         o.Cookie.Name = "HIS.Auth";
         o.Cookie.HttpOnly = true;
@@ -146,6 +148,8 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Cho Docker / công cụ giám sát: chỉ trả "Healthy" hoặc "Unhealthy"
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // Khởi tạo CSDL (chờ PostgreSQL sẵn sàng khi chạy cùng docker compose)

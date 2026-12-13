@@ -47,12 +47,20 @@ public class BhytXmlService
             Number = await DocNumbers.NextAsync(_db, _db.BhytBatches.Select(b => b.Number), "GD", now), Year = year, Month = month, CreatedAt = now, CreatedById = _me.Id
         };
         var hoSo = new List<XElement>();
+        var bedCodes = await _db.Beds.ToDictionaryAsync(b => b.Id, b => b.Code);
+        var problems = new List<string>();
         foreach (var id in ids)
         {
             var e = await LoadAsync(id);
-            hoSo.Add(BuildHoSo(e, year, month));
+            var problem = EthnicGroups.ForXml(e.Patient!).Problem;
+            if (problem != null) { problems.Add($"{e.Patient!.Code} {e.Patient.FullName}: {problem}"); continue; }
+            hoSo.Add(BuildHoSo(e, year, month, bedCodes));
             batch.RecordCount++; batch.TotalCost += e.TotalCost; batch.TotalInsurance += e.InsurancePays;
         }
+        // Thà không lập lô còn hơn gửi dữ liệu sai đi giám định
+        if (problems.Count > 0)
+            throw new BusinessException($"Chưa lập được lô: {problems.Count} hồ sơ cần sửa thông tin hành chính. "
+                + string.Join("; ", problems.Take(10)) + (problems.Count > 10 ? "; …" : "."));
         var doc = new XDocument(new XDeclaration("1.0", "utf-8", null),
             new XElement("GIAMDINHHS",
                 new XElement("THONGTINDONVI", new XElement("MACSKCB", _cfg.HospitalCode)),
@@ -100,9 +108,10 @@ public class BhytXmlService
         return new XElement("FILEHOSO", new XElement("LOAIHOSO", type), new XElement("NOIDUNGFILE", Convert.ToBase64String(bytes)));
     }
 
-    public XElement BuildHoSo(Encounter e, int year, int month)
+    public XElement BuildHoSo(Encounter e, int year, int month, IReadOnlyDictionary<int, string> bedCodes)
     {
         var p = e.Patient!;
+        var (ethnicity, nationality, _) = EthnicGroups.ForXml(p);
         var charges = e.Charges.Where(c => !c.IsCancelled).ToList();
         var drugs = charges.Where(c => c.Source == ChargeSource.Drug).ToList();
         var services = charges.Where(c => c.Source != ChargeSource.Drug).ToList();
@@ -112,7 +121,7 @@ public class BhytXmlService
         var xml1 = new XElement("TONG_HOP",
             new XElement("MA_LK", e.Number), new XElement("STT", 1), new XElement("MA_BN", p.Code), new XElement("HO_TEN", p.FullName),
             new XElement("SO_CCCD", p.IdentityNo ?? ""), new XElement("NGAY_SINH", D12(p.DateOfBirth)), new XElement("GIOI_TINH", (int)p.Gender),
-            new XElement("MA_QUOCTICH", "000"), new XElement("MA_DANTOC", "01"), new XElement("MA_NGHE_NGHIEP", ""),
+            new XElement("MA_QUOCTICH", nationality), new XElement("MA_DANTOC", ethnicity), new XElement("MA_NGHE_NGHIEP", ""),
             new XElement("DIA_CHI", p.Address ?? ""), new XElement("DIEN_THOAI", p.Phone ?? ""),
             new XElement("MA_THE_BHYT", e.CardNo ?? ""), new XElement("MA_DKBD", e.CardFacility ?? ""),
             new XElement("GT_THE_TU", D8(e.CardFrom)), new XElement("GT_THE_DEN", D8(e.CardTo)),
@@ -155,7 +164,7 @@ public class BhytXmlService
                 new XElement("SO_LUONG", N(c.Quantity)), new XElement("DON_GIA_BV", N(c.UnitPrice)), new XElement("DON_GIA_BH", N(c.BhytUnitPrice)),
                 new XElement("TYLE_TT_BH", N(c.BhytRatePct)), new XElement("THANH_TIEN_BV", N(c.Amount)), new XElement("THANH_TIEN_BH", N(c.BhytAmount)),
                 new XElement("T_BHTT", N(c.InsurancePays)), new XElement("T_BNCCT", N(c.PatientCoPay)), new XElement("T_BNTT", N(c.PatientSelfPay)),
-                new XElement("MUC_HUONG", N(e.AppliedBenefitPct)), new XElement("MA_KHOA", c.Department?.Code ?? ""), new XElement("MA_GIUONG", c.BedId?.ToString() ?? ""),
+                new XElement("MUC_HUONG", N(e.AppliedBenefitPct)), new XElement("MA_KHOA", c.Department?.Code ?? ""), new XElement("MA_GIUONG", c.BedId is int bed ? bedCodes.GetValueOrDefault(bed, "") : ""),
                 new XElement("MA_BAC_SI", c.Doctor?.PractitionerCode ?? ""), new XElement("NGAY_YL", D12(c.OrderedAt)), new XElement("NGAY_KQ", D12(item?.ResultAt)));
         })));
 

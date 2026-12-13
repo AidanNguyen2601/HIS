@@ -21,7 +21,7 @@
                     <dt class="col-5">CCCD</dt><dd class="col-7">@Model.IdentityNo</dd>
                     <dt class="col-5">Điện thoại</dt><dd class="col-7">@Model.Phone</dd>
                     <dt class="col-5">Địa chỉ</dt><dd class="col-7">@Model.Address</dd>
-                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation</dd>
+                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation@(Model.Nationality == EthnicGroups.Vietnam ? "" : $" · quốc tịch {Model.Nationality}")</dd>
                     <dt class="col-5">Người thân</dt><dd class="col-7">@Model.RelativeName @Model.RelativePhone</dd>
                     <dt class="col-5">Thẻ BHYT</dt><dd class="col-7">@Model.InsuranceCardNo<br /><small class="text-muted">@Model.InsuranceFacility · @Model.InsuranceFrom.ToDate() – @Model.InsuranceTo.ToDate()</small></dd>
                     <dt class="col-5 text-danger">Dị ứng</dt><dd class="col-7 text-danger fw-semibold">@(Model.Allergies ?? "Chưa ghi nhận")</dd>

@@ -17,6 +17,8 @@ public class SecuritySettings
     public bool RequirePasswordChange { get; set; } = true;
     public int MaxFailedLogins { get; set; } = 5;
     public int LockMinutes { get; set; } = 15;
+    /// <summary>Không thao tác quá số phút này thì phiên đăng nhập nội bộ hết hạn</summary>
+    public int IdleTimeoutMinutes { get; set; } = 30;
     /// <summary>Bác sĩ, điều dưỡng chỉ mở được bệnh án liên quan đến khoa mình</summary>
     public bool DepartmentAccess { get; set; } = true;
     public int EmergencyAccessHours { get; set; } = 12;
@@ -45,6 +47,9 @@ public static class PasswordPolicy
     }
 }
 
+/// <summary>Kết quả xác nhận lại mật khẩu của người đang đăng nhập. JustLocked: lần sai này làm tài khoản bị khóa.</summary>
+public enum PasswordConfirmation { Ok, Wrong, Locked, JustLocked }
+
 /// <summary>Đăng nhập nội bộ: khóa tạm sau nhiều lần sai</summary>
 public class StaffLoginService
 {
@@ -59,19 +64,52 @@ public class StaffLoginService
         var name = (username ?? "").Trim().ToLower();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == name && u.IsActive);
         if (user == null || user.LockedUntil > DateTime.Now) return null;
-        if (string.IsNullOrEmpty(password) || _hasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
+        if (!Matches(user, password))
         {
-            // Tăng ngay trong CSDL để các lần thử song song không ghi đè bộ đếm của nhau
-            await _db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.FailedCount, u => u.FailedCount + 1));
-            var until = DateTime.Now.AddMinutes(_cfg.LockMinutes);
-            await _db.Users.Where(u => u.Id == user.Id && u.FailedCount >= _cfg.MaxFailedLogins)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.LockedUntil, until).SetProperty(u => u.FailedCount, 0));
-            await _db.Entry(user).ReloadAsync();
+            await RecordFailureAsync(user);
             return null;
         }
         user.FailedCount = 0; user.LockedUntil = null; user.LastLoginAt = DateTime.Now;
         await _db.SaveChangesAsync();
         return user;
+    }
+
+    /// <summary>
+    /// Xác nhận lại mật khẩu trước thao tác nhạy cảm (ký, hủy ký, đổi mật khẩu), dùng chung bộ đếm với đăng nhập.
+    /// Không ném lỗi: ném lỗi sẽ hủy giao dịch và mất bộ đếm. Phải gọi trong giao dịch của request (POST).
+    /// </summary>
+    public async Task<(PasswordConfirmation Result, AppUser? User)> ConfirmAsync(int userId, string? password)
+    {
+        // Xếp hàng các lần thử song song để không thử được quá giới hạn
+        await _db.LockAsync($"pwd:{userId}");
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+        if (user == null || user.LockedUntil > DateTime.Now) return (PasswordConfirmation.Locked, null);
+        if (string.IsNullOrEmpty(password)) return (PasswordConfirmation.Wrong, null);
+        if (!Matches(user, password))
+        {
+            if (!await RecordFailureAsync(user)) return (PasswordConfirmation.Wrong, null);
+            // Bị khóa do dò mật khẩu trên máy đang đăng nhập: kết thúc mọi phiên của tài khoản
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+            await _db.SaveChangesAsync();
+            return (PasswordConfirmation.JustLocked, null);
+        }
+        if (user.FailedCount != 0) { user.FailedCount = 0; await _db.SaveChangesAsync(); }
+        return (PasswordConfirmation.Ok, user);
+    }
+
+    private bool Matches(AppUser user, string? password) =>
+        !string.IsNullOrEmpty(password) && _hasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
+
+    /// <summary>Trả true nếu lần sai này làm tài khoản bị khóa</summary>
+    private async Task<bool> RecordFailureAsync(AppUser user)
+    {
+        // Tăng ngay trong CSDL để các lần thử song song không ghi đè bộ đếm của nhau
+        await _db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.FailedCount, u => u.FailedCount + 1));
+        var until = DateTime.Now.AddMinutes(_cfg.LockMinutes);
+        var locked = await _db.Users.Where(u => u.Id == user.Id && u.FailedCount >= _cfg.MaxFailedLogins)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LockedUntil, until).SetProperty(u => u.FailedCount, 0));
+        await _db.Entry(user).ReloadAsync();
+        return locked > 0;
     }
 }
 

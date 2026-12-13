@@ -59,7 +59,7 @@ public class UsersController : Controller
         if (revoke) u.SecurityStamp = Guid.NewGuid().ToString("N");
         if (id == 0) _db.Users.Add(u);
         await _db.SaveChangesAsync();
-        if (self && revoke) await StaffCookie.SignInAsync(HttpContext, u, false, false);
+        if (self && revoke) await StaffCookie.SignInAsync(HttpContext, u, false);
         await _audit.LogAsync(id == 0 ? "Tạo người dùng" : "Sửa người dùng", "AppUser", u.Id, null, $"{u.Username} – {AppRoles.DisplayName(u.Role)}");
         TempData["Success"] = $"Đã lưu tài khoản {u.Username}.";
         return RedirectToAction(nameof(Index));

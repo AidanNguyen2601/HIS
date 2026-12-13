@@ -15,10 +15,18 @@
         <select name="@N("Gender")" class="form-select">
             @foreach (Gender g in Enum.GetValues<Gender>()) { <option value="@((int)g)" selected="@(Model.Gender == g)">@g.GetDisplayName()</option> }
         </select></div>
-    <div class="col-md-2"><label class="form-label">Dân tộc</label><input name="@N("Ethnicity")" value="@Model.Ethnicity" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">Dân tộc</label>
+        @{ var ethnic = EthnicGroups.CodeOf(Model.Ethnicity); }
+        <select name="@N("Ethnicity")" class="form-select">
+            @* Giá trị cũ ngoài danh mục được giữ lại để không bị đổi ngầm khi sửa hồ sơ *@
+            @if (ethnic == null) { <option value="@Model.Ethnicity" selected>@Model.Ethnicity (ngoài danh mục)</option> }
+            @foreach (var (code, name) in EthnicGroups.All) { <option value="@name" selected="@(code == ethnic)">@name</option> }
+        </select></div>
     <div class="col-md-3"><label class="form-label">Số CCCD</label><input name="@N("IdentityNo")" value="@Model.IdentityNo" class="form-control" maxlength="20" /></div>
     <div class="col-md-3"><label class="form-label">Điện thoại</label><input name="@N("Phone")" value="@Model.Phone" class="form-control" maxlength="20" /></div>
-    <div class="col-md-6"><label class="form-label">Nghề nghiệp</label><input name="@N("Occupation")" value="@Model.Occupation" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label" title="000 = Việt Nam. Nước khác: mã theo Phụ lục 2 Thông tư 07/2016/TT-BCA">Mã quốc tịch</label>
+        <input name="@N("Nationality")" value="@Model.Nationality" class="form-control" maxlength="3" pattern="\d{3}" title="3 chữ số, 000 = Việt Nam" /></div>
+    <div class="col-md-4"><label class="form-label">Nghề nghiệp</label><input name="@N("Occupation")" value="@Model.Occupation" class="form-control" /></div>
     <div class="col-12"><label class="form-label">Địa chỉ</label><input name="@N("Address")" value="@Model.Address" class="form-control" maxlength="300" /></div>
     <div class="col-md-6"><label class="form-label">Người thân</label><input name="@N("RelativeName")" value="@Model.RelativeName" class="form-control" /></div>
     <div class="col-md-6"><label class="form-label">ĐT người thân</label><input name="@N("RelativePhone")" value="@Model.RelativePhone" class="form-control" /></div>

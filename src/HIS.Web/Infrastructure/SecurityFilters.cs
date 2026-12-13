@@ -68,7 +68,16 @@ public class EncounterAccessFilter : IAsyncActionFilter
 
 public static class StaffCookie
 {
-    public static async Task SignInAsync(HttpContext http, AppUser user, bool mustChangePassword, bool persistent)
+    /// <summary>Tài khoản vừa bị khóa vì nhập sai mật khẩu xác nhận: ghi nhật ký, đăng xuất, về trang đăng nhập</summary>
+    public static async Task<IActionResult> SignOutLockedAsync(this Controller c, AuditService audit)
+    {
+        await audit.LogAsync("Khóa tạm do sai mật khẩu xác nhận", "AppUser", c.User.GetUserId());
+        await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        c.TempData["Error"] = "Nhập sai mật khẩu quá nhiều lần: tài khoản bị khóa tạm và đã đăng xuất.";
+        return c.RedirectToAction("Login", "Account");
+    }
+
+    public static async Task SignInAsync(HttpContext http, AppUser user, bool mustChangePassword)
     {
         var claims = new List<Claim>
         {
@@ -81,7 +90,7 @@ public static class StaffCookie
         if (user.DepartmentId.HasValue) claims.Add(new Claim(ClaimsExtensions.DepartmentClaim, user.DepartmentId.Value.ToString()));
         if (mustChangePassword) claims.Add(new Claim(SecurityClaims.MustChangePassword, "1"));
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
-        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties { IsPersistent = persistent });
+        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
         http.User = principal;
     }
 

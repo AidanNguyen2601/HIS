@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
 using HIS.Web.Models.Entities;
@@ -14,7 +13,6 @@ public class RecordService
     private readonly HisDbContext _db;
     private readonly CurrentUser _me;
     private readonly AuditService _audit;
-    private readonly PasswordHasher<AppUser> _hasher = new();
     public RecordService(HisDbContext db, CurrentUser me, AuditService audit) { _db = db; _me = me; _audit = audit; }
 
     public static bool IsFinished(Encounter enc) => enc.Status is EncounterStatus.ExamDone or EncounterStatus.Discharged or EncounterStatus.Settled;
@@ -26,14 +24,14 @@ public class RecordService
     public async Task<bool> IsIntactAsync(EncounterSignature s) =>
         Hash(s.Snapshot) == s.ContentHash && Hash(await SnapshotAsync(s.EncounterId)) == s.ContentHash;
 
-    public async Task SignAsync(Encounter enc, string? password)
+    /// <param name="user">Người ký, đã được xác nhận lại mật khẩu</param>
+    public async Task SignAsync(Encounter enc, AppUser user)
     {
         if (!IsFinished(enc)) throw new BusinessException("Chỉ ký bệnh án đã kết thúc khám hoặc đã ra viện.");
         if (enc.MainIcdId == null) throw new BusinessException("Hồ sơ chưa có chẩn đoán chính.");
         if (await _db.EncounterSignatures.AnyAsync(s => s.EncounterId == enc.Id && s.RevokedAt == null)) throw new BusinessException("Bệnh án đã được ký.");
         if (await _db.OrderItems.AnyAsync(i => i.ServiceOrder!.EncounterId == enc.Id && (i.Status == OrderItemStatus.Ordered || i.Status == OrderItemStatus.InProgress)))
             throw new BusinessException("Còn chỉ định cận lâm sàng chưa có kết quả.");
-        var user = await VerifyPasswordAsync(password);
         var snapshot = await SnapshotAsync(enc.Id);
         _db.EncounterSignatures.Add(new EncounterSignature
         {
@@ -43,13 +41,12 @@ public class RecordService
         await _audit.LogAsync("Ký xác nhận bệnh án", "Encounter", enc.Id, enc.PatientId, enc.Number);
     }
 
-    public async Task RevokeAsync(Encounter enc, string? password, string? reason, bool isManager)
+    public async Task RevokeAsync(Encounter enc, AppUser user, string? reason, bool isManager)
     {
         var s = await _db.EncounterSignatures.FirstOrDefaultAsync(x => x.EncounterId == enc.Id && x.RevokedAt == null)
             ?? throw new BusinessException("Bệnh án chưa được ký.");
         if (s.SignedById != _me.Id && !isManager) throw new BusinessException("Chỉ người đã ký hoặc ban giám đốc / quản trị được hủy chữ ký.");
         if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException("Nhập lý do hủy chữ ký.");
-        var user = await VerifyPasswordAsync(password);
         s.RevokedAt = DateTime.Now; s.RevokedById = user.Id; s.RevokeReason = reason.Trim();
         await _db.SaveChangesAsync();
         await _audit.LogAsync("Hủy chữ ký bệnh án", "Encounter", enc.Id, enc.PatientId, $"{enc.Number} – {s.RevokeReason}");
@@ -62,14 +59,6 @@ public class RecordService
         _db.PatientConsents.Add(new PatientConsent { PatientId = patientId, At = DateTime.Now, Granted = granted, Method = method.Trim(), Note = note?.Trim(), RecordedById = _me.Id });
         await _db.SaveChangesAsync();
         await _audit.LogAsync(granted ? "Đồng ý xử lý dữ liệu" : "Rút đồng ý xử lý dữ liệu", "Patient", patientId, patientId, method);
-    }
-
-    private async Task<AppUser> VerifyPasswordAsync(string? password)
-    {
-        var user = await _db.Users.FindAsync(_me.Id) ?? throw new BusinessException("Phiên đăng nhập không hợp lệ.");
-        if (string.IsNullOrEmpty(password) || _hasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
-            throw new BusinessException("Mật khẩu xác nhận không đúng.");
-        return user;
     }
 
     private static string Hash(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s))).ToLowerInvariant();

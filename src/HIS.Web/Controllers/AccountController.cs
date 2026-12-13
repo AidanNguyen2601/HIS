@@ -43,7 +43,7 @@ public class AccountController : Controller
             return View(vm);
         }
         var mustChange = _cfg.RequirePasswordChange && (user.MustChangePassword || PasswordPolicy.Check(vm.Password, user.Username) != null);
-        await StaffCookie.SignInAsync(HttpContext, user, mustChange, vm.RememberMe);
+        await StaffCookie.SignInAsync(HttpContext, user, mustChange);
         await _audit.LogAsync("Đăng nhập", "AppUser", user.Id);
         if (mustChange) return RedirectToAction(nameof(ChangePassword));
         return !string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl) ? LocalRedirect(vm.ReturnUrl) : RedirectToAction("Index", "Home");
@@ -61,11 +61,12 @@ public class AccountController : Controller
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        var user = await _db.Users.FindAsync(User.GetUserId());
-        if (user == null) return RedirectToAction(nameof(Login));
-        if (_hasher.VerifyHashedPassword(user, user.PasswordHash, vm.CurrentPassword) == PasswordVerificationResult.Failed)
+        var (result, user) = await _login.ConfirmAsync(User.GetUserId(), vm.CurrentPassword);
+        if (result == PasswordConfirmation.JustLocked) return await this.SignOutLockedAsync(_audit);
+        if (user == null)
         {
-            ModelState.AddModelError(nameof(vm.CurrentPassword), "Mật khẩu hiện tại không đúng.");
+            ModelState.AddModelError(nameof(vm.CurrentPassword), result == PasswordConfirmation.Locked
+                ? "Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần." : "Mật khẩu hiện tại không đúng.");
             return View(vm);
         }
         var weak = vm.NewPassword == vm.CurrentPassword ? "Mật khẩu mới phải khác mật khẩu hiện tại." : PasswordPolicy.Check(vm.NewPassword, user.Username);
@@ -78,11 +79,14 @@ public class AccountController : Controller
         user.MustChangePassword = false;
         user.SecurityStamp = Guid.NewGuid().ToString("N");
         await _db.SaveChangesAsync();
-        await StaffCookie.SignInAsync(HttpContext, user, false, false);
+        await StaffCookie.SignInAsync(HttpContext, user, false);
         await _audit.LogAsync("Đổi mật khẩu", "AppUser", user.Id);
         TempData["Success"] = "Đã đổi mật khẩu.";
         return RedirectToAction("Index", "Home");
     }
+
+    /// <summary>Giữ phiên khi đang nhập liệu mà chưa gửi lên máy chủ (gọi từ session.js)</summary>
+    public IActionResult Ping() => NoContent();
 
     [AllowAnonymous]
     public IActionResult AccessDenied() => View();

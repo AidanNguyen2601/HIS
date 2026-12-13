@@ -16,7 +16,7 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213002647_AddSecurityAndConcurrency";
+    public override string LastMigrationId => "20261213021415_AddPatientNationality";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1149,6 +1149,11 @@ partial class HisDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("InsuranceTo")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Nationality")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
 
                 b.Property<string>("Occupation")
                     .HasMaxLength(100)

@@ -444,6 +444,8 @@ public class Patient
     [StringLength(20)][Display(Name = "Điện thoại")] public string? Phone { get; set; }
     [StringLength(300)][Display(Name = "Địa chỉ")] public string? Address { get; set; }
     [StringLength(50)][Display(Name = "Dân tộc")] public string Ethnicity { get; set; } = "Kinh";
+    [Required(ErrorMessage = "Nhập mã quốc tịch"), RegularExpression(@"\d{3}", ErrorMessage = "Mã quốc tịch gồm 3 chữ số"), StringLength(3)][Display(Name = "Mã quốc tịch")]
+    public string Nationality { get; set; } = "000";
     [StringLength(100)][Display(Name = "Nghề nghiệp")] public string? Occupation { get; set; }
     [StringLength(500)][Display(Name = "Tiền sử dị ứng")] public string? Allergies { get; set; }
     [StringLength(150)][Display(Name = "Người thân")] public string? RelativeName { get; set; }
