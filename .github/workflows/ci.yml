@@ -29,6 +29,16 @@ jobs:
           dotnet-version: 11.0.x
       - run: dotnet test tests/HIS.Tests -c Release --nologo
 
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: git clone --quiet --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git "$HOME/flutter" && echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get && flutter analyze && flutter test
+        working-directory: mobile
+      - run: flutter build apk --debug
+        working-directory: mobile
+
   image:
     runs-on: ubuntu-latest
     env:

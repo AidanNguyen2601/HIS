@@ -48,10 +48,9 @@ public class PortalController : Controller
     private static readonly EncounterStatus[] Finished = { EncounterStatus.ExamDone, EncounterStatus.Discharged, EncounterStatus.Settled };
     private readonly HisDbContext _db;
     private readonly PortalService _portal;
-    private readonly AppointmentService _appointments;
     private readonly AuditService _audit;
-    public PortalController(HisDbContext db, PortalService portal, AppointmentService appointments, AuditService audit)
-    { _db = db; _portal = portal; _appointments = appointments; _audit = audit; }
+    public PortalController(HisDbContext db, PortalService portal, AuditService audit)
+    { _db = db; _portal = portal; _audit = audit; }
 
     /// <summary>Kiểm tra tài khoản ở mỗi lần gọi: bị khóa hoặc cấp lại mã thì phiên cũ hết hiệu lực</summary>
     private async Task<Patient?> MeAsync()
@@ -152,11 +151,7 @@ public class PortalController : Controller
         if (me == null) return await SignOutToLoginAsync();
         try
         {
-            if (scheduledAt > DateTime.Now.AddDays(60)) throw new BusinessException(L("Chỉ đặt lịch trong 60 ngày tới."));
-            await _db.LockAsync($"portal:{me.Id}");
-            if (await _db.Appointments.CountAsync(a => a.PatientId == me.Id && a.Status == AppointmentStatus.Booked && a.ScheduledAt >= DateTime.Today) >= 3)
-                throw new BusinessException(L("Bạn đang có 3 lịch hẹn chờ khám."));
-            var a = await _appointments.BookAsync(me.Id, null, phone, roomId, scheduledAt, reason?.Trim());
+            var a = await _portal.BookAsync(me.Id, roomId, scheduledAt, phone, reason);
             TempData["Success"] = L("Đã đặt lịch {0} lúc {1}.", a.Number, a.ScheduledAt.ToDateTime());
         }
         catch (BusinessException ex) { this.Rollback(_db); TempData["Error"] = ex.Message; }
@@ -168,8 +163,11 @@ public class PortalController : Controller
     {
         var me = await MeAsync();
         if (me == null) return await SignOutToLoginAsync();
-        if (!await _db.Appointments.AnyAsync(a => a.Id == id && a.PatientId == me.Id)) return NotFound();
-        try { await _appointments.CancelAsync(id, "Người bệnh hủy trên cổng"); TempData["Success"] = L("Đã hủy lịch hẹn."); }
+        try
+        {
+            if (!await _portal.CancelAsync(me.Id, id)) return NotFound();
+            TempData["Success"] = L("Đã hủy lịch hẹn.");
+        }
         catch (BusinessException ex) { this.Rollback(_db); TempData["Error"] = ex.Message; }
         return RedirectToAction(nameof(Appointments));
     }

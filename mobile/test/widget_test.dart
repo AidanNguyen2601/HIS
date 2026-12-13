@@ -1,0 +1,112 @@
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:his_patient/api.dart';
+import 'package:his_patient/app_state.dart';
+import 'package:his_patient/main.dart';
+import 'package:his_patient/widgets.dart';
+
+class MemoryStore implements SessionStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String? value) async {
+    if (value == null) {
+      values.remove(key);
+    } else {
+      values[key] = value;
+    }
+  }
+}
+
+http.Response json(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json; charset=utf-8'});
+
+/// Máy chủ giả: đúng mật khẩu thì cấp token, token khác "tot" bị từ chối
+final requests = <http.Request>[];
+
+MockClient server({bool expired = false}) => MockClient((request) async {
+      requests.add(request);
+      final path = request.url.path.replaceFirst('/api/patient/', '');
+      if (path == 'config') return json({'hospitalName': 'Bệnh viện Thử', 'guestBooking': true});
+      if (path == 'login') {
+        final body = jsonDecode(request.body) as Map;
+        return body['password'] == 'dung-mat-khau'
+            ? json({'token': 'tot', 'fullName': 'NGUYỄN VĂN A'})
+            : json({'error': 'Thông tin đăng nhập không đúng.'}, 401);
+      }
+      if (expired || request.headers['Authorization'] != 'Bearer tot') return http.Response('', 401);
+      if (path == 'home') {
+        return json({
+          'upcoming': [
+            {'id': 1, 'number': 'LH001', 'scheduledAt': '2026-12-20T08:30:00', 'room': 'Phòng khám Nội'}
+          ],
+          'queues': [],
+          'ticket': null,
+          'due': 1234000,
+        });
+      }
+      return json([]);
+    });
+
+Future<(AppState, MemoryStore)> start(WidgetTester tester, {bool expired = false, String? token}) async {
+  requests.clear();
+  final store = MemoryStore();
+  if (token != null) store.values['token'] = token;
+  final state = AppState(api: ApiClient(client: server(expired: expired), baseUrl: 'http://his.test'), store: store);
+  await state.start();
+  await tester.pumpWidget(PatientApp(state: state));
+  await tester.pumpAndSettle();
+  return (state, store);
+}
+
+void main() {
+  testWidgets('sai mật khẩu thì báo lỗi, đúng thì vào trang chủ và lưu token', (tester) async {
+    final (_, store) = await start(tester);
+    expect(find.text('Bệnh viện Thử'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('patientCode')), 'BN26000001');
+    await tester.enterText(find.byKey(const Key('password')), 'sai');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Thông tin đăng nhập không đúng.'), findsOneWidget);
+    expect(store.values['token'], isNull);
+
+    await tester.enterText(find.byKey(const Key('password')), 'dung-mat-khau');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('NGUYỄN VĂN A'), findsOneWidget);
+    expect(find.textContaining('1.234.000 đ'), findsOneWidget);
+    expect(find.textContaining('20/12/2026 08:30'), findsOneWidget);
+    expect(store.values['token'], 'tot');
+  });
+
+  testWidgets('token hết hiệu lực thì quay về màn hình đăng nhập', (tester) async {
+    final (state, store) = await start(tester, expired: true, token: 'tot');
+    expect(state.signedIn, isFalse);
+    expect(store.values['token'], isNull);
+    expect(find.byKey(const Key('patientCode')), findsOneWidget);
+  });
+
+  testWidgets('đổi sang tiếng Anh: chữ trên màn hình và tiêu đề gửi lên máy chủ', (tester) async {
+    await start(tester);
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(requests.last.headers['Accept-Language'], 'en');
+  });
+
+  test('định dạng tiền và số lượng', () {
+    expect(money(0), '0 đ');
+    expect(money(-1500000), '-1.500.000 đ');
+    expect(quantity(2), '2');
+    expect(quantity(1.5), '1,5');
+  });
+}

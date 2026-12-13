@@ -2002,5 +2002,8 @@
   "Cài đặt không hợp lệ.": "Invalid setting.",
   "tính năng đang tắt": "feature turned off",
   "Dữ liệu xuất không hợp lệ.": "Invalid export data.",
-  "Từ ngày {0} đến ngày {1}": "From {0} to {1}"
+  "Từ ngày {0} đến ngày {1}": "From {0} to {1}",
+  "Mật khẩu tối thiểu 8 ký tự.": "Passwords need at least 8 characters.",
+  "Nội dung nhập quá dài.": "The text entered is too long.",
+  "Chỉ lấy số được cho lịch hẹn hôm nay chưa đến.": "A ticket can only be taken for an appointment booked for today that you have not attended."
 }
