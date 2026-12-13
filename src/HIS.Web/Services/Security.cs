@@ -60,7 +60,7 @@ public class StaffLoginService
     public StaffLoginService(HisDbContext db, IOptions<SecuritySettings> cfg) { _db = db; _cfg = cfg.Value; }
 
     /// <summary>Trả null nếu sai hoặc đang bị khóa. Không ném lỗi: bộ đếm phải được lưu lại.</summary>
-    public async Task<AppUser?> VerifyAsync(string? username, string? password)
+    public async Task<AppUser?> VerifyAsync(string? username, string? password, string? code = null)
     {
         var name = (username ?? "").Trim().ToLower();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == name && u.IsActive);
@@ -69,6 +69,14 @@ public class StaffLoginService
         {
             await RecordFailureAsync(user);
             return null;
+        }
+        if (user.TotpSecret != null)
+        {
+            // Thiếu mã thì chỉ từ chối; mã sai mới tính vào bộ đếm khóa tài khoản
+            if (string.IsNullOrWhiteSpace(code)) return null;
+            var step = Totp.Verify(user.TotpSecret, code, user.TotpLastStep, DateTime.UtcNow);
+            if (step == null) { await RecordFailureAsync(user); return null; }
+            user.TotpLastStep = step.Value;
         }
         user.FailedCount = 0; user.LockedUntil = null; user.LastLoginAt = DateTime.Now;
         await _db.SaveChangesAsync();
@@ -141,6 +149,16 @@ public class EncounterAccessService
                 && _db.Surgeries.Any(s => s.Id == m.SurgeryId && s.EncounterId == encounterId))) return true;
         var now = DateTime.Now;
         return await _db.EmergencyAccesses.AnyAsync(a => a.UserId == uid && a.EncounterId == encounterId && a.ExpiresAt > now);
+    }
+
+    /// <summary>Các hồ sơ trong danh sách mà người này không mở được: ẩn chẩn đoán ở màn hình danh sách</summary>
+    public async Task<HashSet<int>> HiddenAsync(ClaimsPrincipal user, IEnumerable<int> encounterIds)
+    {
+        var hidden = new HashSet<int>();
+        if (!Restricts(user)) return hidden;
+        foreach (var id in encounterIds)
+            if (!await CanAccessAsync(user, id)) hidden.Add(id);
+        return hidden;
     }
 
     public async Task GrantEmergencyAsync(int userId, int encounterId, string? reason)

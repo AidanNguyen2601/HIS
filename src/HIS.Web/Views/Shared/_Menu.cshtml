@@ -47,6 +47,7 @@
                 <a class="@A("Exam")" asp-controller="Exam" asp-action="Index">@L("Phòng khám")</a>
                 <a class="@A("Inpatient")" asp-controller="Inpatient" asp-action="Index">@L("Điều trị nội trú")</a>
                 <a class="@A("Surgery")" asp-controller="Surgery" asp-action="Index">@L("Phẫu thuật – thủ thuật")</a>
+                <a class="@A("Requisition")" asp-controller="Requisition" asp-action="Index">@L("Dự trù thuốc của khoa")</a>
             </div>
         </div>
     }
@@ -75,6 +76,9 @@
                 <a class="@A("Pharmacy", "Transfer")" asp-controller="Pharmacy" asp-action="Transfer">@L("Chuyển kho")</a>
                 <a class="@A("Pharmacy", "Transactions")" asp-controller="Pharmacy" asp-action="Transactions">@L("Phiếu kho")</a>
                 <a class="@A("Tender")" asp-controller="Tender" asp-action="Index">@L("Hợp đồng thầu")</a>
+                <a class="@A("Requisition")" asp-controller="Requisition" asp-action="Index">@L("Dự trù thuốc của khoa")</a>
+                <a class="@A("PharmacyReport", "Balance")" asp-controller="PharmacyReport" asp-action="Balance">@L("Nhập – xuất – tồn")</a>
+                <a class="@A("PharmacyReport", "Controlled")" asp-controller="PharmacyReport" asp-action="Controlled">@L("Thuốc kiểm soát đặc biệt")</a>
             </div>
         </div>
     }
@@ -86,6 +90,7 @@
                 <div class="menu-items-title">@L("Viện phí – BHYT")</div>
                 <a class="@A("Billing", "Index")" asp-controller="Billing" asp-action="Index">@L("Thu ngân")</a>
                 <a class="@A("Billing", "Cashbook")" asp-controller="Billing" asp-action="Cashbook">@L("Sổ thu tiền")</a>
+                <a class="@A("Shift")" asp-controller="Shift" asp-action="Index">@L("Ca thu ngân")</a>
                 @if (In(AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Insurance))
                 {
                     <a class="@A("Insurance")" asp-controller="Insurance" asp-action="Index">@L("Giám định BHYT (XML)")</a>
@@ -99,6 +104,10 @@
             <button type="button" class="menu-group-toggle" title="@L("Báo cáo")"><svg class="menu-ico"><use href="#i-report" /></svg><span class="menu-label">@L("Báo cáo")</span><span class="menu-caret"></span></button>
             <div class="menu-items">
                 <div class="menu-items-title">@L("Báo cáo")</div>
+                @if (In(AppRoles.Managers + "," + AppRoles.Insurance))
+                {
+                    <a class="@A("Archive")" asp-controller="Archive" asp-action="Index">@L("Lưu trữ bệnh án")</a>
+                }
                 @if (In(AppRoles.Managers))
                 {
                     <a class="@A("Dashboard")" asp-controller="Dashboard" asp-action="Index">@L("Phân tích điều hành")</a>
@@ -107,6 +116,7 @@
                 <a class="@A("Reports", "Activity")" asp-controller="Reports" asp-action="Activity">@L("Hoạt động KCB")</a>
                 @if (In(AppRoles.Managers))
                 {
+                    <a class="@A("Reports", "Planning")" asp-controller="Reports" asp-action="Planning">@L("Tổng hợp kế hoạch")</a>
                     <a class="@A("Reports", "Audit")" asp-controller="Reports" asp-action="Audit">@L("Nhật ký truy cập")</a>
                 }
             </div>
@@ -126,11 +136,18 @@
                     <a class="@A("Catalog", "Services")" asp-controller="Catalog" asp-action="Services">@L("Dịch vụ kỹ thuật")</a>
                     <a class="@A("Catalog", "Icd")" asp-controller="Catalog" asp-action="Icd">ICD-10</a>
                 }
+                <a class="@A("CatalogImport")" asp-controller="CatalogImport" asp-action="Index">@L("Nạp danh mục từ tệp")</a>
                 <a class="@A("Catalog", "Drugs")" asp-controller="Catalog" asp-action="Drugs">@L("Thuốc")</a>
                 <a class="@A("Catalog", "Interactions")" asp-controller="Catalog" asp-action="Interactions">@L("Tương tác thuốc")</a>
                 <a class="@A("Catalog", "Suppliers")" asp-controller="Catalog" asp-action="Suppliers">@L("Nhà cung cấp")</a>
             </div>
         </div>
+    }
+    @if (In(AppRoles.Managers) && !User.IsAdmin())
+    {
+        <a class="menu-home @A("PatientMerge")" asp-controller="PatientMerge" asp-action="Index" title="@L("Gộp hồ sơ trùng")">
+            <svg class="menu-ico"><use href="#i-system" /></svg><span class="menu-label">@L("Gộp hồ sơ trùng")</span>
+        </a>
     }
     @if (User.IsAdmin())
     {
@@ -139,6 +156,7 @@
             <div class="menu-items">
                 <div class="menu-items-title">@L("Hệ thống")</div>
                 <a class="@A("Users")" asp-controller="Users" asp-action="Index">@L("Người dùng")</a>
+                <a class="@A("PatientMerge")" asp-controller="PatientMerge" asp-action="Index">@L("Gộp hồ sơ trùng")</a>
             </div>
         </div>
     }

@@ -48,6 +48,15 @@ public partial class HisDbContext : DbContext
     public DbSet<TenderItem> TenderItems => Set<TenderItem>();
     public DbSet<PortalAccount> PortalAccounts => Set<PortalAccount>();
     public DbSet<EmergencyAccess> EmergencyAccesses => Set<EmergencyAccess>();
+    public DbSet<PriceSchedule> PriceSchedules => Set<PriceSchedule>();
+    public DbSet<ProcedureCode> ProcedureCodes => Set<ProcedureCode>();
+    public DbSet<ClinicalForm> ClinicalForms => Set<ClinicalForm>();
+    public DbSet<MedicationAdministration> Administrations => Set<MedicationAdministration>();
+    public DbSet<CashShift> CashShifts => Set<CashShift>();
+    public DbSet<BhytRejection> BhytRejections => Set<BhytRejection>();
+    public DbSet<DrugRequisition> Requisitions => Set<DrugRequisition>();
+    public DbSet<MedicalArchive> Archives => Set<MedicalArchive>();
+    public DbSet<ArchiveLoan> ArchiveLoans => Set<ArchiveLoan>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -113,9 +122,23 @@ public partial class HisDbContext : DbContext
         mb.Entity<Prescription>().HasOne(p => p.DispensedBy).WithMany().HasForeignKey(p => p.DispensedById);
 
         mb.Entity<EmergencyAccess>().HasIndex(x => new { x.UserId, x.EncounterId });
+        mb.Entity<ProcedureCode>().HasIndex(x => x.Code).IsUnique();
+        mb.Entity<ClinicalForm>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<ClinicalForm>().HasIndex(x => x.EncounterId);
+        mb.Entity<ClinicalForm>().Property(x => x.DataJson).HasColumnType("text");
+        mb.Entity<MedicationAdministration>().HasIndex(x => x.EncounterId);
+        mb.Entity<CashShift>().HasIndex(x => x.Number).IsUnique();
+        // Mỗi thu ngân chỉ có một ca đang mở
+        mb.Entity<CashShift>().HasIndex(x => x.CashierId).IsUnique().HasFilter("\"ClosedAt\" IS NULL");
+        mb.Entity<DrugRequisition>().HasIndex(x => x.Number).IsUnique();
+        mb.Entity<DrugRequisition>().HasOne(r => r.CreatedBy).WithMany().HasForeignKey(r => r.CreatedById);
+        mb.Entity<DrugRequisition>().HasOne(r => r.HandledBy).WithMany().HasForeignKey(r => r.HandledById);
+        mb.Entity<MedicalArchive>().HasIndex(x => x.EncounterId).IsUnique();
+        mb.Entity<MedicalArchive>().HasIndex(x => x.ArchiveNo).IsUnique();
+        mb.Entity<Patient>().HasOne<Patient>().WithMany().HasForeignKey(p => p.MergedIntoId);
 
         // Hai người cùng sửa một dòng: lần lưu sau bị từ chối (cột hệ thống xmin của PostgreSQL), không ghi đè âm thầm
-        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery) })
+        foreach (var type in new[] { typeof(Encounter), typeof(DrugLot), typeof(Prescription), typeof(Charge), typeof(Payment), typeof(ServiceOrderItem), typeof(Appointment), typeof(Surgery), typeof(DrugRequisition), typeof(ClinicalForm) })
             mb.Entity(type).Property<uint>("Version").IsRowVersion();
 
         // Hồ sơ y tế không xóa cứng: mọi khóa ngoại RESTRICT

@@ -1,0 +1,27 @@
+@model List<BhytRejection>
+@{ ViewData["Title"] = L("Sổ xuất toán BHYT"); }
+<div class="mb-2"><a asp-action="Index">← @L("Giám định BHYT (XML)")</a></div>
+<form asp-action="AddRejection" method="post" class="card mb-3"><div class="card-body row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">@L("Mã hồ sơ (đã gửi)")</label><input name="number" class="form-control" required /></div>
+    <div class="col-md-2"><label class="form-label">@L("Số tiền")</label><input name="amount" type="number" min="1" step="1" class="form-control" required /></div>
+    <div class="col-md-5"><label class="form-label">@L("Lý do từ chối")</label><input name="reason" class="form-control" maxlength="500" required /></div>
+    <div class="col-md-2"><button class="btn btn-primary">@L("Ghi xuất toán")</button></div>
+</div></form>
+<div class="mb-2">@L("Chờ xử lý"): <b>@Model.Where(r => r.Status == RejectionStatus.Open).Sum(r => r.Amount).ToMoney()</b> · @L("Mất"): <b>@Model.Where(r => r.Status == RejectionStatus.Accepted).Sum(r => r.Amount).ToMoney()</b> · @L("Thu lại được"): <b>@Model.Where(r => r.Status == RejectionStatus.Recovered).Sum(r => r.Amount).ToMoney()</b></div>
+<div class="card">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Hồ sơ")</th><th>@L("Người bệnh")</th><th class="num">@L("Số tiền")</th><th>@L("Lý do")</th><th>@L("Ngày ghi")</th><th>@L("Xử lý")</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr><td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@r.EncounterId">@r.Encounter!.Number</a></td><td>@r.Encounter!.Patient!.FullName</td><td class="num">@r.Amount.ToMoney()</td>
+                <td>@r.Reason</td><td>@r.RecordedAt.ToDate()</td>
+                <td><form asp-action="ResolveRejection" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@r.Id" />
+                    <select name="status" class="form-select form-select-sm" style="width:auto">@foreach (var s in Enum.GetValues<RejectionStatus>()) { <option value="@s" selected="@(s == r.Status)">@s.GetDisplayName()</option> }</select>
+                    <input name="response" value="@r.Response" class="form-control form-control-sm" placeholder="@L("Nội dung giải trình")" />
+                    <button class="btn btn-sm btn-outline-primary">@L("Lưu")</button></form></td></tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-3">@L("Chưa có khoản xuất toán.")</td></tr> }
+        </tbody>
+    </table>
+</div>

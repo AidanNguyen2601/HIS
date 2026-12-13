@@ -4,6 +4,7 @@
     var rooms = (List<Room>)ViewBag.Rooms;
     var cls = (Dictionary<int, (int Done, int Total)>)ViewBag.ClsStatus;
     var view = ViewBag.View as string;
+    var hidden = (HashSet<int>)ViewBag.Hidden;
 }
 <form class="toolbar" method="get">
     <select name="roomId" class="form-select" style="max-width:320px" onchange="this.form.submit()">
@@ -29,7 +30,7 @@
                     @if (!string.IsNullOrEmpty(e.Patient.Allergies)) { <div class="small text-danger">@L("Dị ứng"): @e.Patient.Allergies</div> }</td>
                 <td>@e.Patient.AgeText · @e.Patient.Gender.GetDisplayName()</td>
                 <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span>@if (e.IsEmergency) { <span class="badge text-bg-danger ms-1">@L("Cấp cứu")</span> }</td>
-                <td class="small">@e.Reason @if (e.MainIcd != null) { <div class="text-muted">@e.MainIcd.Code @e.MainIcd.Name</div> }</td>
+                <td class="small">@e.Reason @if (e.MainIcd != null && !hidden.Contains(e.Id)) { <div class="text-muted">@e.MainIcd.Code @e.MainIcd.Name</div> }</td>
                 <td>@if (c.Total > 0) { <span class="badge @(c.Done == c.Total ? "text-bg-success" : "text-bg-warning")">@c.Done/@c.Total @L("có KQ")</span> }</td>
                 <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span> <small class="text-muted">@e.Doctor?.DisplayName</small></td>
                 <td class="text-end text-nowrap">

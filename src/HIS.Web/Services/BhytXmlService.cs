@@ -15,14 +15,41 @@ namespace HIS.Web.Services;
 /// nội dung từng file mã hóa base64 trong NOIDUNGFILE của tệp GIAMDINHHS.
 /// LƯU Ý: Danh sách trường ở đây là tập con thường dùng – cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định trước khi gửi thật.
 /// </summary>
+public record XmlIssue(int EncounterId, string Number, string PatientName, string Message, bool IsError);
+
 public class BhytXmlService
 {
     private readonly HisDbContext _db;
     private readonly CurrentUser _me;
     private readonly AuditService _audit;
     private readonly HisSettings _cfg;
-    public BhytXmlService(HisDbContext db, CurrentUser me, AuditService audit, IOptions<HisSettings> cfg)
-    { _db = db; _me = me; _audit = audit; _cfg = cfg.Value; }
+    private readonly SigningService? _signing;
+    public BhytXmlService(HisDbContext db, CurrentUser me, AuditService audit, IOptions<HisSettings> cfg, SigningService? signing = null)
+    { _db = db; _me = me; _audit = audit; _cfg = cfg.Value; _signing = signing; }
+
+    /// <summary>Soát lỗi trước khi lập lô. Lỗi (Error) chặn lập lô; cảnh báo chỉ để rà soát.</summary>
+    public async Task<List<XmlIssue>> ValidateAsync(int year, int month)
+    {
+        var list = await Eligible(year, month).Include(e => e.Patient).Include(e => e.Doctor).OrderBy(e => e.Number).AsNoTracking().ToListAsync();
+        var ids = list.Select(e => e.Id).ToList();
+        var charges = await _db.Charges.Include(c => c.Drug).Include(c => c.Doctor).Where(c => ids.Contains(c.EncounterId) && !c.IsCancelled).AsNoTracking().ToListAsync();
+        var issues = new List<XmlIssue>();
+        foreach (var e in list)
+        {
+            void Add(string message, bool error) => issues.Add(new XmlIssue(e.Id, e.Number, e.Patient!.FullName, message, error));
+            if (EthnicGroups.ForXml(e.Patient!).Problem is { } problem) Add(problem, true);
+            if (!BhytCard.IsValidFormat(e.CardNo)) Add(L("Số thẻ BHYT không đúng định dạng 15 ký tự"), true);
+            if (e.MainIcdId == null) Add(L("Chưa có chẩn đoán chính"), true);
+            var own = charges.Where(c => c.EncounterId == e.Id).ToList();
+            if (own.Count == 0) Add(L("Không có dòng chi phí"), true);
+            if (e.CardTo < e.ReceivedAt.Date) Add(L("Thẻ hết hạn trước ngày vào"), false);
+            foreach (var name in own.Select(c => c.Doctor).Append(e.Doctor).Where(d => d != null && string.IsNullOrWhiteSpace(d.PractitionerCode)).Select(d => d!.FullName).Distinct())
+                Add(L("{0} chưa có mã chứng chỉ hành nghề", name), false);
+            foreach (var drug in own.Where(c => c.Source == ChargeSource.Drug && c.IsBhytCovered && string.IsNullOrWhiteSpace(c.Drug?.RegistrationNo)).Select(c => c.Name).Distinct())
+                Add(L("Thuốc {0} thiếu số đăng ký", drug), false);
+        }
+        return issues;
+    }
 
     private static string D12(DateTime? d) => d?.ToString("yyyyMMddHHmm") ?? "";
     private static string D8(DateTime? d) => d?.ToString("yyyyMMdd") ?? "";
@@ -47,21 +74,19 @@ public class BhytXmlService
         {
             Number = await DocNumbers.NextAsync(_db, _db.BhytBatches.Select(b => b.Number), "GD", now), Year = year, Month = month, CreatedAt = now, CreatedById = _me.Id
         };
+        var errors = (await ValidateAsync(year, month)).Where(i => i.IsError).ToList();
+        if (errors.Count > 0)
+            throw new BusinessException(L("Chưa lập được lô: {0} hồ sơ cần sửa thông tin hành chính. ", errors.Select(i => i.EncounterId).Distinct().Count())
+                + string.Join("; ", errors.Take(10).Select(i => $"{i.Number} {i.PatientName}: {i.Message}")) + (errors.Count > 10 ? "; …" : "."));
         var hoSo = new List<XElement>();
         var bedCodes = await _db.Beds.ToDictionaryAsync(b => b.Id, b => b.Code);
-        var problems = new List<string>();
         foreach (var id in ids)
         {
             var e = await LoadAsync(id);
-            var problem = EthnicGroups.ForXml(e.Patient!).Problem;
-            if (problem != null) { problems.Add($"{e.Patient!.Code} {e.Patient.FullName}: {problem}"); continue; }
             hoSo.Add(BuildHoSo(e, year, month, bedCodes));
             batch.RecordCount++; batch.TotalCost += e.TotalCost; batch.TotalInsurance += e.InsurancePays;
         }
-        // Thà không lập lô còn hơn gửi dữ liệu sai đi giám định
-        if (problems.Count > 0)
-            throw new BusinessException(L("Chưa lập được lô: {0} hồ sơ cần sửa thông tin hành chính. ", problems.Count)
-                + string.Join("; ", problems.Take(10)) + (problems.Count > 10 ? "; …" : "."));
+
         var doc = new XDocument(new XDeclaration("1.0", "utf-8", null),
             new XElement("GIAMDINHHS",
                 new XElement("THONGTINDONVI", new XElement("MACSKCB", _cfg.HospitalCode)),
@@ -70,6 +95,8 @@ public class BhytXmlService
                     new XElement("SOLUONGHOSO", ids.Count),
                     new XElement("DANHSACHHOSO", hoSo))));
         batch.Xml = doc.Declaration + Environment.NewLine + doc.Root;
+        // Đã cấu hình chứng thư thì ký số toàn tệp, chữ ký nằm trong CHUKYDONVI
+        if (_signing?.Enabled == true) batch.Xml = _signing.SignXml(batch.Xml, "CHUKYDONVI");
         batch.FileName = $"GIAMDINHHS_{_cfg.HospitalCode}_{year}{month:00}_{batch.Number}.xml";
         _db.BhytBatches.Add(batch);
         await _db.SaveChangesAsync();

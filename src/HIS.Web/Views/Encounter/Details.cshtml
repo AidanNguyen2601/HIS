@@ -34,6 +34,12 @@
             <div class="mt-1 no-print">
                 <a class="btn btn-sm btn-outline-secondary" asp-action="PrintSummary" asp-route-id="@e.Id">@(isInpatient ? L("Giấy ra viện / tóm tắt") : L("Tóm tắt khám"))</a>
                 @if (User.InAny(AppRoles.Clinical)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Supply" asp-action="Use" asp-route-id="@e.Id">@L("Vật tư")</a> }
+                @if (User.InAny(AppRoles.MedicalRecord)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="ClinicalForm" asp-action="Index" asp-route-id="@e.Id">@L("Biểu mẫu")</a> }
+                @if (isInpatient && User.InAny(AppRoles.Clinical))
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Nursing" asp-action="Mar" asp-route-id="@e.Id">@L("Thực hiện y lệnh")</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Nursing" asp-action="Wristband" asp-route-id="@e.Id">@L("Vòng tay")</a>
+                }
                 @if (Ai.Value.Enabled && isDoctor) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Ai" asp-action="Summary" asp-route-id="@e.Id">@L("Nháp tóm tắt (AI)")</a> }
                 @if (User.InAny(AppRoles.Finance)) { <a class="btn btn-sm btn-outline-primary" asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">@L("Viện phí")</a> }
             </div>

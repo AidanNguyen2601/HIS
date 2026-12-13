@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
+using HIS.Web.Infrastructure;
 using HIS.Web.Models.Entities;
 using HIS.Web.Services;
 
@@ -25,7 +26,37 @@ public class InsuranceController : Controller
         ViewBag.Records = await _db.Encounters.Include(e => e.Patient).Include(e => e.MainIcd).Include(e => e.BhytBatch)
             .Where(e => e.Category == PatientCategory.Bhyt && e.Status == EncounterStatus.Settled && e.SettledAt >= from && e.SettledAt < to)
             .OrderBy(e => e.SettledAt).ToListAsync();
+        ViewBag.Issues = await _xml.ValidateAsync(y, m);
         return View(await _db.BhytBatches.Include(b => b.CreatedBy).OrderByDescending(b => b.CreatedAt).Take(50).ToListAsync());
+    }
+
+    /// <summary>Sổ theo dõi xuất toán sau giám định</summary>
+    public async Task<IActionResult> Rejections() =>
+        View(await _db.BhytRejections.Include(r => r.Encounter).ThenInclude(e => e!.Patient).Include(r => r.RecordedBy)
+            .OrderByDescending(r => r.RecordedAt).Take(300).ToListAsync());
+
+    [HttpPost]
+    public async Task<IActionResult> AddRejection(string? number, decimal amount, string? reason)
+    {
+        var enc = await _db.Encounters.FirstOrDefaultAsync(e => e.Number == (number ?? "").Trim()) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
+        if (enc.BhytBatchId == null) throw new BusinessException(L("Hồ sơ chưa nằm trong lô gửi giám định."));
+        if (amount <= 0 || amount > enc.InsurancePays) throw new BusinessException(L("Số tiền xuất toán phải lớn hơn 0 và không vượt số BHYT thanh toán."));
+        if (string.IsNullOrWhiteSpace(reason)) throw new BusinessException(L("Nhập lý do xuất toán."));
+        _db.BhytRejections.Add(new BhytRejection { EncounterId = enc.Id, Amount = amount, Reason = reason.Trim(), RecordedById = User.GetUserId() });
+        await _db.SaveChangesAsync();
+        TempData["Success"] = L("Đã ghi khoản xuất toán.");
+        return RedirectToAction(nameof(Rejections));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ResolveRejection(int id, RejectionStatus status, string? response)
+    {
+        var r = await _db.BhytRejections.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy phiếu."));
+        if (!Enum.IsDefined(status)) throw new BusinessException(L("Trạng thái không hợp lệ."));
+        r.Status = status; r.Response = response?.Trim();
+        await _db.SaveChangesAsync();
+        TempData["Success"] = L("Đã cập nhật khoản xuất toán.");
+        return RedirectToAction(nameof(Rejections));
     }
 
     [HttpPost]

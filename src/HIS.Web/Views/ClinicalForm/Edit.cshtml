@@ -1,0 +1,33 @@
+@model Encounter
+@{
+    var def = (FormDefinition)ViewBag.Definition;
+    var values = (Dictionary<string, string>)ViewBag.Values;
+    ViewData["Title"] = L(def.Title);
+}
+<div class="mb-2"><a asp-action="Index" asp-route-id="@Model.Id">← @Model.Number · @Model.Patient!.FullName</a></div>
+<form asp-action="Save" asp-route-id="@Model.Id" method="post" class="card"><div class="card-body row g-3">
+    <input type="hidden" name="formId" value="@ViewBag.FormId" />
+    <input type="hidden" name="type" value="@def.Code" />
+    @foreach (var f in def.Fields)
+    {
+        var name = "f_" + f.Key; var value = values.GetValueOrDefault(f.Key, "");
+        <div class="@(f.Kind == FieldKind.Area ? "col-12" : "col-md-6")">
+            @if (f.Kind == FieldKind.Check)
+            {
+                <div class="form-check mt-4"><input type="checkbox" class="form-check-input" id="@name" name="@name" value="true" checked="@(value.Length > 0)" /><label class="form-check-label" for="@name">@L(f.Label)</label></div>
+            }
+            else
+            {
+                <label class="form-label" for="@name">@L(f.Label)@(f.Required ? " *" : "")</label>
+                @if (f.Kind == FieldKind.Area) { <textarea class="form-control" id="@name" name="@name" rows="3" maxlength="4000" required="@f.Required">@value</textarea> }
+                else if (f.Kind == FieldKind.Select)
+                {
+                    <select class="form-select" id="@name" name="@name" required="@f.Required"><option value="">—</option>
+                        @foreach (var o in f.Options!) { <option value="@o" selected="@(o == value)">@L(o)</option> }</select>
+                }
+                else { <input class="form-control" id="@name" name="@name" value="@value" required="@f.Required" type="@(f.Kind == FieldKind.Date ? "date" : f.Kind == FieldKind.DateTime ? "datetime-local" : "text")" /> }
+            }
+        </div>
+    }
+    <div class="col-12"><button class="btn btn-primary">@L("Lưu")</button></div>
+</div></form>

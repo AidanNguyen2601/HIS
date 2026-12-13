@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = L("Gộp hồ sơ người bệnh trùng");
+    var source = ViewBag.Source as Patient; var target = ViewBag.Target as Patient;
+    var suggestions = (List<(string, DateTime, List<string>)>)ViewBag.Suggestions;
+}
+<form method="get" class="card mb-3"><div class="card-body row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label">@L("Mã hồ sơ trùng (sẽ ngừng dùng)")</label><input name="source" value="@ViewBag.SourceCode" class="form-control" placeholder="BN26000001" /></div>
+    <div class="col-md-4"><label class="form-label">@L("Mã hồ sơ giữ lại")</label><input name="target" value="@ViewBag.TargetCode" class="form-control" placeholder="BN26000002" /></div>
+    <div class="col-md-4"><button class="btn btn-outline-primary">@L("Đối chiếu")</button></div>
+</div></form>
+@if (source != null && target != null)
+{
+    <div class="row g-3 mb-3">
+        @foreach (var (label, p) in new[] { (L("Hồ sơ trùng"), source), (L("Hồ sơ giữ lại"), target) })
+        {
+            <div class="col-md-6"><div class="card h-100"><div class="card-header">@label · @p.Code</div><div class="card-body">
+                <div class="fw-bold">@p.FullName</div><div>@p.DateOfBirth.ToDate() · @p.Gender.GetDisplayName()</div>
+                <div>CCCD: @p.IdentityNo.Mask() · @L("Điện thoại"): @p.Phone.Mask(3)</div><div>@p.Address</div>
+                <div>@L("Tiền sử dị ứng"): @p.Allergies</div><div>@L("Số lượt khám"): @p.Encounters.Count</div>
+            </div></div></div>
+        }
+    </div>
+    <form asp-action="Merge" method="post" class="d-flex flex-wrap gap-2" data-confirm="@L("Gộp hồ sơ là thao tác không hoàn tác được. Tiếp tục?")">
+        <input type="hidden" name="sourceId" value="@source.Id" /><input type="hidden" name="targetId" value="@target.Id" />
+        <input name="reason" class="form-control" style="max-width:420px" placeholder="@L("Lý do gộp (cách xác minh là cùng một người)")" required />
+        <button class="btn btn-danger">@L("Gộp hồ sơ")</button>
+    </form>
+}
+<div class="card mt-3"><div class="card-header">@L("Nghi trùng (cùng họ tên và ngày sinh)")</div>
+    <table class="table table-sm mb-0">
+        @foreach (var (name, dob, codes) in suggestions)
+        {
+            <tr><td>@name</td><td>@dob.ToDate()</td><td>@string.Join(", ", codes)</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-source="@codes[1]" asp-route-target="@codes[0]">@L("Đối chiếu")</a></td></tr>
+        }
+        @if (suggestions.Count == 0) { <tr><td class="text-muted text-center py-3">@L("Không phát hiện hồ sơ nghi trùng.")</td></tr> }
+    </table>
+</div>

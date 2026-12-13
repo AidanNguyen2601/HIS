@@ -1,0 +1,24 @@
+@model List<Payment>
+@{ ViewData["Title"] = L("Đối chiếu chuyển khoản / thẻ"); var done = (bool)ViewBag.Done; }
+<div class="toolbar">
+    <a class="btn btn-sm @(!done ? "btn-primary" : "btn-outline-primary")" asp-action="Reconcile">@L("Chưa đối chiếu")</a>
+    <a class="btn btn-sm @(done ? "btn-primary" : "btn-outline-primary")" asp-action="Reconcile" asp-route-done="true">@L("Đã đối chiếu")</a>
+    <a class="btn btn-sm btn-link" asp-action="Index">@L("Ca thu ngân")</a>
+</div>
+<form asp-action="Confirm" method="post">
+    <div class="card">
+        <table class="table table-sm mb-0">
+            <thead><tr><th></th><th>@L("Phiếu")</th><th>@L("Thời gian")</th><th>@L("Người bệnh")</th><th>@L("Hình thức")</th><th class="num">@L("Số tiền")</th><th>@L("Thu ngân")</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                <tr><td>@if (!done) { <input type="checkbox" name="paymentIds" value="@p.Id" class="form-check-input" /> }</td>
+                    <td><a asp-controller="Billing" asp-action="Receipt" asp-route-id="@p.Id">@p.Number</a></td><td>@p.PaidAt.ToDateTime()</td><td>@p.Encounter!.Patient!.FullName</td>
+                    <td>@p.Method.GetDisplayName()</td><td class="num">@p.SignedAmount.ToMoney()</td><td>@p.Cashier?.FullName</td></tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="7" class="text-muted text-center py-3">@L("Không có khoản nào.")</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    @if (!done && Model.Count > 0) { <button class="btn btn-primary mt-2">@L("Xác nhận tiền đã về tài khoản")</button> }
+</form>

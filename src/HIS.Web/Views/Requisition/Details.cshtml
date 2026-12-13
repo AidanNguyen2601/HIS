@@ -1,0 +1,47 @@
+@model DrugRequisition
+@{
+    ViewData["Title"] = L("Phiếu dự trù {0}", Model.Number);
+    var warehouses = (List<Warehouse>)ViewBag.Warehouses; var returned = (Dictionary<int, decimal>)ViewBag.Returned;
+    var pharmacy = User.InAny(AppRoles.Pharmacy);
+}
+<div class="mb-2"><a asp-action="Index">← @L("Dự trù thuốc của khoa")</a></div>
+<div class="mb-2">@Model.Department?.Name · @Model.CreatedAt.ToDateTime() · @Model.CreatedBy?.DisplayName · <b>@Model.Status.GetDisplayName()</b> @if (Model.HandledBy != null) { <span>· @Model.HandledBy.DisplayName @Model.HandledAt.ToDateTime()</span> }</div>
+@if (!string.IsNullOrEmpty(Model.Note)) { <div class="mb-2 text-muted">@Model.Note</div> }
+<div class="card mb-3">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Thuốc, vật tư")</th><th class="num">@L("Số lượng dự trù")</th><th>@L("Đơn vị")</th></tr></thead>
+        <tbody>@foreach (var l in Model.Lines) { <tr><td>@l.Drug!.Name</td><td class="num">@l.Quantity.ToQty()</td><td>@l.Drug.Unit</td></tr> }</tbody>
+    </table>
+</div>
+@if (Model.Status == RequisitionStatus.Pending && pharmacy)
+{
+    <div class="d-flex flex-wrap gap-3">
+        <form asp-action="Issue" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" data-confirm="@L("Xuất kho theo phiếu này?")">
+            <select name="warehouseId" class="form-select">@foreach (var w in warehouses) { <option value="@w.Id">@w.Name</option> }</select>
+            <button class="btn btn-primary text-nowrap">@L("Cấp thuốc (FEFO)")</button>
+        </form>
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <input name="reason" class="form-control" placeholder="@L("Lý do từ chối")" required />
+            <button class="btn btn-outline-danger">@L("Từ chối")</button>
+        </form>
+    </div>
+}
+@if (Model.StockTransaction != null)
+{
+    <form asp-action="Return" asp-route-id="@Model.Id" method="post">
+        <div class="card"><div class="card-header">@L("Đã cấp theo lô – phiếu {0}", Model.StockTransaction.Number)</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>@L("Thuốc, vật tư")</th><th>@L("Lô")</th><th>@L("Hạn dùng")</th><th class="num">@L("Đã cấp")</th><th class="num">@L("Đã hoàn trả")</th><th>@L("Hoàn trả thêm")</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.StockTransaction.Lines)
+                {
+                    var back = returned.GetValueOrDefault(l.DrugLotId!.Value); var left = -l.Quantity - back;
+                    <tr><td>@l.Drug!.Name</td><td>@l.LotNo</td><td>@l.ExpiryDate.ToDate()</td><td class="num">@((-l.Quantity).ToQty())</td><td class="num">@back.ToQty()</td>
+                        <td>@if (left > 0) { <input type="hidden" name="lineId" value="@l.Id" /><input name="quantity" type="number" min="0" max="@left.Raw()" step="1" value="0" class="form-control form-control-sm" style="width:110px" /> }</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <button class="btn btn-outline-primary mt-2">@L("Hoàn trả về kho")</button>
+    </form>
+}

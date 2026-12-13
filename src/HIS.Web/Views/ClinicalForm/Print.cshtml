@@ -1,0 +1,36 @@
+@model ClinicalForm
+@{ Lang.UseVietnamese(); }
+@{
+    var def = FormCatalog.Find(Model.Type)!;
+    var e = (Encounter)ViewBag.Encounter; var p = e.Patient!;
+    var values = ClinicalFormService.Values(Model);
+    ViewData["Title"] = def.Title + " " + Model.Number;
+    string Show(FormField f)
+    {
+        var v = values.GetValueOrDefault(f.Key, "");
+        if (v.Length > 0 && f.Kind is FieldKind.Date or FieldKind.DateTime && DateTime.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var d))
+        {
+            return f.Kind == FieldKind.Date ? d.ToDate() : d.ToDateTime();
+        }
+        return v;
+    }
+}
+<div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Index" asp-route-id="@e.Id">Quay lại</a></div>
+<div class="card paper form-sheet" style="max-width:800px"><div class="card-body">
+    <partial name="_PrintHeader" model="def.Title" />
+    <div class="text-center mb-3">Số: <b>@Model.Number</b></div>
+    <div>Họ tên người bệnh: <b>@p.FullName</b> · Mã BN: @p.Code · Ngày sinh: @p.DateOfBirth.ToDate() · Giới tính: @p.Gender.GetDisplayName()</div>
+    <div>Địa chỉ: @p.Address</div>
+    <div>Mã hồ sơ: @e.Number · Khoa: @e.Department?.Name · Chẩn đoán: @e.MainIcd?.Code @e.MainIcd?.Name</div>
+    <hr />
+    @foreach (var f in def.Fields)
+    {
+        var v = Show(f);
+        if (v.Length > 0) { <div class="mb-2"><b>@f.Label:</b> <span style="white-space:pre-line">@v</span></div> }
+    }
+    @if (def.Statement != null) { <p class="fst-italic mt-3">@def.Statement</p> }
+    <div class="text-end fst-italic mt-3">Ngày @((Model.UpdatedAt ?? Model.CreatedAt).ToDate())</div>
+    <div class="sign">
+        @foreach (var signer in (def.Signers ?? "Người lập").Split(';')) { <div><i>&nbsp;</i><b>@signer</b><div class="mt-5">&nbsp;</div></div> }
+    </div>
+</div></div>

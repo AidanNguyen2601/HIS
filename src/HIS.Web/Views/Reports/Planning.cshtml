@@ -1,0 +1,29 @@
+@model List<Encounter>
+@{
+    ViewData["Title"] = L("Tổng hợp kế hoạch: bệnh tật và kết quả điều trị");
+    var chapters = Model.GroupBy(e => e.MainIcd?.Chapter ?? L("(chưa phân chương)")).OrderByDescending(g => g.Count()).ToList();
+}
+<partial name="_DateRange" />
+<div class="small text-muted mb-2">@L("Số liệu nội bộ theo hồ sơ kết thúc trong kỳ; không phải biểu mẫu báo cáo của Bộ Y tế.")</div>
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">@L("Theo chương ICD-10")</div>
+        <table class="table table-sm mb-0">
+            <thead><tr><th>@L("Chương")</th><th class="num">@L("Ngoại trú")</th><th class="num">@L("Nội trú")</th><th class="num">@L("Ngày điều trị")</th><th class="num">@L("Tử vong")</th></tr></thead>
+            <tbody>
+            @foreach (var g in chapters)
+            {
+                <tr><td>@g.Key</td><td class="num">@g.Count(e => e.Type == EncounterType.Outpatient)</td><td class="num">@g.Count(e => e.Type == EncounterType.Inpatient)</td>
+                    <td class="num">@g.Sum(e => e.TreatmentDays)</td><td class="num">@g.Count(e => e.Result == TreatmentResult.Died)</td></tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
+            </tbody>
+        </table></div></div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-header">@L("Kết quả điều trị")</div><table class="table table-sm mb-0">
+            @foreach (var r in Enum.GetValues<TreatmentResult>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Count(e => e.Result == r)</td></tr> }
+        </table></div>
+        <div class="card"><div class="card-header">@L("Tình trạng ra viện")</div><table class="table table-sm mb-0">
+            @foreach (var r in Enum.GetValues<DischargeType>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Count(e => e.DischargeType == r)</td></tr> }
+        </table></div>
+    </div>
+</div>

@@ -128,7 +128,9 @@ public enum StockTxType
     [Display(Name = "Kiểm kê điều chỉnh")] Adjust = 6,
     [Display(Name = "Xuất hủy")] Disposal = 7,
     [Display(Name = "Xuất vật tư cho người bệnh")] Consume = 8,
-    [Display(Name = "Hoàn trả vật tư")] ConsumeReturn = 9
+    [Display(Name = "Hoàn trả vật tư")] ConsumeReturn = 9,
+    [Display(Name = "Xuất cho khoa (tủ trực)")] DepartmentIssue = 10,
+    [Display(Name = "Khoa hoàn trả")] DepartmentReturn = 11
 }
 
 public enum ChargeSource
@@ -265,6 +267,10 @@ public class AppUser
     public int FailedCount { get; set; }
     public DateTime? LockedUntil { get; set; }
     public bool MustChangePassword { get; set; }
+    /// <summary>Khóa bí mật xác thực 2 lớp (base32); null = chưa bật</summary>
+    [StringLength(64)] public string? TotpSecret { get; set; }
+    /// <summary>Bước thời gian của mã đã dùng gần nhất, chống dùng lại mã</summary>
+    public long TotpLastStep { get; set; }
     /// <summary>Đổi giá trị này thì mọi phiên đăng nhập cũ hết hiệu lực</summary>
     [StringLength(40)] public string SecurityStamp { get; set; } = string.Empty;
     [NotMapped] public string DisplayName => string.IsNullOrEmpty(Title) ? FullName : $"{Title} {FullName}";
@@ -344,6 +350,8 @@ public class Drug
     [Display(Name = "Đang sử dụng")] public bool IsActive { get; set; } = true;
     /// <summary>Vật tư y tế: dùng chung kho theo lô với thuốc nhưng không kê đơn</summary>
     [Display(Name = "Là vật tư y tế")] public bool IsSupply { get; set; }
+    /// <summary>Thuốc kiểm soát đặc biệt (gây nghiện, hướng thần, tiền chất): theo dõi sổ riêng</summary>
+    [Display(Name = "Thuốc kiểm soát đặc biệt")] public bool IsControlled { get; set; }
 }
 
 public class DrugInteraction
@@ -409,11 +417,13 @@ public class StockTransaction
     public int? EncounterId { get; set; }
     public Encounter? Encounter { get; set; }
     [StringLength(500)] public string? Note { get; set; }
+    /// <summary>Phiếu gốc khi khoa hoàn trả</summary>
+    public int? SourceTransactionId { get; set; }
     public int? CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
     public List<StockTransactionLine> Lines { get; set; } = new();
     /// <summary>+1 tăng tồn, -1 giảm tồn</summary>
-    [NotMapped] public int Sign => Type is StockTxType.Receipt or StockTxType.TransferIn or StockTxType.ConsumeReturn ? 1 : Type == StockTxType.Adjust ? 0 : -1;
+    [NotMapped] public int Sign => Type is StockTxType.Receipt or StockTxType.TransferIn or StockTxType.ConsumeReturn or StockTxType.DepartmentReturn ? 1 : Type == StockTxType.Adjust ? 0 : -1;
 }
 
 public class StockTransactionLine
@@ -461,6 +471,8 @@ public class Patient
     [Display(Name = "Thẻ có giá trị từ")] public DateTime? InsuranceFrom { get; set; }
     [Display(Name = "Thẻ có giá trị đến")] public DateTime? InsuranceTo { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    /// <summary>Hồ sơ trùng đã gộp vào hồ sơ này: không còn dùng</summary>
+    public int? MergedIntoId { get; set; }
     public List<Encounter> Encounters { get; set; } = new();
     [NotMapped] public int Age => DateTime.Today.Year - DateOfBirth.Year - (DateTime.Today.DayOfYear < DateOfBirth.DayOfYear ? 1 : 0);
     [NotMapped] public string AgeText => Age >= 6 ? HIS.Web.Infrastructure.Lang.L("{0} tuổi", Age) : HIS.Web.Infrastructure.Lang.L("{0} tháng", (int)((DateTime.Today - DateOfBirth).TotalDays / 30.4));
@@ -781,6 +793,11 @@ public class Payment
     [StringLength(300)] public string? Note { get; set; }
     public bool IsCancelled { get; set; }
     [StringLength(300)] public string? CancelReason { get; set; }
+    /// <summary>Số hóa đơn điện tử đã xuất trên phần mềm hóa đơn</summary>
+    [StringLength(50)] public string? InvoiceNo { get; set; }
+    /// <summary>Đã đối chiếu tiền về tài khoản (chuyển khoản, thẻ)</summary>
+    public DateTime? ConfirmedAt { get; set; }
+    public int? ConfirmedById { get; set; }
     [NotMapped] public decimal SignedAmount => IsCancelled ? 0 : Kind == PaymentKind.Refund ? -Amount : Amount;
 }
 

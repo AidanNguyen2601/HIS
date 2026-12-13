@@ -23,6 +23,12 @@
     }
 </div></div>
 
+<form asp-action="ScanCccd" method="post" class="d-flex gap-2 align-items-center mb-3">
+    <span class="text-muted small text-nowrap">@L("Quét QR CCCD"):</span>
+    <input name="qr" class="form-control form-control-sm" style="max-width:420px" autocomplete="off" placeholder="@L("Đặt con trỏ vào đây rồi quét bằng đầu đọc mã vạch")" />
+    <button class="btn btn-sm btn-outline-secondary">@L("Đọc")</button>
+</form>
+
 <form asp-action="Create" method="post">
     <input type="hidden" name="AppointmentId" value="@Model.AppointmentId" />
     <div asp-validation-summary="All" class="alert alert-danger py-2" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>

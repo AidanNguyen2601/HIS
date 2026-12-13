@@ -14,7 +14,8 @@ public class RecordService
     private readonly HisDbContext _db;
     private readonly CurrentUser _me;
     private readonly AuditService _audit;
-    public RecordService(HisDbContext db, CurrentUser me, AuditService audit) { _db = db; _me = me; _audit = audit; }
+    private readonly SigningService? _signing;
+    public RecordService(HisDbContext db, CurrentUser me, AuditService audit, SigningService? signing = null) { _db = db; _me = me; _audit = audit; _signing = signing; }
 
     public static bool IsFinished(Encounter enc) => enc.Status is EncounterStatus.ExamDone or EncounterStatus.Discharged or EncounterStatus.Settled;
 
@@ -23,7 +24,8 @@ public class RecordService
 
     /// <summary>Nội dung hiện tại có còn khớp với nội dung đã ký</summary>
     public async Task<bool> IsIntactAsync(EncounterSignature s) =>
-        Hash(s.Snapshot) == s.ContentHash && Hash(await SnapshotAsync(s.EncounterId)) == s.ContentHash;
+        Hash(s.Snapshot) == s.ContentHash && Hash(await SnapshotAsync(s.EncounterId)) == s.ContentHash
+        && (s.DigitalSignature == null || SigningService.Verify(s.ContentHash, s.DigitalSignature, s.CertificateData!));
 
     /// <param name="user">Người ký, đã được xác nhận lại mật khẩu</param>
     public async Task SignAsync(Encounter enc, AppUser user)
@@ -34,10 +36,13 @@ public class RecordService
         if (await _db.OrderItems.AnyAsync(i => i.ServiceOrder!.EncounterId == enc.Id && (i.Status == OrderItemStatus.Ordered || i.Status == OrderItemStatus.InProgress)))
             throw new BusinessException(L("Còn chỉ định cận lâm sàng chưa có kết quả."));
         var snapshot = await SnapshotAsync(enc.Id);
-        _db.EncounterSignatures.Add(new EncounterSignature
+        var record = new EncounterSignature
         {
             EncounterId = enc.Id, SignedAt = DateTime.Now, SignedById = user.Id, SignerName = user.DisplayName, Snapshot = snapshot, ContentHash = Hash(snapshot)
-        });
+        };
+        if (_signing?.Enabled == true)
+            (record.DigitalSignature, record.CertificateData, record.CertificateSubject) = _signing.Sign(record.ContentHash);
+        _db.EncounterSignatures.Add(record);
         await _db.SaveChangesAsync();
         await _audit.LogAsync("Ký xác nhận bệnh án", "Encounter", enc.Id, enc.PatientId, enc.Number);
     }
@@ -93,6 +98,8 @@ public class RecordService
         // Các loại thêm sau chỉ xuất hiện khi có dữ liệu nên chữ ký cũ vẫn khớp
         Add(await _db.Surgeries.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id, x => x.Status == SurgeryStatus.Cancelled);
         Add(await _db.SurgeryMembers.AsNoTracking().Where(x => x.Surgery!.EncounterId == id).ToListAsync(), x => x.Id);
+        Add(await _db.ClinicalForms.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id, x => x.IsCancelled);
+        Add(await _db.Administrations.AsNoTracking().Where(x => x.EncounterId == id).ToListAsync(), x => x.Id);
         return JsonSerializer.Serialize(rows);
     }
 }

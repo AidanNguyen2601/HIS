@@ -1,0 +1,46 @@
+@model List<MedicalArchive>
+@{ ViewData["Title"] = L("Lưu trữ bệnh án"); var waiting = (List<Encounter>)ViewBag.Waiting; }
+<form method="get" class="toolbar">
+    <input name="q" value="@ViewBag.Q" class="form-control" style="max-width:360px" placeholder="@L("Tên người bệnh, số lưu, mã hồ sơ")" />
+    <button class="btn btn-outline-primary">@L("Tìm")</button>
+</form>
+<div class="card mb-3"><div class="card-header">@L("Kho bệnh án")</div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Số lưu")</th><th>@L("Hồ sơ")</th><th>@L("Người bệnh")</th><th>@L("Vị trí")</th><th>@L("Tình trạng mượn")</th></tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            var loan = a.Loans.FirstOrDefault(l => l.ReturnedAt == null);
+            <tr><td>@a.ArchiveNo</td><td>@a.Encounter!.Number</td><td>@a.Encounter.Patient!.FullName</td><td>@a.Location</td>
+                <td>
+                @if (loan != null)
+                {
+                    <form asp-action="Return" method="post" class="d-flex gap-2 align-items-center"><input type="hidden" name="loanId" value="@loan.Id" />
+                        <span class="@(loan.DueAt < DateTime.Today ? "bad" : "")">@loan.Borrower · @loan.Purpose · @L("hạn trả") @loan.DueAt.ToDate()</span>
+                        <button class="btn btn-sm btn-outline-primary">@L("Đã trả")</button></form>
+                }
+                else
+                {
+                    <form asp-action="Lend" asp-route-id="@a.Id" method="post" class="d-flex flex-wrap gap-1">
+                        <input name="borrower" class="form-control form-control-sm" style="width:160px" placeholder="@L("Người mượn")" required />
+                        <input name="purpose" class="form-control form-control-sm" style="width:180px" placeholder="@L("Mục đích")" required />
+                        <input name="dueAt" type="date" class="form-control form-control-sm" style="width:150px" value="@DateTime.Today.AddDays(7).Iso()" />
+                        <button class="btn btn-sm btn-outline-secondary">@L("Cho mượn")</button></form>
+                }
+                </td></tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Chưa có bệnh án lưu trữ.")</td></tr> }
+        </tbody>
+    </table>
+</div>
+<div class="card"><div class="card-header">@L("Đã thanh toán, chờ lưu trữ")</div>
+    <table class="table table-sm mb-0">
+        @foreach (var e in waiting)
+        {
+            <tr><td>@e.Number</td><td>@e.Patient!.FullName</td><td>@e.Type.GetDisplayName()</td><td>@e.SettledAt.ToDateTime()</td>
+                <td class="text-end"><form asp-action="Store" method="post" class="d-inline-flex gap-1"><input type="hidden" name="encounterId" value="@e.Id" />
+                    <input name="location" class="form-control form-control-sm" style="width:180px" placeholder="@L("Vị trí (kho/kệ/hộp)")" required />
+                    <button class="btn btn-sm btn-primary">@L("Lưu trữ")</button></form></td></tr>
+        }
+    </table>
+</div>

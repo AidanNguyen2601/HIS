@@ -6,6 +6,7 @@
     var occupied = (Dictionary<int, int>)ViewBag.Occupied;
     var deposits = (Dictionary<int, decimal>)ViewBag.Deposits;
     var costs = (Dictionary<int, decimal>)ViewBag.Costs;
+    var hidden = (HashSet<int>)ViewBag.Hidden;
     var pts = (Dictionary<int, Encounter>)ViewBag.Patients;
     var bedOf = occupied.ToDictionary(kv => kv.Value, kv => beds.FirstOrDefault(b => b.Id == kv.Key)?.Code);
 }
@@ -27,7 +28,7 @@
                 <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td>
                 <td><span class="fw-semibold">@e.Patient!.FullName</span> <small class="text-muted">@e.Patient.AgeText</small> <span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span></td>
                 <td>@e.Department?.Name <b>@bedOf.GetValueOrDefault(e.Id)</b> @if (e.Status == EncounterStatus.Admitted && !bedOf.ContainsKey(e.Id)) { <span class="badge text-bg-danger">@L("chưa xếp giường")</span> }</td>
-                <td class="small">@e.MainIcd?.Code @e.MainIcd?.Name</td>
+                <td class="small">@if (hidden.Contains(e.Id)) { <span class="text-muted">@L("(khoa khác)")</span> } else { @e.MainIcd?.Code @(" ") @e.MainIcd?.Name }</td>
                 <td>@e.AdmittedAt.ToDateTime()</td>
                 <td class="num">@e.TreatmentDays</td>
                 <td class="num">@cost.ToMoney()</td>

@@ -1,11 +1,26 @@
 @model List<BhytBatch>
 @{
+    var issues = (List<HIS.Web.Services.XmlIssue>)ViewBag.Issues;
     ViewData["Title"] = L("Giám định BHYT – dữ liệu XML");
     var recs = (List<Encounter>)ViewBag.Records; int y = ViewBag.Year, m = ViewBag.Month;
     var pending = recs.Where(r => r.BhytBatchId == null).ToList();
 }
 <div class="alert alert-info small">@L("Xuất dữ liệu theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT): mỗi hồ sơ gồm XML1–XML5, nội dung mã hóa base64 trong tệp GIAMDINHHS.")
     <b>@L("Cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định trước khi gửi thật.")</b></div>
+<div class="mb-2"><a class="btn btn-sm btn-outline-secondary" asp-action="Rejections">@L("Sổ xuất toán")</a></div>
+@if (issues.Count > 0)
+{
+    <details class="card mb-3" open="@issues.Any(i => i.IsError)">
+        <summary class="card-header">@L("Soát lỗi trước khi lập lô: {0} lỗi, {1} cảnh báo", issues.Count(i => i.IsError), issues.Count(i => !i.IsError))</summary>
+        <table class="table table-sm mb-0">
+            @foreach (var i in issues.OrderByDescending(i => i.IsError).Take(100))
+            {
+                <tr><td><span class="badge @(i.IsError ? "text-bg-danger" : "text-bg-warning")">@(i.IsError ? L("Lỗi") : L("Cảnh báo"))</span></td>
+                    <td><a asp-controller="Encounter" asp-action="Details" asp-route-id="@i.EncounterId">@i.Number</a></td><td>@i.PatientName</td><td>@i.Message</td></tr>
+            }
+        </table>
+    </details>
+}
 <form class="toolbar" method="get">
     <label>@L("Kỳ")</label>
     <select name="month" class="form-select" style="width:110px">@for (var i = 1; i <= 12; i++) { <option value="@i" selected="@(i == m)">@L("Tháng") @i</option> }</select>

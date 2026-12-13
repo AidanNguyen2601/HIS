@@ -26,6 +26,8 @@ public static class ClinicalRecord
         [typeof(DepartmentTransfer)] = new[] { "FromDepartmentId", "ToDepartmentId", "At", "Reason" },
         [typeof(Surgery)] = new[] { "OperatingRoomId", "ScheduledAt", "DurationMinutes", "AnesthesiaMethod", "PreDiagnosis", "PostDiagnosis", "Report", "Complications", "StartedAt", "EndedAt" },
         [typeof(SurgeryMember)] = new[] { "UserId", "Role" },
+        [typeof(ClinicalForm)] = new[] { "Type", "DataJson", "IsCancelled" },
+        [typeof(MedicationAdministration)] = new[] { "PrescriptionItemId", "At", "Quantity", "Status", "Note", "NurseId" },
     };
 
     /// <summary>Trường đúng/sai thêm sau: chỉ đưa vào nội dung ký khi có giá trị "đúng", để chữ ký cũ vẫn khớp</summary>
@@ -45,7 +47,7 @@ public partial class HisDbContext
         ["Address"] = "Địa chỉ", ["Allergies"] = "Tiền sử dị ứng", ["Reason"] = "Lý do", ["History"] = "Bệnh sử", ["Examination"] = "Khám lâm sàng",
         ["MainIcdId"] = "Bệnh chính (mã nội bộ)", ["SecondaryIcds"] = "Bệnh kèm theo", ["DiagnosisText"] = "Chẩn đoán", ["Conclusion"] = "Kết luận",
         ["Advice"] = "Lời dặn", ["Status"] = "Trạng thái", ["Value"] = "Kết quả", ["Flag"] = "Cờ", ["ResultText"] = "Mô tả kết quả",
-        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng", ["Report"] = "Tường trình", ["PostDiagnosis"] = "Chẩn đoán sau mổ", ["ScheduledAt"] = "Giờ mổ", ["OnOxygen"] = "Thở oxy", ["ReducedConsciousness"] = "Giảm ý thức"
+        ["Progress"] = "Diễn biến", ["Orders"] = "Y lệnh", ["Care"] = "Chăm sóc", ["Quantity"] = "Số lượng", ["Dosage"] = "Cách dùng", ["Report"] = "Tường trình", ["PostDiagnosis"] = "Chẩn đoán sau mổ", ["ScheduledAt"] = "Giờ mổ", ["OnOxygen"] = "Thở oxy", ["DataJson"] = "Nội dung biểu mẫu", ["IsCancelled"] = "Đã hủy", ["ReducedConsciousness"] = "Giảm ý thức"
     };
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
@@ -123,6 +125,8 @@ public partial class HisDbContext
         PrescriptionItem x => x.Prescription?.EncounterId
             ?? await Prescriptions.Where(r => r.Id == x.PrescriptionId).Select(r => (int?)r.EncounterId).FirstOrDefaultAsync(ct),
         Surgery x => x.EncounterId,
+        ClinicalForm x => x.EncounterId,
+        MedicationAdministration x => x.EncounterId,
         SurgeryMember x => x.Surgery?.EncounterId
             ?? await Surgeries.Where(s => s.Id == x.SurgeryId).Select(s => (int?)s.EncounterId).FirstOrDefaultAsync(ct),
         _ => null

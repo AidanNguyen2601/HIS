@@ -24,6 +24,10 @@
             <input asp-for="Password" class="form-control" />
             <span asp-validation-for="Password" class="text-danger small"></span>
         </div>
+        <div class="mb-3">
+            <label asp-for="Code" class="form-label"></label>
+            <input asp-for="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
+        </div>
         <button class="btn btn-primary w-100">@L("Đăng nhập")</button>
     </form>
     @if (Security.Value.ShowDemoAccounts)

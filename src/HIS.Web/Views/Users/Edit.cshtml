@@ -12,7 +12,8 @@
         <div class="col-md-6"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select"><option value="">—</option></select></div>
         <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
         <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /></div>
-        <div class="col-md-6 pt-4"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+        <div class="col-md-6 pt-4"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+            @if (Model.Id > 0) { <div class="form-check"><input asp-for="ResetTwoFactor" class="form-check-input" /><label asp-for="ResetTwoFactor" class="form-check-label"></label></div> }</div>
     </div>
     <button class="btn btn-primary mt-3">@L("Lưu")</button> <a class="btn btn-link mt-3" asp-action="Index">@L("Hủy")</a>
 </form></div></div>

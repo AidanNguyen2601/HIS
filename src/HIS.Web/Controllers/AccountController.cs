@@ -36,7 +36,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Login(LoginViewModel vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        var user = await _login.VerifyAsync(vm.Username, vm.Password);
+        var user = await _login.VerifyAsync(vm.Username, vm.Password, vm.Code);
         if (user == null)
         {
             // Cùng một câu cho mọi trường hợp để không lộ tài khoản nào tồn tại
@@ -84,6 +84,49 @@ public class AccountController : Controller
         await _audit.LogAsync("Đổi mật khẩu", "AppUser", user.Id);
         TempData["Success"] = L("Đã đổi mật khẩu.");
         return RedirectToAction("Index", "Home");
+    }
+
+    /// <summary>Bật / tắt xác thực 2 lớp cho chính mình</summary>
+    public async Task<IActionResult> TwoFactor()
+    {
+        var user = await _db.Users.FindAsync(User.GetUserId());
+        if (user == null) return NotFound();
+        ViewBag.Enabled = user.TotpSecret != null;
+        if (user.TotpSecret == null) ShowSecret(user.Username, Totp.NewSecret());
+        return View();
+    }
+
+    private void ShowSecret(string username, string secret)
+    {
+        ViewBag.Secret = secret;
+        using var qr = new QRCoder.QRCodeGenerator();
+        using var data = qr.CreateQrCode(Totp.Uri("HIS", username, secret), QRCoder.QRCodeGenerator.ECCLevel.M);
+        ViewBag.Qr = "data:image/png;base64," + Convert.ToBase64String(new QRCoder.PngByteQRCode(data).GetGraphic(5));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> TwoFactor(string? secret, string? password, string? code, bool disable = false)
+    {
+        var (result, user) = await _login.ConfirmAsync(User.GetUserId(), password);
+        if (result == PasswordConfirmation.JustLocked) return await this.SignOutLockedAsync(_audit);
+        if (user == null) throw new BusinessException(result == PasswordConfirmation.Locked
+            ? L("Tài khoản đang bị khóa tạm do nhập sai mật khẩu nhiều lần.") : L("Mật khẩu hiện tại không đúng."));
+        var key = disable ? user.TotpSecret : secret;
+        if (key == null || (!disable && (user.TotpSecret != null || Totp.FromBase32(key).Length < 16))) return RedirectToAction(nameof(TwoFactor));
+        var step = Totp.Verify(key, code, disable ? user.TotpLastStep : 0, DateTime.UtcNow);
+        if (step == null)
+        {
+            ViewBag.Enabled = disable;
+            if (!disable) ShowSecret(user.Username, key);
+            ModelState.AddModelError(string.Empty, L("Mã xác thực không đúng. Kiểm tra đồng hồ trên điện thoại."));
+            return View();
+        }
+        user.TotpSecret = disable ? null : key;
+        user.TotpLastStep = step.Value;
+        await _db.SaveChangesAsync();
+        await _audit.LogAsync(disable ? "Tắt xác thực 2 lớp" : "Bật xác thực 2 lớp", "AppUser", user.Id);
+        TempData["Success"] = disable ? L("Đã tắt xác thực 2 lớp.") : L("Đã bật xác thực 2 lớp. Lần đăng nhập sau cần nhập mã.");
+        return RedirectToAction(nameof(TwoFactor));
     }
 
     /// <summary>Giữ phiên khi đang nhập liệu mà chưa gửi lên máy chủ (gọi từ session.js)</summary>

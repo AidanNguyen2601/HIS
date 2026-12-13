@@ -7,6 +7,8 @@ namespace HIS.Web.ViewModels;
 
 public class LoginViewModel
 {
+    [Display(Name = "Mã xác thực (nếu đã bật)")]
+    public string? Code { get; set; }
     [Required(ErrorMessage = "Nhập tên đăng nhập")][Display(Name = "Tên đăng nhập")] public string Username { get; set; } = string.Empty;
     [Required(ErrorMessage = "Nhập mật khẩu")][DataType(DataType.Password)][Display(Name = "Mật khẩu")] public string Password { get; set; } = string.Empty;
     public string? ReturnUrl { get; set; }
@@ -21,6 +23,8 @@ public class ChangePasswordViewModel
 
 public class UserFormViewModel
 {
+    [Display(Name = "Gỡ xác thực 2 lớp (mất điện thoại)")]
+    public bool ResetTwoFactor { get; set; }
     public int Id { get; set; }
     [Required(ErrorMessage = "Nhập tên đăng nhập"), StringLength(50)][RegularExpression("^[a-zA-Z0-9_.]+$", ErrorMessage = "Chỉ dùng chữ không dấu, số, dấu chấm, gạch dưới")][Display(Name = "Tên đăng nhập")] public string Username { get; set; } = string.Empty;
     [Required(ErrorMessage = "Nhập họ tên"), StringLength(150)][Display(Name = "Họ và tên")] public string FullName { get; set; } = string.Empty;

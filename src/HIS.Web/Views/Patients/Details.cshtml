@@ -93,7 +93,7 @@
                         <td>@e.Type.GetDisplayName()</td>
                         <td><span class="badge @Badges.Css(e.Category)">@e.Category.GetDisplayName()</span></td>
                         <td>@e.Department?.Name</td>
-                        <td class="small">@e.MainIcd?.Code @e.MainIcd?.Name</td>
+                        <td class="small">@if (((HashSet<int>)ViewBag.Hidden).Contains(e.Id)) { <span class="text-muted">@L("(khoa khác)")</span> } else { @e.MainIcd?.Code @(" ") @e.MainIcd?.Name }</td>
                         <td><span class="badge @Badges.Css(e.Status)">@e.Status.GetDisplayName()</span></td>
                         <td class="num">@(e.Status == EncounterStatus.Settled ? e.TotalCost.ToMoney() : "")</td>
                     </tr>

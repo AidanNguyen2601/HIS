@@ -51,6 +51,8 @@ public class EncounterAccessFilter : IAsyncActionFilter
             case "Encounter" when action != "Icd":
             case "Supply":
             case "Ai":
+            case "ClinicalForm":
+            case "Nursing":
                 return id;
             case "Record" when action != "Consent":
                 return id;

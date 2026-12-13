@@ -88,13 +88,18 @@ services:
       Security__DepartmentAccess: "${HIS_DEPARTMENT_ACCESS:-true}"
       Security__TrustForwardedHeaders: "${HIS_TRUST_PROXY:-false}"
       Security__IdleTimeoutMinutes: "${HIS_IDLE_TIMEOUT_MINUTES:-30}"
+      # Ký số bằng tệp chứng thư đặt trong ./certs (để trống = tắt)
+      Signing__PfxPath: "${HIS_SIGNING_PFX:-}"
+      Signing__PfxPassword: "${HIS_SIGNING_PASSWORD:-}"
     ports:
       # Mặc định chỉ máy chủ này truy cập được cổng HTTP; máy khác vào qua HTTPS (xem README)
       - "${HIS_WEB_BIND:-127.0.0.1}:${HIS_WEB_PORT:-8150}:8080"
     volumes:
       - his_keys:/app/keys
+      - ./certs:/app/certs:ro
 
-  # Sao lưu hằng ngày vào thư mục ./backups (chứa toàn bộ dữ liệu người bệnh, không mã hóa)
+  # Sao lưu hằng ngày vào ./backups (toàn bộ dữ liệu người bệnh).
+  # Đặt HIS_BACKUP_PASSPHRASE để mã hóa, HIS_BACKUP_COPY_DIR để chép thêm một bản ra ổ/máy khác.
   his-backup:
     image: postgres:19
     container_name: his-backup
@@ -110,10 +115,21 @@ services:
       PGDATABASE: his_db
       KEEP_DAYS: ${HIS_BACKUP_KEEP_DAYS:-14}
       TZ: Asia/Ho_Chi_Minh
+      BACKUP_PASSPHRASE: "${HIS_BACKUP_PASSPHRASE:-}"
+      BACKUP_COPY_DIR: "${HIS_BACKUP_COPY_DIR:-}"
     volumes:
       - ./backups:/backups
+      - "${HIS_BACKUP_COPY_DIR:-./backups/copy}:/backup-copy"
       - ./ops/backup.sh:/backup.sh:ro
     entrypoint: ["bash", "/backup.sh"]
+    # "unhealthy" trong docker ps = hơn 26 giờ chưa sao lưu được
+    healthcheck:
+      test: ["CMD", "bash", "/backup.sh", "check"]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+      start_period: 5m
+      start_interval: 15s
 
   # HTTPS, chỉ chạy khi .env có COMPOSE_PROFILES=https
   his-https:

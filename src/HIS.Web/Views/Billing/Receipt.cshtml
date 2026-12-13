@@ -7,6 +7,14 @@
     ViewData["FormNo"] = "Liên 2: Giao người nộp tiền";
 }
 <div class="no-print mb-3"><button class="btn btn-primary" onclick="window.print()">In</button> <a class="btn btn-link" asp-action="Details" asp-route-id="@e.Id">Quay lại bảng kê</a></div>
+@if (!Model.IsCancelled)
+{
+    <form asp-action="SetInvoice" asp-route-id="@Model.Id" method="post" class="no-print d-flex gap-2 align-items-center mb-3" style="max-width:760px">
+        <span class="small text-nowrap">Số hóa đơn điện tử</span>
+        <input name="invoiceNo" value="@Model.InvoiceNo" class="form-control form-control-sm" maxlength="50" />
+        <button class="btn btn-sm btn-outline-secondary">Lưu</button>
+    </form>
+}
 <div class="card paper form-sheet" style="max-width:760px"><div class="card-body">
     <partial name="_PrintHeader" model='isRefund ? "PHIẾU CHI (HOÀN TRẢ TIỀN)" : "PHIẾU THU"' />
     <div class="text-center mb-3">Số: <b>@Model.Number</b> · Ngày @Model.PaidAt.ToDateTime() @if (Model.IsCancelled) { <span class="badge text-bg-danger">ĐÃ HỦY</span> }</div>
@@ -15,6 +23,7 @@
     <div>Mã hồ sơ: @e.Number · @e.Type.GetDisplayName() · Đối tượng: @e.Category.GetDisplayName()</div>
     <div>Lý do: @Model.Kind.GetDisplayName() @(string.IsNullOrEmpty(Model.Note) ? "" : "– " + Model.Note)</div>
     <div>Hình thức: @Model.Method.GetDisplayName()</div>
+    @if (Model.InvoiceNo != null) { <div>Hóa đơn điện tử số: @Model.InvoiceNo</div> }
     <div class="fs-5 mt-2">Số tiền: <b>@Model.Amount.ToMoney() đồng</b></div>
     <div class="fst-italic">(Viết bằng chữ: @VietnameseNumber.ToWords(Model.Amount))</div>
     <div class="sign"><div><i>&nbsp;</i><b>@(isRefund ? "Người nhận tiền" : "Người nộp tiền")</b><div class="mt-5">@p.FullName</div></div><div><i>&nbsp;</i><b>Thu ngân</b><div class="mt-5">@Model.Cashier?.FullName</div></div></div>

@@ -1,0 +1,42 @@
+@model Encounter
+@{
+    ViewData["Title"] = L("Biểu mẫu bệnh án {0} – {1}", Model.Number, Model.Patient!.FullName);
+    var forms = (List<ClinicalForm>)ViewBag.Forms;
+    var canWrite = User.InAny(AppRoles.Clinical);
+}
+<div class="mb-2"><a asp-controller="Encounter" asp-action="Details" asp-route-id="@Model.Id">← @L("Về bệnh án")</a></div>
+@if (canWrite)
+{
+    <div class="card mb-3"><div class="card-header">@L("Lập biểu mẫu mới")</div><div class="card-body d-flex flex-wrap gap-2">
+        @foreach (var d in FormCatalog.All) { <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id" asp-route-type="@d.Code">+ @L(d.Title)</a> }
+    </div></div>
+}
+<div class="card">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>@L("Số")</th><th>@L("Biểu mẫu")</th><th>@L("Người lập")</th><th>@L("Thời gian")</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var f in forms)
+        {
+            <tr class="@(f.IsCancelled ? "text-muted" : "")">
+                <td>@f.Number</td><td>@L(FormCatalog.Find(f.Type)!.Title)</td><td>@f.CreatedBy?.DisplayName</td><td>@f.CreatedAt.ToDateTime()</td>
+                <td class="text-end text-nowrap">
+                    @if (!f.IsCancelled)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Print" asp-route-id="@Model.Id" asp-route-formId="@f.Id">@L("In")</a>
+                        @if (canWrite)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id" asp-route-formId="@f.Id">@L("Sửa")</a>
+                            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline-flex gap-1">
+                                <input type="hidden" name="formId" value="@f.Id" /><input name="reason" class="form-control form-control-sm" placeholder="@L("Lý do hủy")" style="width:140px" required />
+                                <button class="btn btn-sm btn-outline-danger">@L("Hủy")</button>
+                            </form>
+                        }
+                    }
+                    else { <span class="small">@L("Đã hủy"): @f.CancelReason</span> }
+                </td>
+            </tr>
+        }
+        @if (forms.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Chưa có biểu mẫu.")</td></tr> }
+        </tbody>
+    </table>
+</div>

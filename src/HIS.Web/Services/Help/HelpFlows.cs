@@ -45,6 +45,17 @@ public static partial class HelpContent
     private static PageLink Interactions => new(("Tương tác thuốc", "Drug interactions"), "/Catalog/Interactions");
     private static PageLink Beds => new(("Giường bệnh", "Beds"), "/Catalog/Beds");
     private static PageLink PortalLogin => new(("Cổng người bệnh", "Patient portal"), "/Portal/Login");
+    private static PageLink CatalogImport => new(("Nạp danh mục từ tệp", "Import catalogue from file"), "/CatalogImport");
+    private static PageLink Shift => new(("Ca thu ngân", "Cashier shifts"), "/Shift");
+    private static PageLink Reconcile => new(("Đối chiếu chuyển khoản / thẻ", "Reconcile transfers / cards"), "/Shift/Reconcile");
+    private static PageLink Requisition => new(("Dự trù thuốc của khoa", "Department drug requisitions"), "/Requisition");
+    private static PageLink StockBalance => new(("Báo cáo nhập – xuất – tồn", "Stock movement report"), "/PharmacyReport/Balance");
+    private static PageLink Controlled => new(("Sổ thuốc kiểm soát đặc biệt", "Controlled drug register"), "/PharmacyReport/Controlled");
+    private static PageLink Rejections => new(("Sổ xuất toán BHYT", "Insurance rejection ledger"), "/Insurance/Rejections");
+    private static PageLink Planning => new(("Tổng hợp kế hoạch", "Planning summary"), "/Reports/Planning");
+    private static PageLink Archive => new(("Lưu trữ bệnh án", "Medical record archive"), "/Archive");
+    private static PageLink Merge => new(("Gộp hồ sơ trùng", "Merge duplicates"), "/PatientMerge");
+    private static PageLink TwoFactor => new(("Xác thực 2 lớp", "Two-factor authentication"), "/Account/TwoFactor");
 
     public static readonly Flow[] Flows =
     {
@@ -137,8 +148,9 @@ public static partial class HelpContent
             ("Có tệp GIAMDINHHS (XML1–XML5) để tải về. Cần đối chiếu đặc tả hiện hành trước khi gửi thật.", "A GIAMDINHHS file (XML1–XML5) to download. Check the current specification before real submission."),
             new Step[]
             {
-                new(Assessor, ("Lập lô theo tháng", "Create the monthly batch"), ("Chọn tháng quyết toán. Hồ sơ thiếu thông tin hành chính sẽ được liệt kê để sửa trước.", "Choose the settlement month. Records with missing administrative data are listed to be fixed first."), Insurance),
+                new(Assessor, ("Lập lô theo tháng", "Create the monthly batch"), ("Trang giám định liệt kê lỗi và cảnh báo trước khi lập lô. Còn lỗi thì không lập được lô; sửa hồ sơ rồi chọn tháng quyết toán.", "The page lists errors and warnings first. Errors block the batch; fix the records, then choose the settlement month."), Insurance),
                 new(Assessor, ("Xem trước và tải", "Preview and download"), ("Mở lô, xem nội dung đã giải mã, tải XML.", "Open the batch, view the decoded content and download the XML."), Insurance),
+                new(Assessor, ("Ghi và xử lý xuất toán", "Record and follow up rejections"), ("Ghi khoản bị từ chối kèm lý do, cập nhật khi giải trình xong. Việc gửi lên cổng giám định vẫn làm ngoài hệ thống.", "Record rejected amounts with reasons and update them after your explanation. Submitting to the insurance portal is still done outside the system."), Rejections),
                 new(Assessor, ("Sửa hồ sơ đã nằm trong lô", "Correct a record already in a batch"), ("Gỡ lô, sau đó thu ngân mở khóa hồ sơ (ghi lý do), sửa rồi quyết toán lại và lập lô mới.", "Remove the batch, then the cashier unlocks the encounter (with a reason), correct it, settle again and create a new batch."), Insurance, Billing),
             }),
 
@@ -169,11 +181,66 @@ public static partial class HelpContent
             ("Mọi lần xem, sửa, ký đều để lại dấu vết.", "Every view, edit and signature leaves a trace."),
             new Step[]
             {
-                new(Doctor, ("Ký xác nhận", "Sign"), ("Hồ sơ đã kết thúc khám / ra viện, có chẩn đoán chính, không còn chỉ định chờ kết quả. Đây không phải chữ ký số có chứng thư CA.", "The record must be finished, have a primary diagnosis and no pending results. This is not a CA-certified digital signature."), Exam, Inpatient),
+                new(Doctor, ("Ký xác nhận", "Sign"), ("Hồ sơ đã kết thúc khám / ra viện, có chẩn đoán chính, không còn chỉ định chờ kết quả. Đơn vị cấu hình chứng thư số thì chữ ký có kèm ký số của đơn vị; chưa hỗ trợ ký số riêng từng bác sĩ bằng token.", "The record must be finished, have a primary diagnosis and no pending results. With a hospital certificate configured a digital signature of the organisation is added; per-doctor token signing is not supported."), Exam, Inpatient),
                 new(Doctor, ("Sửa sau khi ký", "Edit after signing"), ("Hủy chữ ký (ghi lý do; chỉ người ký hoặc ban giám đốc / quản trị), sửa, ký lại. Lịch sử sửa đổi lưu giá trị cũ → mới.", "Revoke with a reason (signer or management only), edit, sign again. The change history keeps old → new values."), Exam),
                 new(Reception, ("Đồng ý xử lý dữ liệu", "Data consent"), ("Ghi nhận đồng ý hoặc rút đồng ý ở trang bệnh nhân.", "Record consent or withdrawal on the patient page."), Patients),
                 new(Doctor, ("Truy cập khẩn cấp", "Emergency access"), ("Bác sĩ, điều dưỡng chỉ mở bệnh án trong phạm vi khoa mình. Ngoài phạm vi phải ghi lý do, hiệu lực 12 giờ.", "Doctors and nurses open only records within their department. Outside it they must state a reason; access lasts 12 hours."), Exam),
                 new(Manager, ("Rà soát nhật ký", "Review the logs"), ("Kiểm tra định kỳ truy cập khẩn cấp và thao tác bất thường.", "Regularly review emergency access and unusual actions."), Audit),
+            }),
+
+        new("y-lenh-bieu-mau", ("Chăm sóc nội trú: thực hiện y lệnh và biểu mẫu bệnh án", "Inpatient care: medication administration and record forms"),
+            ("Từ lúc khoa Dược cấp y lệnh đến khi điều dưỡng cho người bệnh dùng thuốc và hoàn thiện giấy tờ.", "From pharmacy dispensing to the nurse giving the drug and completing the paperwork."),
+            ("Mỗi lần dùng thuốc được ghi đúng người, không vượt số đã cấp; biểu mẫu nằm trong bệnh án.", "Every dose is recorded against the right patient, never beyond what was dispensed; forms are part of the record."),
+            new Step[]
+            {
+                new(Nurse, ("In vòng tay", "Print the wristband"), ("Mở bệnh án nội trú, bấm Vòng tay và in. Mã QR chứa mã bệnh nhân.", "Open the inpatient record, press Wristband and print. The QR code holds the patient code."), Inpatient),
+                new(Nurse, ("Thực hiện y lệnh", "Give the medication"), ("Bấm Thực hiện y lệnh, quét vòng tay (hoặc gõ mã bệnh nhân), ghi số lượng. Người bệnh từ chối hoặc hoãn thì phải ghi lý do. Chỉ ghi được thuốc khoa Dược đã cấp.", "Press Medication administration, scan the wristband (or type the patient code) and enter the quantity. Refused or held doses need a reason. Only dispensed drugs can be recorded."), Inpatient),
+                new(Doctor, ("Lập biểu mẫu", "Complete record forms"), ("Bấm Biểu mẫu: phiếu chăm sóc, hội chẩn, khám trước gây mê, cam đoan, chuyển viện, nghỉ hưởng BHXH, chứng sinh, báo tử, báo cáo ADR. In để ký tay. Đây là mẫu của hệ thống, cần đối chiếu mẫu chính thức của Bộ Y tế.", "Press Record forms: care sheet, consultation, pre-anaesthesia, consent, referral, sick leave, birth, death and ADR report. Print for signature. These are system templates; check them against official Ministry of Health forms."), Inpatient, Exam),
+                new(Doctor, ("Ký bệnh án", "Sign the record"), ("Ký xác nhận khóa cả biểu mẫu và nhật ký thực hiện y lệnh. Nếu đơn vị đã cấu hình chứng thư thì bản ghi được ký số kèm theo.", "Signing locks the forms and the administration log too. If the hospital has configured a certificate, a digital signature is added."), Exam, Inpatient),
+            }),
+
+        new("du-tru-khoa", ("Dự trù, cấp và hoàn trả thuốc của khoa", "Department requisitions, issue and returns"),
+            ("Khoa lĩnh thuốc, vật tư cho tủ trực; khoa Dược cấp theo lô và nhận lại phần thừa.", "A department requests drugs for its cabinet; pharmacy issues by lot and takes back the rest."),
+            ("Tồn kho đúng theo từng lô, thuốc kiểm soát đặc biệt có sổ theo dõi.", "Stock stays correct lot by lot and controlled drugs have a register."),
+            new Step[]
+            {
+                new(Nurse, ("Lập phiếu dự trù", "Raise a requisition"), ("Chọn thuốc và số lượng rồi Gửi khoa Dược.", "Choose drugs and quantities, then send to pharmacy."), Requisition),
+                new(Pharmacist, ("Cấp hoặc từ chối", "Issue or reject"), ("Chọn kho xuất; hệ thống lấy lô hết hạn trước. Từ chối phải ghi lý do.", "Choose the store; lots expiring first are taken first. Rejection needs a reason."), Requisition),
+                new(Nurse, ("Hoàn trả phần thừa", "Return the surplus"), ("Mở phiếu đã cấp, nhập số trả theo từng lô. Không trả quá số đã cấp còn lại.", "Open the issued requisition and enter returns per lot, never more than what is still out."), Requisition),
+                new(Pharmacist, ("Đối chiếu sổ", "Check the registers"), ("Xem báo cáo nhập – xuất – tồn và sổ thuốc kiểm soát đặc biệt.", "Review the stock movement report and the controlled drug register."), StockBalance, Controlled),
+            }),
+
+        new("ca-thu-ngan", ("Ca thu ngân và đối chiếu tiền", "Cashier shifts and reconciliation"),
+            ("Mỗi thu ngân nhận ca, thu, rồi chốt ca đối chiếu tiền mặt với sổ.", "Each cashier opens a shift, takes payments and closes it against the counted cash."),
+            ("Chênh lệch được ghi lý do; tiền chuyển khoản, thẻ được xác nhận đã về.", "Differences are explained; transfer and card money is confirmed received."),
+            new Step[]
+            {
+                new(Cashier, ("Mở ca", "Open a shift"), ("Nhập tiền mặt đầu ca.", "Enter the opening cash."), Shift),
+                new(Cashier, ("Thu và ghi số hóa đơn", "Collect and note the invoice"), ("Thu như thường lệ; trên phiếu thu ghi số hóa đơn điện tử đã phát hành ở phần mềm hóa đơn. Hệ thống không tự phát hành hóa đơn.", "Collect as usual; on the receipt note the e-invoice number issued in your invoicing software. The system does not issue invoices."), Billing),
+                new(Cashier, ("Chốt ca", "Close the shift"), ("Đếm tiền, nhập số đếm được; lệch thì phải ghi lý do.", "Count the cash and enter it; any difference needs a note."), Shift),
+                new(Manager, ("Đối chiếu sao kê", "Reconcile with the bank"), ("So sao kê ngân hàng và đánh dấu khoản đã về.", "Compare with the bank statement and tick the money received."), Reconcile),
+            }),
+
+        new("luu-tru-gop-ho-so", ("Lưu trữ bệnh án và gộp hồ sơ trùng", "Record archive and merging duplicates"),
+            ("Việc của phòng kế hoạch tổng hợp sau khi người bệnh ra viện.", "Planning department work after discharge."),
+            ("Biết bệnh án giấy đang ở đâu, ai đang mượn; mỗi người bệnh chỉ còn một hồ sơ.", "You know where each paper record is and who has it; each patient has one file."),
+            new Step[]
+            {
+                new(Manager, ("Lưu kho", "Archive"), ("Hồ sơ đã thanh toán: nhập vị trí kệ / hộp để cấp số lưu.", "For paid encounters enter the shelf / box to get an archive number."), Archive),
+                new(Manager, ("Cho mượn, nhận trả", "Lend and receive back"), ("Ghi người mượn, mục đích, hạn trả; quá hạn được đánh dấu.", "Record borrower, purpose and due date; overdue loans are flagged."), Archive),
+                new(Manager, ("Gộp hồ sơ trùng", "Merge duplicate patients"), ("Xem danh sách nghi trùng, đối chiếu kỹ hai hồ sơ rồi gộp, ghi cách xác minh. Không hoàn tác được.", "Check the suspected list, compare both files carefully, then merge and state how you verified. It cannot be undone."), Merge),
+                new(Manager, ("Tổng hợp số liệu", "Summarise"), ("Bệnh tật theo chương ICD-10 và kết quả điều trị. Không phải biểu mẫu báo cáo của Bộ Y tế.", "Diseases by ICD-10 chapter and outcomes. Not a Ministry of Health report form."), Planning),
+            }),
+
+        new("danh-muc-bao-mat", ("Triển khai: nạp danh mục và bảo mật", "Go-live: importing catalogues and security"),
+            ("Chuẩn bị dữ liệu danh mục và các lớp bảo vệ trước khi vận hành thật.", "Prepare catalogue data and protections before real use."),
+            ("Danh mục và giá đúng ngày hiệu lực; tài khoản và bản sao lưu được bảo vệ.", "Catalogues and prices take effect on the right date; accounts and backups are protected."),
+            new Step[]
+            {
+                new(Manager, ("Nạp danh mục", "Import catalogues"), ("Tải tệp mẫu, điền, xem trước rồi nạp. Còn một dòng lỗi thì không nạp dòng nào. Giá có effective_date trong tương lai chờ tới ngày mới áp.", "Download a template, fill it, preview and import. One bad row blocks the whole file. Prices with a future effective_date wait until that day."), CatalogImport),
+                new(Manager, ("Bật xác thực 2 lớp", "Turn on two-factor sign-in"), ("Mỗi người tự bật bằng ứng dụng Authenticator. Mất điện thoại thì quản trị gỡ ở trang Người dùng.", "Each user turns it on with an authenticator app. If the phone is lost, an administrator removes it on the Users page."), TwoFactor, Users),
+                new(Manager, ("Mã hóa bản sao lưu", "Encrypt backups"), ("Đặt HIS_BACKUP_PASSPHRASE và HIS_BACKUP_COPY_DIR trong .env (việc của người quản trị máy chủ). Cất mật khẩu ở nơi khác máy chủ: mất mật khẩu là mất bản sao lưu.", "Set HIS_BACKUP_PASSPHRASE and HIS_BACKUP_COPY_DIR in .env (server administrator). Keep the passphrase off the server: without it the backups are unreadable.")),
+                new(Manager, ("Cấu hình ký số", "Configure signing"), ("Đặt tệp chứng thư .pfx vào thư mục certs và khai báo trong .env. Chưa hỗ trợ USB token hay ký số từ xa.", "Put the .pfx certificate in the certs folder and set it in .env. USB tokens and remote signing are not supported.")),
             }),
 
         new("quan-tri", ("Quản trị, danh mục và báo cáo", "Administration, catalogs and reports"),

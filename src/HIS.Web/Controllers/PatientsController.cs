@@ -15,11 +15,12 @@ public class PatientsController : Controller
     private readonly HisDbContext _db;
     private readonly ReceptionService _reception;
     private readonly AuditService _audit;
-    public PatientsController(HisDbContext db, ReceptionService reception, AuditService audit) { _db = db; _reception = reception; _audit = audit; }
+    private readonly EncounterAccessService _access;
+    public PatientsController(HisDbContext db, ReceptionService reception, AuditService audit, EncounterAccessService access) { _db = db; _reception = reception; _audit = audit; _access = access; }
 
     public static IQueryable<Patient> Filter(HisDbContext db, string? q)
     {
-        var query = db.Patients.AsQueryable();
+        var query = db.Patients.Where(p => p.MergedIntoId == null);
         if (!string.IsNullOrWhiteSpace(q))
         {
             var k = q.Trim();
@@ -43,8 +44,10 @@ public class PatientsController : Controller
     {
         var p = await _db.Patients.FindAsync(id);
         if (p == null) return NotFound();
+        if (p.MergedIntoId != null) return RedirectToAction(nameof(Details), new { id = p.MergedIntoId });
         ViewBag.Encounters = await _db.Encounters.Include(e => e.MainIcd).Include(e => e.Department).Include(e => e.Doctor)
             .Where(e => e.PatientId == id).OrderByDescending(e => e.ReceivedAt).ToListAsync();
+        ViewBag.Hidden = await _access.HiddenAsync(User, ((List<Encounter>)ViewBag.Encounters).Select(e => e.Id));
         ViewBag.Audit = User.InAny(AppRoles.Managers)
             ? await _db.AuditLogs.Where(a => a.PatientId == id).OrderByDescending(a => a.At).Take(50).ToListAsync()
             : new List<AuditLog>();
