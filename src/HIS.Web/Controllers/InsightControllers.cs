@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -67,16 +68,16 @@ public class DashboardController : Controller
             Days = days,
             Tiles = new()
             {
-                new("Lượt khám hôm nay", perDay.GetValueOrDefault(today).ToString("N0"), $"{encounters.Count:N0} lượt trong {days} ngày"),
-                new("Thực thu hôm nay", money.GetValueOrDefault(today).ToMoney() + " đ", $"{money.Values.Sum().ToMoney()} đ trong {days} ngày"),
-                new("Công suất giường", totalBeds == 0 ? "–" : $"{100.0 * usedBeds / totalBeds:0}%", $"{usedBeds}/{totalBeds} giường"),
-                new("Chờ khám (trung vị)", Minutes(waits), "Từ tiếp đón đến bắt đầu khám"),
-                new("Trả xét nghiệm (trung vị)", Minutes(turnaround), "Từ chỉ định đến có kết quả"),
+                new(L("Lượt khám hôm nay"), perDay.GetValueOrDefault(today).ToString("N0"), L("{0:N0} lượt trong {1} ngày", encounters.Count, days)),
+                new(L("Thực thu hôm nay"), money.GetValueOrDefault(today).ToMoney() + " " + L("đ"), L("{0} đ trong {1} ngày", money.Values.Sum().ToMoney(), days)),
+                new(L("Công suất giường"), totalBeds == 0 ? "–" : $"{100.0 * usedBeds / totalBeds:0}%", L("{0}/{1} giường", usedBeds, totalBeds)),
+                new(L("Chờ khám (trung vị)"), Minutes(waits), L("Từ tiếp đón đến bắt đầu khám")),
+                new(L("Trả xét nghiệm (trung vị)"), Minutes(turnaround), L("Từ chỉ định đến có kết quả")),
             },
-            Encounters = new("Lượt tiếp đón theo ngày", "lượt", dates.Select(d => new ChartPoint(d.ToString("dd/MM"), perDay.GetValueOrDefault(d), perDay.GetValueOrDefault(d).ToString("N0"))).ToList()),
-            Revenue = new("Thực thu theo ngày (thu − hoàn)", "đ", dates.Select(d => new ChartPoint(d.ToString("dd/MM"), money.GetValueOrDefault(d), money.GetValueOrDefault(d).ToMoney())).ToList()),
-            Occupancy = new("Công suất giường hiện tại theo khoa", "%", occupancy),
-            Diagnoses = new($"Bệnh chính thường gặp ({days} ngày)", "lượt", icdIds.Select(x => new ChartPoint($"{icds[x.Id].Code} {icds[x.Id].Name}", x.Count, x.Count.ToString("N0"))).ToList()),
+            Encounters = new(L("Lượt tiếp đón theo ngày"), L("lượt"), dates.Select(d => new ChartPoint(d.ToString("dd/MM"), perDay.GetValueOrDefault(d), perDay.GetValueOrDefault(d).ToString("N0"))).ToList()),
+            Revenue = new(L("Thực thu theo ngày (thu − hoàn)"), L("đ"), dates.Select(d => new ChartPoint(d.ToString("dd/MM"), money.GetValueOrDefault(d), money.GetValueOrDefault(d).ToMoney())).ToList()),
+            Occupancy = new(L("Công suất giường hiện tại theo khoa"), "%", occupancy),
+            Diagnoses = new(L("Bệnh chính thường gặp ({0} ngày)", days), L("lượt"), icdIds.Select(x => new ChartPoint($"{icds[x.Id].Code} {icds[x.Id].Name}", x.Count, x.Count.ToString("N0"))).ToList()),
         });
     }
 
@@ -85,7 +86,7 @@ public class DashboardController : Controller
         if (values.Count == 0) return "–";
         values.Sort();
         var median = (values[(values.Count - 1) / 2] + values[values.Count / 2]) / 2;
-        return median < 90 ? $"{median:0} phút" : $"{median / 60:0.#} giờ";
+        return median < 90 ? L("{0:0} phút", median) : L("{0:0.#} giờ", median / 60);
     }
 }
 
@@ -100,9 +101,9 @@ public class AiController : Controller
 
     private async Task<Encounter> GetAsync(int id)
     {
-        var enc = await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        var enc = await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         if (!await _ai.HasConsentAsync(enc.PatientId))
-            throw new BusinessException("Người bệnh chưa đồng ý xử lý dữ liệu cá nhân (ghi nhận tại trang bệnh nhân).");
+            throw new BusinessException(L("Người bệnh chưa đồng ý xử lý dữ liệu cá nhân (ghi nhận tại trang bệnh nhân)."));
         return enc;
     }
 

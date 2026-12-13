@@ -1,29 +1,29 @@
 @model List<Appointment>
 @{
-    ViewData["Title"] = "Lịch hẹn khám";
+    ViewData["Title"] = L("Lịch hẹn khám");
     var date = (DateTime)ViewBag.Date;
     var rooms = (List<Room>)ViewBag.Rooms;
     var patient = ViewBag.Patient as Patient;
 }
-<div class="card mb-3"><div class="card-header">Đặt lịch hẹn</div><div class="card-body">
+<div class="card mb-3"><div class="card-header">@L("Đặt lịch hẹn")</div><div class="card-body">
     <form asp-action="Book" method="post" class="row g-2 align-items-end">
         <input type="hidden" name="patientId" value="@patient?.Id" />
-        <div class="col-md-3"><label class="form-label">Họ tên</label><input name="fullName" class="form-control" value="@patient?.FullName" readonly="@(patient != null)" required maxlength="150" /></div>
-        <div class="col-md-2"><label class="form-label">Điện thoại</label><input name="phone" class="form-control" value="@patient?.Phone" required maxlength="20" /></div>
-        <div class="col-md-2"><label class="form-label">Phòng khám</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
-        <div class="col-md-2"><label class="form-label">Giờ hẹn</label><input name="scheduledAt" type="datetime-local" class="form-control" required /></div>
-        <div class="col-md-2"><label class="form-label">Lý do</label><input name="reason" class="form-control" maxlength="500" /></div>
-        <div class="col-md-1"><button class="btn btn-primary w-100">Đặt</button></div>
+        <div class="col-md-3"><label class="form-label">@L("Họ tên")</label><input name="fullName" class="form-control" value="@patient?.FullName" readonly="@(patient != null)" required maxlength="150" /></div>
+        <div class="col-md-2"><label class="form-label">@L("Điện thoại")</label><input name="phone" class="form-control" value="@patient?.Phone" required maxlength="20" /></div>
+        <div class="col-md-2"><label class="form-label">@L("Phòng khám")</label><select name="roomId" class="form-select">@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
+        <div class="col-md-2"><label class="form-label">@L("Giờ hẹn")</label><input name="scheduledAt" type="datetime-local" class="form-control" required /></div>
+        <div class="col-md-2"><label class="form-label">@L("Lý do")</label><input name="reason" class="form-control" maxlength="500" /></div>
+        <div class="col-md-1"><button class="btn btn-primary w-100">@L("Đặt")</button></div>
     </form>
-    @if (patient != null) { <div class="small mt-2">Đặt cho hồ sơ @patient.Code. <a asp-action="Index">Đặt cho người khác</a></div> }
+    @if (patient != null) { <div class="small mt-2">@L("Đặt cho hồ sơ") @patient.Code. <a asp-action="Index">@L("Đặt cho người khác")</a></div> }
 </div></div>
 <form class="toolbar" method="get">
     <input type="date" name="date" value="@date.Iso()" class="form-control" style="max-width:200px" onchange="this.form.submit()" />
-    <a class="btn btn-outline-secondary ms-auto" asp-controller="Queue" asp-action="Display" target="_blank">Mở màn hình gọi số</a>
+    <a class="btn btn-outline-secondary ms-auto" asp-controller="Queue" asp-action="Display" target="_blank">@L("Mở màn hình gọi số")</a>
 </form>
 <div class="card"><div class="table-responsive">
     <table class="table table-hover mb-0">
-        <thead><tr><th>Giờ</th><th>Số hẹn</th><th>Người bệnh</th><th>Điện thoại</th><th>Phòng</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>@L("Giờ")</th><th>@L("Số hẹn")</th><th>@L("Người bệnh")</th><th>@L("Điện thoại")</th><th>@L("Phòng")</th><th>@L("Lý do")</th><th>@L("Trạng thái")</th><th></th></tr></thead>
         <tbody>
         @foreach (var a in Model)
         {
@@ -32,20 +32,20 @@
                 <td class="fw-bold">@a.ScheduledAt.ToTime()</td><td>@a.Number</td>
                 <td>@a.FullName @if (a.Patient != null) { <small class="text-muted">· @a.Patient.Code</small> }</td>
                 <td>@a.Phone.Mask(3)</td><td>@a.Room!.Name</td><td class="small">@a.Reason</td>
-                <td><span class="badge @(a.Status == AppointmentStatus.Arrived ? "text-bg-success" : a.Status == AppointmentStatus.Cancelled ? "text-bg-dark" : missed ? "text-bg-danger" : "text-bg-secondary")">@(missed ? "Không đến" : a.Status.GetDisplayName())</span>
+                <td><span class="badge @(a.Status == AppointmentStatus.Arrived ? "text-bg-success" : a.Status == AppointmentStatus.Cancelled ? "text-bg-dark" : missed ? "text-bg-danger" : "text-bg-secondary")">@(missed ? L("Không đến") : a.Status.GetDisplayName())</span>
                     @if (a.Encounter != null) { <small class="text-muted">@a.Encounter.Number</small> } <small class="text-muted">@a.CancelReason</small></td>
                 <td class="text-end text-nowrap">
                     @if (a.Status == AppointmentStatus.Booked)
                     {
-                        <a class="btn btn-sm btn-primary" asp-controller="Reception" asp-action="Create" asp-route-appointmentId="@a.Id">Tiếp đón</a>
-                        <form asp-action="Cancel" method="post" class="d-inline" data-confirm="Hủy lịch hẹn @a.Number?">
-                            <input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="date" value="@date.Iso()" /><button class="btn btn-sm btn-outline-danger">Hủy</button>
+                        <a class="btn btn-sm btn-primary" asp-controller="Reception" asp-action="Create" asp-route-appointmentId="@a.Id">@L("Tiếp đón")</a>
+                        <form asp-action="Cancel" method="post" class="d-inline" data-confirm="@L("Hủy lịch hẹn") @a.Number?">
+                            <input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="date" value="@date.Iso()" /><button class="btn btn-sm btn-outline-danger">@L("Hủy")</button>
                         </form>
                     }
                 </td>
             </tr>
         }
-        @if (!Model.Any()) { <tr><td colspan="8" class="text-muted text-center py-4">Không có lịch hẹn trong ngày.</td></tr> }
+        @if (!Model.Any()) { <tr><td colspan="8" class="text-muted text-center py-4">@L("Không có lịch hẹn trong ngày.")</td></tr> }
         </tbody>
     </table>
 </div></div>

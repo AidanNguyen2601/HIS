@@ -5,6 +5,7 @@
     const root = document.documentElement;
     const KEY = 'his.ui.' + (root.getAttribute('data-user') || '0');
     const narrow = window.matchMedia('(max-width: 991.98px)');
+    const tr = (vi, en) => root.lang === 'en' ? en : vi;
 
     const DEFAULTS = {
         pos: 'left', hidden: false, mini: false, accordion: false, closed: [],
@@ -12,13 +13,13 @@
         fontSize: '14', font: 'segoe'
     };
     const PRESETS = [
-        { name: 'Xanh dương', accent: '#1d5fd1', menuBg: '#10213d', menuFg: '#d3dcef' },
-        { name: 'Xanh ngọc', accent: '#0d9488', menuBg: '#0f2f2c', menuFg: '#d1ece8' },
-        { name: 'Xanh lá', accent: '#15803d', menuBg: '#14291c', menuFg: '#d5ead9' },
-        { name: 'Tím', accent: '#7c3aed', menuBg: '#221a3d', menuFg: '#ddd6f3' },
-        { name: 'Đỏ đô', accent: '#b91c1c', menuBg: '#3b1216', menuFg: '#f4dada' },
-        { name: 'Than chì', accent: '#475569', menuBg: '#1f2937', menuFg: '#e5e7eb' },
-        { name: 'Sáng', accent: '#1d5fd1', menuBg: '#ffffff', menuFg: '#334155' }
+        { name: tr('Xanh dương', 'Blue'), accent: '#1d5fd1', menuBg: '#10213d', menuFg: '#d3dcef' },
+        { name: tr('Xanh ngọc', 'Teal'), accent: '#0d9488', menuBg: '#0f2f2c', menuFg: '#d1ece8' },
+        { name: tr('Xanh lá', 'Green'), accent: '#15803d', menuBg: '#14291c', menuFg: '#d5ead9' },
+        { name: tr('Tím', 'Purple'), accent: '#7c3aed', menuBg: '#221a3d', menuFg: '#ddd6f3' },
+        { name: tr('Đỏ đô', 'Maroon'), accent: '#b91c1c', menuBg: '#3b1216', menuFg: '#f4dada' },
+        { name: tr('Than chì', 'Graphite'), accent: '#475569', menuBg: '#1f2937', menuFg: '#e5e7eb' },
+        { name: tr('Sáng', 'Light'), accent: '#1d5fd1', menuBg: '#ffffff', menuFg: '#334155' }
     ];
     const FONTS = {
         segoe: '"Segoe UI", Roboto, Arial, sans-serif',

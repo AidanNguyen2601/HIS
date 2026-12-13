@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using HIS.Web.Data;
@@ -20,23 +21,23 @@ public class AppointmentService
     {
         if (patientId.HasValue)
         {
-            var p = await _db.Patients.FindAsync(patientId.Value) ?? throw new BusinessException("Không tìm thấy bệnh nhân.");
+            var p = await _db.Patients.FindAsync(patientId.Value) ?? throw new BusinessException(L("Không tìm thấy bệnh nhân."));
             fullName = p.FullName;
             phone = string.IsNullOrWhiteSpace(phone) ? p.Phone : phone;
         }
-        if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(phone)) throw new BusinessException("Nhập họ tên và số điện thoại.");
-        if (at <= DateTime.Now) throw new BusinessException("Giờ hẹn phải ở tương lai.");
-        if (!await _db.Rooms.AnyAsync(r => r.Id == roomId && r.Type == RoomType.Clinic && r.IsActive)) throw new BusinessException("Chọn phòng khám.");
+        if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(phone)) throw new BusinessException(L("Nhập họ tên và số điện thoại."));
+        if (at <= DateTime.Now) throw new BusinessException(L("Giờ hẹn phải ở tương lai."));
+        if (!await _db.Rooms.AnyAsync(r => r.Id == roomId && r.Type == RoomType.Clinic && r.IsActive)) throw new BusinessException(L("Chọn phòng khám."));
         phone = phone.Trim();
         var day = at.Date;
         await _db.LockAsync($"slot:{roomId}");
         if (await _db.Appointments.AnyAsync(a => a.Phone == phone && a.FullName == fullName.Trim().ToUpper() && a.Status == AppointmentStatus.Booked && a.ScheduledAt >= day && a.ScheduledAt < day.AddDays(1)))
-            throw new BusinessException("Người bệnh đã có lịch hẹn trong ngày này.");
+            throw new BusinessException(L("Người bệnh đã có lịch hẹn trong ngày này."));
         var minutes = Math.Max(5, _cfg.AppointmentSlotMinutes);
         var slot = day.AddMinutes((int)at.TimeOfDay.TotalMinutes / minutes * minutes);
         var booked = await _db.Appointments.CountAsync(a => a.RoomId == roomId && a.Status != AppointmentStatus.Cancelled && a.ScheduledAt >= slot && a.ScheduledAt < slot.AddMinutes(minutes));
         if (booked >= _cfg.AppointmentSlotCapacity)
-            throw new BusinessException($"Khung {slot:HH:mm}–{slot.AddMinutes(minutes):HH:mm} đã đủ {_cfg.AppointmentSlotCapacity} lịch hẹn, chọn giờ khác.");
+            throw new BusinessException(L("Khung {0:HH:mm}–{1:HH:mm} đã đủ {2} lịch hẹn, chọn giờ khác.", slot, slot.AddMinutes(minutes), _cfg.AppointmentSlotCapacity));
         var a = new Appointment
         {
             Number = await DocNumbers.NextAsync(_db, _db.Appointments.Select(x => x.Number), "LH", DateTime.Now), PatientId = patientId,
@@ -49,8 +50,8 @@ public class AppointmentService
 
     public async Task CancelAsync(int id, string? reason)
     {
-        var a = await _db.Appointments.FindAsync(id) ?? throw new BusinessException("Không tìm thấy lịch hẹn.");
-        if (a.Status != AppointmentStatus.Booked) throw new BusinessException("Chỉ hủy được lịch hẹn chưa đến.");
+        var a = await _db.Appointments.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy lịch hẹn."));
+        if (a.Status != AppointmentStatus.Booked) throw new BusinessException(L("Chỉ hủy được lịch hẹn chưa đến."));
         a.Status = AppointmentStatus.Cancelled; a.CancelReason = reason;
         await _db.SaveChangesAsync();
     }
@@ -88,13 +89,13 @@ public class SurgeryService
 
     public async Task<Surgery> ScheduleAsync(int orderItemId, int roomId, DateTime at, int minutes, string? anesthesia, string? preDiagnosis, IReadOnlyCollection<SurgeryMemberInput> members)
     {
-        var item = await Unscheduled().FirstOrDefaultAsync(i => i.Id == orderItemId) ?? throw new BusinessException("Chỉ định không còn chờ lên lịch.");
-        if (!await _db.Rooms.AnyAsync(r => r.Id == roomId && r.Type == RoomType.Operating && r.IsActive)) throw new BusinessException("Chọn phòng mổ / phòng thủ thuật.");
-        if (at < DateTime.Today) throw new BusinessException("Thời gian mổ không được trước hôm nay.");
-        if (minutes is < 5 or > 1440) throw new BusinessException("Thời lượng từ 5 đến 1440 phút.");
+        var item = await Unscheduled().FirstOrDefaultAsync(i => i.Id == orderItemId) ?? throw new BusinessException(L("Chỉ định không còn chờ lên lịch."));
+        if (!await _db.Rooms.AnyAsync(r => r.Id == roomId && r.Type == RoomType.Operating && r.IsActive)) throw new BusinessException(L("Chọn phòng mổ / phòng thủ thuật."));
+        if (at < DateTime.Today) throw new BusinessException(L("Thời gian mổ không được trước hôm nay."));
+        if (minutes is < 5 or > 1440) throw new BusinessException(L("Thời lượng từ 5 đến 1440 phút."));
         var team = members.Where(m => m.UserId > 0).ToList();
-        if (team.Count(m => m.Role == SurgeryRole.Surgeon) != 1) throw new BusinessException("Chọn đúng một phẫu thuật viên chính.");
-        if (team.Select(m => m.UserId).Distinct().Count() != team.Count) throw new BusinessException("Một người không thể giữ hai vai trò trong cùng ca.");
+        if (team.Count(m => m.Role == SurgeryRole.Surgeon) != 1) throw new BusinessException(L("Chọn đúng một phẫu thuật viên chính."));
+        if (team.Select(m => m.UserId).Distinct().Count() != team.Count) throw new BusinessException(L("Một người không thể giữ hai vai trò trong cùng ca."));
 
         // Trùng phòng hoặc trùng người trong khoảng thời gian giao nhau
         await _db.LockAsync("surgery");
@@ -103,9 +104,9 @@ public class SurgeryService
             .Where(s => (s.Status == SurgeryStatus.Scheduled || s.Status == SurgeryStatus.InProgress) && s.ScheduledAt > at.AddDays(-1) && s.ScheduledAt < end).ToListAsync();
         foreach (var s in near.Where(s => s.ScheduledAt.AddMinutes(s.DurationMinutes) > at))
         {
-            if (s.OperatingRoomId == roomId) throw new BusinessException($"Phòng đã có ca lúc {s.ScheduledAt:HH:mm dd/MM}.");
+            if (s.OperatingRoomId == roomId) throw new BusinessException(L("Phòng đã có ca lúc {0:HH:mm dd/MM}.", s.ScheduledAt));
             var busy = s.Members.FirstOrDefault(m => team.Any(t => t.UserId == m.UserId));
-            if (busy != null) throw new BusinessException($"{busy.User!.DisplayName} đã có ca lúc {s.ScheduledAt:HH:mm dd/MM}.");
+            if (busy != null) throw new BusinessException(L("{0} đã có ca lúc {1:HH:mm dd/MM}.", busy.User!.DisplayName, s.ScheduledAt));
         }
 
         var surgery = new Surgery
@@ -122,12 +123,12 @@ public class SurgeryService
 
     private async Task<Surgery> LoadAsync(int id) =>
         await _db.Surgeries.Include(s => s.Encounter).Include(s => s.ServiceOrderItem).Include(s => s.Members)
-            .FirstOrDefaultAsync(s => s.Id == id) ?? throw new BusinessException("Không tìm thấy ca phẫu thuật.");
+            .FirstOrDefaultAsync(s => s.Id == id) ?? throw new BusinessException(L("Không tìm thấy ca phẫu thuật."));
 
     public async Task StartAsync(int id)
     {
         var s = await LoadAsync(id);
-        if (s.Status != SurgeryStatus.Scheduled) throw new BusinessException("Ca không ở trạng thái chờ thực hiện.");
+        if (s.Status != SurgeryStatus.Scheduled) throw new BusinessException(L("Ca không ở trạng thái chờ thực hiện."));
         // Kiểm tra đóng tiền và chuyển chỉ định sang "Đang thực hiện"
         await _paraclinical.StartAsync(s.ServiceOrderItem!, s.Encounter!);
         s.Status = SurgeryStatus.InProgress; s.StartedAt = DateTime.Now;
@@ -137,8 +138,8 @@ public class SurgeryService
     public async Task CompleteAsync(int id, string? postDiagnosis, string? report, string? complications, string? anesthesia)
     {
         var s = await LoadAsync(id);
-        if (s.Status != SurgeryStatus.InProgress) throw new BusinessException("Bắt đầu ca trước khi hoàn thành.");
-        if (string.IsNullOrWhiteSpace(postDiagnosis) || string.IsNullOrWhiteSpace(report)) throw new BusinessException("Nhập chẩn đoán sau mổ và tường trình.");
+        if (s.Status != SurgeryStatus.InProgress) throw new BusinessException(L("Bắt đầu ca trước khi hoàn thành."));
+        if (string.IsNullOrWhiteSpace(postDiagnosis) || string.IsNullOrWhiteSpace(report)) throw new BusinessException(L("Nhập chẩn đoán sau mổ và tường trình."));
         var now = DateTime.Now;
         s.Status = SurgeryStatus.Completed; s.EndedAt = now; s.PostDiagnosis = postDiagnosis; s.Report = report; s.Complications = complications; s.AnesthesiaMethod = anesthesia;
         var item = s.ServiceOrderItem!;
@@ -152,7 +153,7 @@ public class SurgeryService
     public async Task CancelAsync(int id)
     {
         var s = await LoadAsync(id);
-        if (s.Status != SurgeryStatus.Scheduled) throw new BusinessException("Chỉ hủy được ca chưa bắt đầu.");
+        if (s.Status != SurgeryStatus.Scheduled) throw new BusinessException(L("Chỉ hủy được ca chưa bắt đầu."));
         s.Status = SurgeryStatus.Cancelled;
         await _db.SaveChangesAsync();
     }
@@ -173,12 +174,12 @@ public class SupplyService
     public async Task<StockTransaction> UseAsync(Encounter enc, int warehouseId, IReadOnlyCollection<QtyLineInput> lines)
     {
         ClinicalService.EnsureActive(enc);
-        var wh = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId && w.IsActive) ?? throw new BusinessException("Chọn kho xuất.");
+        var wh = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId && w.IsActive) ?? throw new BusinessException(L("Chọn kho xuất."));
         var items = lines.Where(l => l.Quantity > 0).GroupBy(l => l.DrugId).Select(g => new QtyLineInput(g.Key, g.Sum(x => x.Quantity))).ToList();
-        if (!items.Any()) throw new BusinessException("Nhập số lượng vật tư.");
+        if (!items.Any()) throw new BusinessException(L("Nhập số lượng vật tư."));
         var ids = items.Select(i => i.DrugId).ToList();
         var supplies = await _db.Drugs.Where(d => ids.Contains(d.Id) && d.IsSupply && d.IsActive).ToDictionaryAsync(d => d.Id);
-        if (supplies.Count != ids.Count) throw new BusinessException("Danh sách có mục không phải vật tư y tế.");
+        if (supplies.Count != ids.Count) throw new BusinessException(L("Danh sách có mục không phải vật tư y tế."));
 
         var now = DateTime.Now;
         var tx = await _pharmacy.IssueAsync(wh.Id, StockTxType.Consume, items.Select(i => (supplies[i.DrugId], i.Quantity)).ToList(), enc.Id, $"Vật tư cho hồ sơ {enc.Number}");
@@ -193,8 +194,8 @@ public class SupplyService
     {
         ChargeService.EnsureEditable(enc);
         var charges = await _db.Charges.Where(c => c.StockTransactionId == transactionId && c.EncounterId == enc.Id && !c.IsCancelled).ToListAsync();
-        if (!charges.Any()) throw new BusinessException("Phiếu đã hoàn trả hoặc không thuộc hồ sơ này.");
-        if (charges.Any(c => c.PrepaymentId != null)) throw new BusinessException("Vật tư đã thu tiền trước, hủy phiếu thu trước.");
+        if (!charges.Any()) throw new BusinessException(L("Phiếu đã hoàn trả hoặc không thuộc hồ sơ này."));
+        if (charges.Any(c => c.PrepaymentId != null)) throw new BusinessException(L("Vật tư đã thu tiền trước, hủy phiếu thu trước."));
         await _pharmacy.ReverseIssueAsync(transactionId);
         foreach (var c in charges) c.IsCancelled = true;
         await _db.SaveChangesAsync();

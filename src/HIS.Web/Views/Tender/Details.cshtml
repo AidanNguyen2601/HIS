@@ -1,15 +1,15 @@
 @model TenderContract
 @{
-    ViewData["Title"] = "Hợp đồng " + Model.Number;
+    ViewData["Title"] = L("Hợp đồng ") + Model.Number;
     var received = (Dictionary<int, decimal>)ViewBag.Received;
 }
 <div class="doc-head">
     <div><div class="fw-semibold">@Model.Supplier!.Name</div><div class="meta">@Model.DecisionNo · @Model.ValidFrom.ToDate() – @Model.ValidTo.ToDate()</div></div>
-    <form asp-action="Toggle" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-secondary">@(Model.IsActive ? "Ngừng áp dụng" : "Áp dụng lại")</button></form>
+    <form asp-action="Toggle" asp-route-id="@Model.Id" method="post"><button class="btn btn-sm btn-outline-secondary">@(Model.IsActive ? L("Ngừng áp dụng") : L("Áp dụng lại"))</button></form>
 </div>
 <div class="card"><div class="table-responsive">
     <table class="table mb-0">
-        <thead><tr><th>Mặt hàng</th><th class="num">Đơn giá thầu</th><th class="num">Số lượng thầu</th><th class="num">Đã nhập</th><th class="num">Còn lại</th><th style="width:20%">Tiến độ</th></tr></thead>
+        <thead><tr><th>@L("Mặt hàng")</th><th class="num">@L("Đơn giá thầu")</th><th class="num">@L("Số lượng thầu")</th><th class="num">@L("Đã nhập")</th><th class="num">@L("Còn lại")</th><th style="width:20%">@L("Tiến độ")</th></tr></thead>
         <tbody>
         @foreach (var i in Model.Items)
         {

@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -40,10 +41,10 @@ public class PharmacyController : Controller
     public async Task<IActionResult> Dispense(int id)
     {
         var rx = await _db.Prescriptions.Include(p => p.Encounter).Include(p => p.Items).ThenInclude(i => i.Drug).FirstOrDefaultAsync(p => p.Id == id)
-            ?? throw new BusinessException("Không tìm thấy đơn.");
+            ?? throw new BusinessException(L("Không tìm thấy đơn."));
         var tx = await _pharmacy.DispenseAsync(rx);
         await _audit.LogAsync("Cấp phát thuốc", "Prescription", rx.Id, rx.Encounter!.PatientId, $"{rx.Number} – phiếu {tx.Number}");
-        TempData["Success"] = $"Đã cấp phát {rx.Number} (phiếu xuất {tx.Number}).";
+        TempData["Success"] = L("Đã cấp phát {0} (phiếu xuất {1}).", rx.Number, tx.Number);
         return RedirectToAction(nameof(Index), new { type = rx.Type == PrescriptionType.Outpatient ? "out" : "in" });
     }
 
@@ -93,18 +94,18 @@ public class PharmacyController : Controller
     [HttpPost]
     public async Task<IActionResult> Adjust(int lotId, decimal counted, string? note)
     {
-        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException("Không tìm thấy lô.");
+        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException(L("Không tìm thấy lô."));
         await _pharmacy.AdjustAsync(lotId, counted, note);
-        TempData["Success"] = "Đã điều chỉnh tồn theo kiểm kê.";
+        TempData["Success"] = L("Đã điều chỉnh tồn theo kiểm kê.");
         return RedirectToAction(nameof(Lots), new { warehouseId = lot.WarehouseId, drugId = lot.DrugId });
     }
 
     [HttpPost]
     public async Task<IActionResult> DisposeLot(int lotId, string? note, string? back)
     {
-        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException("Không tìm thấy lô.");
+        var lot = await _db.DrugLots.FindAsync(lotId) ?? throw new BusinessException(L("Không tìm thấy lô."));
         await _pharmacy.DisposeAsync(lotId, note);
-        TempData["Success"] = $"Đã xuất hủy lô {lot.LotNo}.";
+        TempData["Success"] = L("Đã xuất hủy lô {0}.", lot.LotNo);
         return back == "expiry" ? RedirectToAction(nameof(Expiry)) : RedirectToAction(nameof(Lots), new { warehouseId = lot.WarehouseId, drugId = lot.DrugId });
     }
 
@@ -124,9 +125,9 @@ public class PharmacyController : Controller
         {
             var input = lines.Where(l => l.DrugId > 0 && l.Quantity > 0)
                 .Select(l => new ReceiptLineInput(l.DrugId, l.LotNo ?? "", l.ExpiryDate ?? DateTime.MinValue, l.Quantity, l.UnitCost)).ToList();
-            if (supplierId <= 0) throw new BusinessException("Chọn nhà cung cấp.");
+            if (supplierId <= 0) throw new BusinessException(L("Chọn nhà cung cấp."));
             var tx = await _pharmacy.ReceiveAsync(warehouseId, supplierId, invoiceNo, input, note);
-            TempData["Success"] = $"Đã nhập kho phiếu {tx.Number}.";
+            TempData["Success"] = L("Đã nhập kho phiếu {0}.", tx.Number);
             return RedirectToAction(nameof(Transaction), new { id = tx.Id });
         }
         catch (BusinessException ex)
@@ -154,7 +155,7 @@ public class PharmacyController : Controller
     public async Task<IActionResult> Transfer(int fromId, int toId, string? note, List<QtyLineForm> lines)
     {
         var tx = await _pharmacy.TransferAsync(fromId, toId, lines.Select(l => new QtyLineInput(l.DrugId, l.Quantity)).ToList(), note);
-        TempData["Success"] = $"Đã chuyển kho – phiếu {tx.Number}.";
+        TempData["Success"] = L("Đã chuyển kho – phiếu {0}.", tx.Number);
         return RedirectToAction(nameof(Transaction), new { id = tx.Id });
     }
 

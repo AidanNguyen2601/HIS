@@ -56,6 +56,10 @@ builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
 });
 
+// Nhãn trường, thông báo kiểm tra dữ liệu và danh sách enum dùng chung từ điển giao diện
+builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizerFactory, LangStringLocalizerFactory>();
+builder.Services.AddMvc().AddDataAnnotationsLocalization();
+
 // Khóa mã hóa cookie lưu bền (trong container: volume /app/keys) để đăng nhập không mất khi khởi động lại
 var keysDir = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(keysDir))
@@ -114,8 +118,13 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new RequestCulture(vi),
     SupportedCultures = new[] { vi },
-    SupportedUICultures = new[] { vi },
-    RequestCultureProviders = new List<IRequestCultureProvider>()
+    SupportedUICultures = new[] { vi, CultureInfo.GetCultureInfo("en") },
+    // Chỉ đổi ngôn ngữ giao diện theo nút cờ; định dạng số và ngày luôn theo vi-VN
+    RequestCultureProviders = new List<IRequestCultureProvider>
+    {
+        new CustomRequestCultureProvider(ctx => Task.FromResult<ProviderCultureResult?>(
+            new ProviderCultureResult("vi-VN", ctx.Request.Cookies[Lang.CookieName] == "en" ? "en" : "vi-VN")))
+    }
 });
 
 // Sau reverse proxy HTTPS: lấy địa chỉ người dùng và giao thức thật từ tiêu đề do proxy gửi
@@ -140,7 +149,7 @@ app.UseAuthorization();
 app.Use(async (context, next) =>
 {
     if (context.User.HasClaim(c => c.Type == SecurityClaims.MustChangePassword)
-        && !context.Request.Path.StartsWithSegments("/Account/ChangePassword") && !context.Request.Path.StartsWithSegments("/Account/Logout"))
+        && !context.Request.Path.StartsWithSegments("/Account/ChangePassword") && !context.Request.Path.StartsWithSegments("/Account/Logout") && !context.Request.Path.StartsWithSegments("/Language"))
     {
         context.Response.Redirect("/Account/ChangePassword");
         return;

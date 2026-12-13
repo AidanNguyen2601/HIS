@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -38,9 +39,9 @@ public class ReceptionController : Controller
         var waiting = (await _db.Encounters.Where(e => e.Status == EncounterStatus.Waiting || e.Status == EncounterStatus.InExam)
             .Select(e => e.ExamRoomId).ToListAsync()).GroupBy(x => x).ToDictionary(g => g.Key ?? 0, g => g.Count());
         ViewBag.Rooms = (await _db.Rooms.Where(r => r.Type == RoomType.Clinic && r.IsActive).OrderBy(r => r.Code).ToListAsync())
-            .Select(r => new SelectListItem($"{r.Name} – đang chờ {waiting.GetValueOrDefault(r.Id)}", r.Id.ToString())).ToList();
+            .Select(r => new SelectListItem(L("{0} – đang chờ {1}", r.Name, waiting.GetValueOrDefault(r.Id)), r.Id.ToString())).ToList();
         ViewBag.ExamServices = (await _db.Services.Where(s => s.Group == ServiceGroup.Exam && s.IsActive).OrderBy(s => s.Name).ToListAsync())
-            .Select(s => new SelectListItem($"{s.Name} – BHYT {s.BhytPrice.ToMoney()} / thu phí {s.FeePrice.ToMoney()}", s.Id.ToString())).ToList();
+            .Select(s => new SelectListItem(L("{0} – BHYT {1} / thu phí {2}", s.Name, s.BhytPrice.ToMoney(), s.FeePrice.ToMoney()), s.Id.ToString())).ToList();
     }
 
     /// <summary>Tiếp đón: tìm bệnh nhân cũ (q) hoặc nhập mới; patientId = dùng hồ sơ cũ</summary>
@@ -80,7 +81,7 @@ public class ReceptionController : Controller
             var enc = await _reception.ReceiveAsync(p, new ReceptionInput(vm.Category, vm.CardNo, vm.CardFacility, vm.CardFrom, vm.CardTo,
                 vm.IsRightRoute, vm.ReferralFrom, vm.IsEmergency, vm.ExamRoomId, vm.ExamServiceId, vm.Reason));
             if (vm.AppointmentId.HasValue) await _appointments.MarkArrivedAsync(vm.AppointmentId.Value, enc);
-            TempData["Success"] = $"Đã tiếp đón {p.FullName} – mã hồ sơ {enc.Number}, số thứ tự {enc.QueueNo}.";
+            TempData["Success"] = L("Đã tiếp đón {0} – mã hồ sơ {1}, số thứ tự {2}.", p.FullName, enc.Number, enc.QueueNo);
             return RedirectToAction(nameof(Ticket), new { id = enc.Id });
         }
         catch (BusinessException ex)
@@ -105,7 +106,7 @@ public class ReceptionController : Controller
         var enc = await _db.Encounters.FindAsync(id);
         if (enc == null) return NotFound();
         await _reception.CancelAsync(enc, reason ?? "");
-        TempData["Success"] = $"Đã hủy lượt tiếp đón {enc.Number}.";
+        TempData["Success"] = L("Đã hủy lượt tiếp đón {0}.", enc.Number);
         return RedirectToAction(nameof(Index));
     }
 }

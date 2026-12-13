@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -54,47 +55,47 @@ public class BillingController : Controller
     [HttpPost]
     public async Task<IActionResult> Prepay(int id, int[] chargeIds, PaymentMethod method)
     {
-        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         var p = await _billing.PrepayAsync(enc, chargeIds, method);
-        TempData["Success"] = $"Đã thu {p.Amount.ToMoney()} đ – phiếu {p.Number}.";
+        TempData["Success"] = L("Đã thu {0} đ – phiếu {1}.", p.Amount.ToMoney(), p.Number);
         return RedirectToAction(nameof(Receipt), new { id = p.Id });
     }
 
     [HttpPost]
     public async Task<IActionResult> Deposit(int id, decimal amount, PaymentMethod method, string? note)
     {
-        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         var p = await _billing.DepositAsync(enc, amount, method, note);
-        TempData["Success"] = $"Đã thu tạm ứng {p.Amount.ToMoney()} đ – phiếu {p.Number}.";
+        TempData["Success"] = L("Đã thu tạm ứng {0} đ – phiếu {1}.", p.Amount.ToMoney(), p.Number);
         return RedirectToAction(nameof(Receipt), new { id = p.Id });
     }
 
     [HttpPost]
     public async Task<IActionResult> Settle(int id, PaymentMethod method)
     {
-        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         var p = await _billing.SettleAsync(enc, method);
-        TempData["Success"] = p == null ? $"Đã quyết toán hồ sơ {enc.Number} – không phát sinh thu / chi thêm."
-            : p.Kind == PaymentKind.Refund ? $"Đã quyết toán – hoàn trả người bệnh {p.Amount.ToMoney()} đ (phiếu {p.Number})."
-            : $"Đã quyết toán – thu {p.Amount.ToMoney()} đ (phiếu {p.Number}).";
+        TempData["Success"] = p == null ? L("Đã quyết toán hồ sơ {0} – không phát sinh thu / chi thêm.", enc.Number)
+            : p.Kind == PaymentKind.Refund ? L("Đã quyết toán – hoàn trả người bệnh {0} đ (phiếu {1}).", p.Amount.ToMoney(), p.Number)
+            : L("Đã quyết toán – thu {0} đ (phiếu {1}).", p.Amount.ToMoney(), p.Number);
         return p == null ? RedirectToAction(nameof(Details), new { id }) : RedirectToAction(nameof(Receipt), new { id = p.Id });
     }
 
     [HttpPost]
     public async Task<IActionResult> CancelPayment(int paymentId, string? reason)
     {
-        var p = await _db.Payments.FindAsync(paymentId) ?? throw new BusinessException("Không tìm thấy phiếu.");
+        var p = await _db.Payments.FindAsync(paymentId) ?? throw new BusinessException(L("Không tìm thấy phiếu."));
         await _billing.CancelPaymentAsync(p, reason);
-        TempData["Success"] = $"Đã hủy phiếu {p.Number}.";
+        TempData["Success"] = L("Đã hủy phiếu {0}.", p.Number);
         return RedirectToAction(nameof(Details), new { id = p.EncounterId });
     }
 
     [HttpPost, Authorize(Roles = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Cashier)]
     public async Task<IActionResult> Unlock(int id, string? reason)
     {
-        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        var enc = await _db.Encounters.FindAsync(id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         await _billing.UnlockAsync(enc, reason);
-        TempData["Success"] = $"Đã mở khóa hồ sơ {enc.Number}. Điều chỉnh xong cần quyết toán lại.";
+        TempData["Success"] = L("Đã mở khóa hồ sơ {0}. Điều chỉnh xong cần quyết toán lại.", enc.Number);
         return RedirectToAction(nameof(Details), new { id });
     }
 

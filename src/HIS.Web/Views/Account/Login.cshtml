@@ -1,12 +1,12 @@
 @model LoginViewModel
 @inject Microsoft.Extensions.Options.IOptions<HIS.Web.Services.SecuritySettings> Security
 @{
-    ViewData["Title"] = "Đăng nhập";
+    ViewData["Title"] = L("Đăng nhập");
     Layout = "_AuthLayout";
 }
 <div class="auth-card">
-    <h3 class="mb-1 fw-bold">HIS – Hệ thống thông tin bệnh viện</h3>
-    <p class="text-muted mb-4">Đăng nhập để tiếp tục</p>
+    <h3 class="mb-1 fw-bold">@L("HIS – Hệ thống thông tin bệnh viện")</h3>
+    <p class="text-muted mb-4">@L("Đăng nhập để tiếp tục")</p>
     <form asp-action="Login" method="post">
         <input type="hidden" asp-for="ReturnUrl" />
         @if (TempData["Error"] is string error)
@@ -24,12 +24,12 @@
             <input asp-for="Password" class="form-control" />
             <span asp-validation-for="Password" class="text-danger small"></span>
         </div>
-        <button class="btn btn-primary w-100">Đăng nhập</button>
+        <button class="btn btn-primary w-100">@L("Đăng nhập")</button>
     </form>
     @if (Security.Value.ShowDemoAccounts)
     {
         <div class="mt-4 small text-muted">
-            Tài khoản demo (mật khẩu <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> (bác sĩ) · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
+            @L("Tài khoản demo (mật khẩu") <b>Abc@123</b>): <b>admin</b> · <b>tiepdon</b> · <b>bsnoi</b> @L("(bác sĩ)") · <b>xetnghiem</b> · <b>cdha</b> · <b>duoc</b> · <b>thungan</b> · <b>dieuduong</b> · <b>giamdinh</b> · <b>giamdoc</b>
         </div>
     }
 </div>

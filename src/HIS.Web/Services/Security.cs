@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,10 +40,10 @@ public static class PasswordPolicy
     /// <summary>Trả null nếu đạt, ngược lại là lý do</summary>
     public static string? Check(string? password, string? username)
     {
-        if (password == null || password.Length < MinLength) return $"Mật khẩu tối thiểu {MinLength} ký tự.";
-        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit)) return "Mật khẩu phải có cả chữ và số.";
-        if (string.Equals(password, DbSeeder.DemoPassword, StringComparison.OrdinalIgnoreCase)) return "Không dùng mật khẩu mẫu.";
-        if (!string.IsNullOrEmpty(username) && password.Contains(username, StringComparison.OrdinalIgnoreCase)) return "Mật khẩu không được chứa tên đăng nhập.";
+        if (password == null || password.Length < MinLength) return L("Mật khẩu tối thiểu {0} ký tự.", MinLength);
+        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit)) return L("Mật khẩu phải có cả chữ và số.");
+        if (string.Equals(password, DbSeeder.DemoPassword, StringComparison.OrdinalIgnoreCase)) return L("Không dùng mật khẩu mẫu.");
+        if (!string.IsNullOrEmpty(username) && password.Contains(username, StringComparison.OrdinalIgnoreCase)) return L("Mật khẩu không được chứa tên đăng nhập.");
         return null;
     }
 }
@@ -144,7 +145,7 @@ public class EncounterAccessService
 
     public async Task GrantEmergencyAsync(int userId, int encounterId, string? reason)
     {
-        if (reason == null || reason.Trim().Length < 10) throw new BusinessException("Ghi rõ lý do truy cập khẩn cấp (ít nhất 10 ký tự).");
+        if (reason == null || reason.Trim().Length < 10) throw new BusinessException(L("Ghi rõ lý do truy cập khẩn cấp (ít nhất 10 ký tự)."));
         var now = DateTime.Now;
         _db.EmergencyAccesses.Add(new EmergencyAccess
         {

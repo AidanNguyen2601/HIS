@@ -1,21 +1,21 @@
 @model BhytBatch
 @{
-    ViewData["Title"] = "Lô XML " + Model.Number;
+    ViewData["Title"] = L("Lô XML ") + Model.Number;
     var files = (List<(string MaLk, string Type, string Xml)>)ViewBag.Files;
     var recs = (List<Encounter>)ViewBag.Records;
 }
 <div class="toolbar">
-    <a class="btn btn-primary" asp-action="Download" asp-route-id="@Model.Id">Tải @Model.FileName</a>
-    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Gỡ lô @Model.Number? Hồ sơ sẽ trở về trạng thái chưa gửi."><button class="btn btn-outline-danger">Gỡ lô</button></form>
-    <a class="btn btn-link" asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month">← Danh sách</a>
+    <a class="btn btn-primary" asp-action="Download" asp-route-id="@Model.Id">@L("Tải") @Model.FileName</a>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="@L("Gỡ lô") @Model.Number? @L("Hồ sơ sẽ trở về trạng thái chưa gửi.")"><button class="btn btn-outline-danger">@L("Gỡ lô")</button></form>
+    <a class="btn btn-link" asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month">← @L("Danh sách")</a>
 </div>
 <div class="row g-3 mb-3">
-    <div class="col-md-3"><div class="card kpi"><div class="label">Kỳ quyết toán</div><div class="value">@Model.Month.ToString("00")/@Model.Year</div><div class="sub">Lập @Model.CreatedAt.ToDateTime() – @Model.CreatedBy?.FullName</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Số hồ sơ</div><div class="value">@Model.RecordCount</div><div class="sub">@files.Count file XML</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Tổng chi phí</div><div class="value">@Model.TotalCost.ToMoney()</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Đề nghị BHYT thanh toán</div><div class="value">@Model.TotalInsurance.ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Kỳ quyết toán")</div><div class="value">@Model.Month.ToString("00")/@Model.Year</div><div class="sub">@L("Lập") @Model.CreatedAt.ToDateTime() – @Model.CreatedBy?.FullName</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Số hồ sơ")</div><div class="value">@Model.RecordCount</div><div class="sub">@files.Count file XML</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Tổng chi phí")</div><div class="value">@Model.TotalCost.ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Đề nghị BHYT thanh toán")</div><div class="value">@Model.TotalInsurance.ToMoney()</div></div></div>
 </div>
-<div class="card"><div class="card-header">Xem trước nội dung (giải mã NOIDUNGFILE)</div><div class="card-body">
+<div class="card"><div class="card-header">@L("Xem trước nội dung (giải mã NOIDUNGFILE)")</div><div class="card-body">
     <div class="accordion" id="acc">
         @{ var n = 0; }
         @foreach (var g in files.GroupBy(f => f.MaLk))

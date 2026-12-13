@@ -1,4 +1,5 @@
 @model StockTransaction
+@{ Lang.UseVietnamese(); }
 @{
     ViewData["Title"] = Model.Type.GetDisplayName() + " " + Model.Number;
     var title = Model.Type switch { StockTxType.Receipt or StockTxType.TransferIn => "PHIẾU NHẬP KHO", StockTxType.Adjust => "BIÊN BẢN KIỂM KÊ – ĐIỀU CHỈNH", StockTxType.Disposal => "PHIẾU XUẤT HỦY", _ => "PHIẾU XUẤT KHO" };

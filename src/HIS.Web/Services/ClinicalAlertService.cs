@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.EntityFrameworkCore;
 using HIS.Web.Data;
 using HIS.Web.Infrastructure;
@@ -31,8 +32,8 @@ public class ClinicalAlertService
         var vital = vitalsNewestFirst.FirstOrDefault();
         // NEWS2 không áp dụng cho trẻ dưới 16 tuổi và phụ nữ mang thai
         if (vital != null && patient.Age >= 16 && ClinicalDecision.News2(vital) is { } news && (news.Score >= 5 || news.SingleRed))
-            alerts.Add(new ClinicalAlert(news.Score >= 7 ? "danger" : "warning", $"NEWS2 = {news.Score} – nguy cơ {news.Risk.ToLower()}",
-                $"Theo sinh hiệu lúc {vital.MeasuredAt.ToDateTime()}. Đánh giá lại người bệnh; không áp dụng khi đang mang thai."));
+            alerts.Add(new ClinicalAlert(news.Score >= 7 ? "danger" : "warning", L("NEWS2 = {0} – nguy cơ {1}", news.Score, L(news.Risk).ToLower()),
+                L("Theo sinh hiệu lúc {0}. Đánh giá lại người bệnh; không áp dụng khi đang mang thai.", vital.MeasuredAt.ToDateTime())));
 
         if (await LatestEgfrAsync(patient) is { } kidney)
         {
@@ -41,7 +42,7 @@ public class ClinicalAlertService
                 .Select(i => i.Drug!).ToListAsync();
             alerts.AddRange(ClinicalDecision.Renal(drugs.DistinctBy(d => d.Id), kidney.Egfr));
             if (kidney.Egfr < 60)
-                alerts.Add(new ClinicalAlert("warning", $"eGFR {kidney.Egfr} mL/phút/1,73m²", $"Tính từ creatinin ngày {kidney.At.ToDate()}. Lưu ý liều thuốc và thuốc cản quang."));
+                alerts.Add(new ClinicalAlert("warning", L("eGFR {0} mL/phút/1,73m²", kidney.Egfr), L("Tính từ creatinin ngày {0}. Lưu ý liều thuốc và thuốc cản quang.", kidney.At.ToDate())));
         }
         return alerts;
     }

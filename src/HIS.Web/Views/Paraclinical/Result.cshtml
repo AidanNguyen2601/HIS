@@ -10,46 +10,46 @@
 }
 <div class="card mb-3"><div class="card-body py-2 d-flex flex-wrap gap-4 small">
     <div><div class="fs-6 fw-bold">@p.FullName</div>@p.Code · @p.Gender.GetDisplayName() · @p.AgeText</div>
-    <div>Hồ sơ @e.Number · @e.Category.GetDisplayName()<br />Phiếu @Model.ServiceOrder.Number · @Model.ServiceOrder.OrderedAt.ToDateTime()</div>
-    <div>BS chỉ định: @Model.ServiceOrder.Doctor?.DisplayName<br />@Model.ServiceOrder.Department?.Name</div>
-    <div>Chẩn đoán: @e.MainIcd?.Code @e.MainIcd?.Name @if (!string.IsNullOrEmpty(Model.ServiceOrder.Note)) { <br /><span class="text-danger">Yêu cầu: @Model.ServiceOrder.Note</span> }</div>
+    <div>@L("Hồ sơ") @e.Number · @e.Category.GetDisplayName()<br />@L("Phiếu") @Model.ServiceOrder.Number · @Model.ServiceOrder.OrderedAt.ToDateTime()</div>
+    <div>@L("BS chỉ định"): @Model.ServiceOrder.Doctor?.DisplayName<br />@Model.ServiceOrder.Department?.Name</div>
+    <div>@L("Chẩn đoán"): @e.MainIcd?.Code @e.MainIcd?.Name @if (!string.IsNullOrEmpty(Model.ServiceOrder.Note)) { <br /><span class="text-danger">@L("Yêu cầu"): @Model.ServiceOrder.Note</span> }</div>
     <div class="ms-auto"><span class="badge fs-6 @Badges.Css(Model.Status)">@Model.Status.GetDisplayName()</span></div>
 </div></div>
 <form asp-action="Result" asp-route-id="@Model.Id" method="post">
-<div class="card"><div class="card-header d-flex justify-content-between">Kết quả @if (Model.Status == OrderItemStatus.Completed) { <a asp-action="Print" asp-route-id="@Model.Id">In phiếu kết quả</a> }</div><div class="card-body">
+<div class="card"><div class="card-header d-flex justify-content-between">@L("Kết quả") @if (Model.Status == OrderItemStatus.Completed) { <a asp-action="Print" asp-route-id="@Model.Id">@L("In phiếu kết quả")</a> }</div><div class="card-body">
     <fieldset disabled="@(!canEdit)">
     @if (isLab)
     {
         <table class="table table-sm">
-            <thead><tr><th>Chỉ số</th><th style="width:180px">Kết quả</th><th>Đơn vị</th><th>Giá trị tham chiếu</th><th></th></tr></thead>
+            <thead><tr><th>@L("Chỉ số")</th><th style="width:180px">@L("Kết quả")</th><th>@L("Đơn vị")</th><th>@L("Giá trị tham chiếu")</th><th></th></tr></thead>
             @foreach (var prm in s.Parameters.OrderBy(x => x.SortOrder))
             {
                 var r = Model.Results.FirstOrDefault(x => x.LabParameterId == prm.Id);
                 <tr><td>@prm.Name <small class="text-muted">@prm.Code</small></td>
                     <td><input name="values[@prm.Id]" value="@r?.Value" class="form-control form-control-sm @(r?.Flag != null ? "is-invalid" : "")" list="@(prm.RefText != null ? "dl-text" : "")" /></td>
                     <td>@prm.Unit</td><td>@prm.RefDisplay</td>
-                    <td class="bad fw-bold">@(r?.Flag == "H" ? "↑ Cao" : r?.Flag == "L" ? "↓ Thấp" : r?.Flag == "A" ? "Bất thường" : "")</td></tr>
+                    <td class="bad fw-bold">@(r?.Flag == "H" ? L("↑ Cao") : r?.Flag == "L" ? L("↓ Thấp") : r?.Flag == "A" ? L("Bất thường") : "")</td></tr>
             }
         </table>
         <datalist id="dl-text"><option value="Âm tính" /><option value="Dương tính" /><option value="Vết" /><option value="1+" /><option value="2+" /><option value="3+" /></datalist>
     }
     else
     {
-        <label class="form-label">Mô tả kết quả</label>
+        <label class="form-label">@L("Mô tả kết quả")</label>
         <textarea name="resultText" rows="8" class="form-control mb-2">@Model.ResultText</textarea>
     }
-    <label class="form-label">Kết luận</label>
+    <label class="form-label">@L("Kết luận")</label>
     <textarea name="conclusion" rows="2" class="form-control">@Model.Conclusion</textarea>
     </fieldset>
-    @if (studyUrl != null) { <div class="mt-2"><a href="@studyUrl" target="_blank" rel="noopener noreferrer">Xem hình ảnh trên PACS ↗</a> <small class="text-muted">@studyUrl</small></div> }
+    @if (studyUrl != null) { <div class="mt-2"><a href="@studyUrl" target="_blank" rel="noopener noreferrer">@L("Xem hình ảnh trên PACS ↗")</a> <small class="text-muted">@studyUrl</small></div> }
     @if (canEdit)
     {
         <div class="mt-3 d-flex gap-2">
-            <button name="approve" value="false" class="btn btn-outline-primary">Lưu nháp</button>
-            <button name="approve" value="true" class="btn btn-success" onclick="return confirm('Duyệt kết quả? Sau khi duyệt không sửa được.')">Duyệt & trả kết quả</button>
+            <button name="approve" value="false" class="btn btn-outline-primary">@L("Lưu nháp")</button>
+            <button name="approve" value="true" class="btn btn-success" onclick="@L("return confirm('Duyệt kết quả? Sau khi duyệt không sửa được.')")">@L("Duyệt & trả kết quả")</button>
         </div>
     }
-    @if (Model.ApprovedBy != null) { <div class="mt-2 small text-muted">Duyệt bởi @Model.ApprovedBy.DisplayName lúc @Model.ResultAt.ToDateTime() · thực hiện: @Model.PerformedBy?.DisplayName</div> }
+    @if (Model.ApprovedBy != null) { <div class="mt-2 small text-muted">@L("Duyệt bởi") @Model.ApprovedBy.DisplayName @L("lúc") @Model.ResultAt.ToDateTime() · @L("thực hiện"): @Model.PerformedBy?.DisplayName</div> }
 </div></div>
 </form>
-<a class="btn btn-link mt-2" asp-action="Index" asp-route-kind="@(s.Group == ServiceGroup.Lab ? "lab" : s.Group is ServiceGroup.Procedure or ServiceGroup.Transport ? "procedure" : "imaging")">← Danh sách</a>
+<a class="btn btn-link mt-2" asp-action="Index" asp-route-kind="@(s.Group == ServiceGroup.Lab ? "lab" : s.Group is ServiceGroup.Procedure or ServiceGroup.Transport ? "procedure" : "imaging")">← @L("Danh sách")</a>

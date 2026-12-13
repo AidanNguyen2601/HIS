@@ -1,14 +1,14 @@
 @model Supplier
-@{ ViewData["Title"] = Model.Id == 0 ? "Thêm nhà cung cấp" : "Sửa " + Model.Name; }
+@{ ViewData["Title"] = Model.Id == 0 ? L("Thêm nhà cung cấp") : L("Sửa ") + Model.Name; }
 <div class="card" style="max-width:720px"><div class="card-body">
 <form asp-action="EditSupplier" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="All" class="text-danger small"></div>
     <div class="row g-2">
-        <div class="col-md-3"><label class="form-label">Mã</label><input asp-for="Code" class="form-control" /></div>
-        <div class="col-md-9"><label class="form-label">Tên</label><input asp-for="Name" class="form-control" /></div>
-        <div class="col-md-4"><label class="form-label">Mã số thuế</label><input asp-for="TaxCode" class="form-control" /></div>
-        <div class="col-md-4"><label class="form-label">Điện thoại</label><input asp-for="Phone" class="form-control" /></div>
-        <div class="col-12"><label class="form-label">Địa chỉ</label><input asp-for="Address" class="form-control" /></div>
+        <div class="col-md-3"><label class="form-label">@L("Mã")</label><input asp-for="Code" class="form-control" /></div>
+        <div class="col-md-9"><label class="form-label">@L("Tên")</label><input asp-for="Name" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">@L("Mã số thuế")</label><input asp-for="TaxCode" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label">@L("Điện thoại")</label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">@L("Địa chỉ")</label><input asp-for="Address" class="form-control" /></div>
     </div>
-    <button class="btn btn-primary mt-3">Lưu</button> <a class="btn btn-link mt-3" asp-action="Suppliers">Hủy</a>
+    <button class="btn btn-primary mt-3">@L("Lưu")</button> <a class="btn btn-link mt-3" asp-action="Suppliers">@L("Hủy")</a>
 </form></div></div>

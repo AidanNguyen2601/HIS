@@ -1,11 +1,11 @@
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{ Layout = null; }
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="@Lang.Code">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Màn hình gọi số - HIS</title>
+    <title>@L("Màn hình gọi số - HIS")</title>
     <style>
         body { margin: 0; background: #0f172a; color: #f8fafc; font-family: "Segoe UI", Arial, sans-serif; }
         header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; font-size: 1.6rem; font-weight: 700; }
@@ -19,13 +19,13 @@
     </style>
 </head>
 <body>
-<header><span>@Cfg.Value.HospitalName</span><span><button id="sound" type="button">Bật đọc số</button> <span id="clock"></span></span></header>
+<header><span>@Cfg.Value.HospitalName</span><span><button id="sound" type="button">@L("Bật đọc số")</button> <span id="clock"></span></span></header>
 <div id="rooms"></div>
 <script>
 (function () {
     const box = document.getElementById('rooms'), seen = new Map();
     let speak = false, first = true;
-    document.getElementById('sound').addEventListener('click', e => { speak = !speak; e.target.textContent = speak ? 'Tắt đọc số' : 'Bật đọc số'; });
+    document.getElementById('sound').addEventListener('click', e => { speak = !speak; e.target.textContent = speak ? @Json.Serialize(L("Tắt đọc số")) : @Json.Serialize(L("Bật đọc số")); });
     function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; }
     async function load() {
         try {
@@ -35,12 +35,12 @@
             box.replaceChildren(...rooms.map(r => {
                 const card = el('div', 'room', '');
                 if (r.calledAt && Date.now() - new Date(r.calledAt).getTime() < 15000) card.classList.add('fresh');
-                card.append(el('h2', '', r.room), el('div', 'num', r.current ?? '–'), el('div', 'next', r.next.length ? 'Tiếp theo: ' + r.next.join(' · ') : 'Không còn người chờ'));
+                card.append(el('h2', '', r.room), el('div', 'num', r.current ?? '–'), el('div', 'next', r.next.length ? @Json.Serialize(L("Tiếp theo: ")) + r.next.join(' · ') : @Json.Serialize(L("Không còn người chờ"))));
                 if (r.callId && seen.get(r.roomId) !== r.callId) {
                     seen.set(r.roomId, r.callId);
                     if (!first && speak && window.speechSynthesis) {
-                        const u = new SpeechSynthesisUtterance('Mời số ' + r.current + ' vào ' + r.room);
-                        u.lang = 'vi-VN'; speechSynthesis.speak(u);
+                        const u = new SpeechSynthesisUtterance(@Json.Serialize(L("Mời số ")) + r.current + @Json.Serialize(L(" vào ")) + r.room);
+                        u.lang = @Json.Serialize(Lang.Code == "en" ? "en-US" : "vi-VN"); speechSynthesis.speak(u);
                     }
                 }
                 return card;

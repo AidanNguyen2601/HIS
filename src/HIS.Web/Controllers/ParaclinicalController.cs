@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +58,7 @@ public class ParaclinicalController : Controller
             .Include(i => i.ServiceOrder).ThenInclude(o => o!.Encounter).ThenInclude(e => e!.MainIcd)
             .Include(i => i.ServiceOrder).ThenInclude(o => o!.Doctor).Include(i => i.ServiceOrder).ThenInclude(o => o!.Department)
             .Include(i => i.PerformedBy).Include(i => i.ApprovedBy)
-            .FirstOrDefaultAsync(i => i.Id == id) ?? throw new BusinessException("Không tìm thấy chỉ định.");
+            .FirstOrDefaultAsync(i => i.Id == id) ?? throw new BusinessException(L("Không tìm thấy chỉ định."));
 
     public async Task<IActionResult> Result(int id)
     {
@@ -71,7 +72,7 @@ public class ParaclinicalController : Controller
     {
         var item = await LoadAsync(id);
         await _cls.StartAsync(item, item.ServiceOrder!.Encounter!);
-        TempData["Success"] = $"Bắt đầu thực hiện: {item.ServiceItem!.Name}.";
+        TempData["Success"] = L("Bắt đầu thực hiện: {0}.", item.ServiceItem!.Name);
         return RedirectToAction(nameof(Result), new { id });
     }
 
@@ -85,7 +86,7 @@ public class ParaclinicalController : Controller
         else
             await _cls.SaveImagingAsync(item, enc, resultText, conclusion, approve);
         await _audit.LogAsync(approve ? "Duyệt kết quả CLS" : "Lưu kết quả CLS", "ServiceOrderItem", id, enc.PatientId, item.ServiceItem.Name);
-        TempData["Success"] = approve ? "Đã duyệt kết quả – bác sĩ chỉ định xem được trên bệnh án." : "Đã lưu nháp kết quả.";
+        TempData["Success"] = approve ? L("Đã duyệt kết quả – bác sĩ chỉ định xem được trên bệnh án.") : L("Đã lưu nháp kết quả.");
         return approve ? RedirectToAction(nameof(Index), new { kind = item.ServiceItem.Group == ServiceGroup.Lab ? "lab" : item.ServiceItem.Group is ServiceGroup.Procedure or ServiceGroup.Transport ? "procedure" : "imaging" })
                        : RedirectToAction(nameof(Result), new { id });
     }

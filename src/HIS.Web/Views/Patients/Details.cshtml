@@ -1,7 +1,7 @@
 @model Patient
 @inject Microsoft.Extensions.Options.IOptions<HisSettings> Cfg
 @{
-    ViewData["Title"] = "Bệnh nhân " + Model.FullName;
+    ViewData["Title"] = L("Bệnh nhân ") + Model.FullName;
     var encs = (List<Encounter>)ViewBag.Encounters;
     var audit = (List<AuditLog>)ViewBag.Audit;
     var consents = (List<PatientConsent>)ViewBag.Consents;
@@ -10,48 +10,48 @@
 }
 <div class="row g-3">
     <div class="col-lg-4">
-        <div class="card"><div class="card-header d-flex justify-content-between">Thông tin hành chính
-            @if (User.InAny(AppRoles.Reception)) { <a asp-action="Edit" asp-route-id="@Model.Id">Sửa</a> }</div>
+        <div class="card"><div class="card-header d-flex justify-content-between">@L("Thông tin hành chính")
+            @if (User.InAny(AppRoles.Reception)) { <a asp-action="Edit" asp-route-id="@Model.Id">@L("Sửa")</a> }</div>
             <div class="card-body">
                 <dl class="info row mb-0">
-                    <dt class="col-5">Mã BN</dt><dd class="col-7">@Model.Code</dd>
-                    <dt class="col-5">Họ tên</dt><dd class="col-7 fw-semibold">@Model.FullName</dd>
-                    <dt class="col-5">Ngày sinh</dt><dd class="col-7">@Model.DateOfBirth.ToDate() (@Model.AgeText)</dd>
-                    <dt class="col-5">Giới tính</dt><dd class="col-7">@Model.Gender.GetDisplayName()</dd>
+                    <dt class="col-5">@L("Mã BN")</dt><dd class="col-7">@Model.Code</dd>
+                    <dt class="col-5">@L("Họ tên")</dt><dd class="col-7 fw-semibold">@Model.FullName</dd>
+                    <dt class="col-5">@L("Ngày sinh")</dt><dd class="col-7">@Model.DateOfBirth.ToDate() (@Model.AgeText)</dd>
+                    <dt class="col-5">@L("Giới tính")</dt><dd class="col-7">@Model.Gender.GetDisplayName()</dd>
                     <dt class="col-5">CCCD</dt><dd class="col-7">@Model.IdentityNo</dd>
-                    <dt class="col-5">Điện thoại</dt><dd class="col-7">@Model.Phone</dd>
-                    <dt class="col-5">Địa chỉ</dt><dd class="col-7">@Model.Address</dd>
-                    <dt class="col-5">Dân tộc / nghề</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation@(Model.Nationality == EthnicGroups.Vietnam ? "" : $" · quốc tịch {Model.Nationality}")</dd>
-                    <dt class="col-5">Người thân</dt><dd class="col-7">@Model.RelativeName @Model.RelativePhone</dd>
-                    <dt class="col-5">Thẻ BHYT</dt><dd class="col-7">@Model.InsuranceCardNo<br /><small class="text-muted">@Model.InsuranceFacility · @Model.InsuranceFrom.ToDate() – @Model.InsuranceTo.ToDate()</small></dd>
-                    <dt class="col-5 text-danger">Dị ứng</dt><dd class="col-7 text-danger fw-semibold">@(Model.Allergies ?? "Chưa ghi nhận")</dd>
+                    <dt class="col-5">@L("Điện thoại")</dt><dd class="col-7">@Model.Phone</dd>
+                    <dt class="col-5">@L("Địa chỉ")</dt><dd class="col-7">@Model.Address</dd>
+                    <dt class="col-5">@L("Dân tộc / nghề")</dt><dd class="col-7">@Model.Ethnicity · @Model.Occupation@(Model.Nationality == EthnicGroups.Vietnam ? "" : L(" · quốc tịch {0}", Model.Nationality))</dd>
+                    <dt class="col-5">@L("Người thân")</dt><dd class="col-7">@Model.RelativeName @Model.RelativePhone</dd>
+                    <dt class="col-5">@L("Thẻ BHYT")</dt><dd class="col-7">@Model.InsuranceCardNo<br /><small class="text-muted">@Model.InsuranceFacility · @Model.InsuranceFrom.ToDate() – @Model.InsuranceTo.ToDate()</small></dd>
+                    <dt class="col-5 text-danger">@L("Dị ứng")</dt><dd class="col-7 text-danger fw-semibold">@(Model.Allergies ?? L("Chưa ghi nhận"))</dd>
                 </dl>
             </div>
         </div>
-        <div class="card mt-3"><div class="card-header d-flex justify-content-between">Đồng ý xử lý dữ liệu cá nhân
-            @if (consent == null) { <span class="badge text-bg-warning">Chưa ghi nhận</span> }
-            else if (consent.Granted) { <span class="badge text-bg-success">Đã đồng ý</span> }
-            else { <span class="badge text-bg-danger">Đã rút đồng ý</span> }</div>
+        <div class="card mt-3"><div class="card-header d-flex justify-content-between">@L("Đồng ý xử lý dữ liệu cá nhân")
+            @if (consent == null) { <span class="badge text-bg-warning">@L("Chưa ghi nhận")</span> }
+            else if (consent.Granted) { <span class="badge text-bg-success">@L("Đã đồng ý")</span> }
+            else { <span class="badge text-bg-danger">@L("Đã rút đồng ý")</span> }</div>
             <div class="card-body small">
                 @foreach (var c in consents)
                 {
-                    <div>@c.At.ToDateTime() · @(c.Granted ? "Đồng ý" : "Rút đồng ý") · @c.Method · @c.RecordedBy?.FullName @(string.IsNullOrEmpty(c.Note) ? "" : "· " + c.Note)</div>
+                    <div>@c.At.ToDateTime() · @(c.Granted ? L("Đồng ý") : L("Rút đồng ý")) · @c.Method · @c.RecordedBy?.FullName @(string.IsNullOrEmpty(c.Note) ? "" : "· " + c.Note)</div>
                 }
                 @if (User.InAny(AppRoles.Reception))
                 {
                     <form asp-controller="Record" asp-action="Consent" asp-route-id="@Model.Id" method="post" class="row g-2 mt-1">
                         <div class="col-12">
                             <select name="method" class="form-select form-select-sm" required>
-                                <option value="">– Hình thức xác nhận –</option>
-                                <option>Phiếu giấy có chữ ký</option>
-                                <option>Xác nhận trực tiếp tại quầy</option>
-                                <option>Người đại diện hợp pháp xác nhận</option>
+                                <option value="">– @L("Hình thức xác nhận") –</option>
+                                <option value="Phiếu giấy có chữ ký">@L("Phiếu giấy có chữ ký")</option>
+                                <option value="Xác nhận trực tiếp tại quầy">@L("Xác nhận trực tiếp tại quầy")</option>
+                                <option value="Người đại diện hợp pháp xác nhận">@L("Người đại diện hợp pháp xác nhận")</option>
                             </select>
                         </div>
-                        <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="Ghi chú" maxlength="300" /></div>
+                        <div class="col-12"><input name="note" class="form-control form-control-sm" placeholder="@L("Ghi chú")" maxlength="300" /></div>
                         <div class="col-12 d-flex gap-2">
-                            <button class="btn btn-sm btn-primary" name="granted" value="true">Ghi nhận đồng ý</button>
-                            @if (consent?.Granted == true) { <button class="btn btn-sm btn-outline-danger" name="granted" value="false">Rút đồng ý</button> }
+                            <button class="btn btn-sm btn-primary" name="granted" value="true">@L("Ghi nhận đồng ý")</button>
+                            @if (consent?.Granted == true) { <button class="btn btn-sm btn-outline-danger" name="granted" value="false">@L("Rút đồng ý")</button> }
                         </div>
                     </form>
                 }
@@ -60,30 +60,30 @@
         @if (Cfg.Value.PortalEnabled && User.InAny(HIS.Web.Controllers.PortalAccountController.Issuers))
         {
             var account = ViewBag.Portal as PortalAccount;
-            <div class="card mt-3"><div class="card-header d-flex justify-content-between">Cổng người bệnh
-                @if (account == null) { <span class="badge text-bg-secondary">Chưa cấp</span> } else if (!account.IsActive) { <span class="badge text-bg-danger">Đã khóa</span> } else if (account.PasswordHash == null) { <span class="badge text-bg-warning">Chờ kích hoạt</span> } else { <span class="badge text-bg-success">Đang dùng</span> }</div>
+            <div class="card mt-3"><div class="card-header d-flex justify-content-between">@L("Cổng người bệnh")
+                @if (account == null) { <span class="badge text-bg-secondary">@L("Chưa cấp")</span> } else if (!account.IsActive) { <span class="badge text-bg-danger">@L("Đã khóa")</span> } else if (account.PasswordHash == null) { <span class="badge text-bg-warning">@L("Chờ kích hoạt")</span> } else { <span class="badge text-bg-success">@L("Đang dùng")</span> }</div>
                 <div class="card-body small">
                     @if (TempData["PortalCode"] is string code)
                     {
-                        <div class="alert alert-warning">Mã kích hoạt: <b class="fs-5">@code</b><br />Chỉ hiện một lần, hết hạn sau @PortalService.ActivationDays ngày. Người bệnh vào <b>/Portal/Activate</b>, nhập mã bệnh nhân @Model.Code, ngày sinh và mã này. Chỉ đưa tận tay người bệnh hoặc người đại diện hợp pháp.</div>
+                        <div class="alert alert-warning">@L("Mã kích hoạt"): <b class="fs-5">@code</b><br />@L("Chỉ hiện một lần, hết hạn sau") @PortalService.ActivationDays @L("ngày. Người bệnh vào") <b>/Portal/Activate</b>, @L("nhập mã bệnh nhân") @Model.Code, @L("ngày sinh và mã này. Chỉ đưa tận tay người bệnh hoặc người đại diện hợp pháp.")</div>
                     }
-                    @if (account?.LastLoginAt != null) { <div class="mb-2">Đăng nhập gần nhất: @account.LastLoginAt.ToDateTime()</div> }
+                    @if (account?.LastLoginAt != null) { <div class="mb-2">@L("Đăng nhập gần nhất"): @account.LastLoginAt.ToDateTime()</div> }
                     <div class="d-flex gap-2">
-                        <form asp-controller="PortalAccount" asp-action="Issue" asp-route-id="@Model.Id" method="post" data-confirm="Cấp mã mới? Mật khẩu cũ (nếu có) sẽ bị hủy."><button class="btn btn-sm btn-primary">Cấp mã kích hoạt</button></form>
+                        <form asp-controller="PortalAccount" asp-action="Issue" asp-route-id="@Model.Id" method="post" data-confirm="@L("Cấp mã mới? Mật khẩu cũ (nếu có) sẽ bị hủy.")"><button class="btn btn-sm btn-primary">@L("Cấp mã kích hoạt")</button></form>
                         @if (account != null)
                         {
-                            <form asp-controller="PortalAccount" asp-action="SetActive" asp-route-id="@Model.Id" method="post"><input type="hidden" name="active" value="@(account.IsActive ? "false" : "true")" /><button class="btn btn-sm btn-outline-secondary">@(account.IsActive ? "Khóa tài khoản" : "Mở lại")</button></form>
+                            <form asp-controller="PortalAccount" asp-action="SetActive" asp-route-id="@Model.Id" method="post"><input type="hidden" name="active" value="@(account.IsActive ? "false" : "true")" /><button class="btn btn-sm btn-outline-secondary">@(account.IsActive ? L("Khóa tài khoản") : L("Mở lại"))</button></form>
                         }
                     </div>
                 </div>
             </div>
         }
-        @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">Tiếp đón lượt khám mới</a> <a class="btn btn-outline-primary w-100 mt-2" asp-controller="Appointment" asp-action="Index" asp-route-patientId="@Model.Id">Đặt lịch hẹn</a> }
+        @if (User.InAny(AppRoles.Reception)) { <a class="btn btn-primary w-100 mt-3" asp-controller="Reception" asp-action="Create" asp-route-patientId="@Model.Id">@L("Tiếp đón lượt khám mới")</a> <a class="btn btn-outline-primary w-100 mt-2" asp-controller="Appointment" asp-action="Index" asp-route-patientId="@Model.Id">@L("Đặt lịch hẹn")</a> }
     </div>
     <div class="col-lg-8">
-        <div class="card"><div class="card-header">Lịch sử khám chữa bệnh</div>
+        <div class="card"><div class="card-header">@L("Lịch sử khám chữa bệnh")</div>
             <table class="table table-sm table-hover mb-0">
-                <thead><tr><th>Mã LK</th><th>Ngày</th><th>Loại</th><th>Đối tượng</th><th>Khoa</th><th>Chẩn đoán</th><th>Trạng thái</th><th class="num">Chi phí</th></tr></thead>
+                <thead><tr><th>@L("Mã LK")</th><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Đối tượng")</th><th>@L("Khoa")</th><th>@L("Chẩn đoán")</th><th>@L("Trạng thái")</th><th class="num">@L("Chi phí")</th></tr></thead>
                 <tbody>
                 @foreach (var e in encs)
                 {
@@ -98,19 +98,19 @@
                         <td class="num">@(e.Status == EncounterStatus.Settled ? e.TotalCost.ToMoney() : "")</td>
                     </tr>
                 }
-                @if (!encs.Any()) { <tr><td colspan="8" class="text-muted">Chưa có lượt khám.</td></tr> }
+                @if (!encs.Any()) { <tr><td colspan="8" class="text-muted">@L("Chưa có lượt khám.")</td></tr> }
                 </tbody>
             </table>
         </div>
         @if (changes.Any())
         {
-            <div class="card mt-3"><div class="card-header">Lịch sử sửa thông tin hành chính</div><partial name="_RecordChanges" model="changes" /></div>
+            <div class="card mt-3"><div class="card-header">@L("Lịch sử sửa thông tin hành chính")</div><partial name="_RecordChanges" model="changes" /></div>
         }
         @if (audit.Any())
         {
-            <div class="card mt-3"><div class="card-header">Nhật ký truy cập hồ sơ (50 lượt gần nhất)</div>
+            <div class="card mt-3"><div class="card-header">@L("Nhật ký truy cập hồ sơ (50 lượt gần nhất)")</div>
                 <table class="table table-sm mb-0 small">
-                    @foreach (var a in audit) { <tr><td>@a.At.ToDateTime()</td><td>@a.Username</td><td>@a.Action</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
+                    @foreach (var a in audit) { <tr><td>@a.At.ToDateTime()</td><td>@a.Username</td><td>@L(a.Action)</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
                 </table>
             </div>
         }

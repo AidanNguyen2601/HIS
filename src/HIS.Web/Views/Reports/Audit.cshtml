@@ -1,14 +1,14 @@
 @model PagedList<AuditLog>
-@{ ViewData["Title"] = "Nhật ký truy cập & thao tác"; var pts = (Dictionary<int, string>)ViewBag.Patients; }
+@{ ViewData["Title"] = L("Nhật ký truy cập & thao tác"); var pts = (Dictionary<int, string>)ViewBag.Patients; }
 <form class="toolbar" method="get">
-    <div><label class="form-label small mb-0">Từ</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Đến</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Tài khoản</label><input name="user" value="@ViewBag.User" class="form-control" /></div>
-    <div><label class="form-label small mb-0">Thao tác</label><input name="action" value="@ViewBag.Action" class="form-control" placeholder="VD: Xem bệnh án" /></div>
-    <button class="btn btn-outline-primary">Lọc</button>
+    <div><label class="form-label small mb-0">@L("Từ")</label><input type="date" name="from" value="@(((DateTime)ViewBag.From).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Đến")</label><input type="date" name="to" value="@(((DateTime)ViewBag.To).Iso())" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Tài khoản")</label><input name="user" value="@ViewBag.User" class="form-control" /></div>
+    <div><label class="form-label small mb-0">@L("Thao tác")</label><input name="action" value="@ViewBag.Action" class="form-control" placeholder="@L("VD: Xem bệnh án")" /></div>
+    <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card"><table class="table table-sm mb-0 small">
-    <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Thao tác</th><th>Đối tượng</th><th>Bệnh nhân</th><th>Chi tiết</th><th>IP</th></tr></thead>
-    @foreach (var a in Model.Items) { <tr><td class="text-nowrap">@a.At.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@a.Username</td><td>@a.Action</td><td>@a.Entity @a.EntityId</td><td>@(a.PatientId is int pid ? pts.GetValueOrDefault(pid) : "")</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
+    <thead><tr><th>@L("Thời gian")</th><th>@L("Tài khoản")</th><th>@L("Thao tác")</th><th>@L("Đối tượng")</th><th>@L("Bệnh nhân")</th><th>@L("Chi tiết")</th><th>IP</th></tr></thead>
+    @foreach (var a in Model.Items) { <tr><td class="text-nowrap">@a.At.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@a.Username</td><td>@L(a.Action)</td><td>@a.Entity @a.EntityId</td><td>@(a.PatientId is int pid ? pts.GetValueOrDefault(pid) : "")</td><td>@a.Detail</td><td>@a.Ip</td></tr> }
 </table></div>
 <partial name="_Pager" model="(Model.Page, Model.TotalPages)" />

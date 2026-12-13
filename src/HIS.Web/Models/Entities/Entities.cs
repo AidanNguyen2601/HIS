@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -187,7 +188,11 @@ public static class AppRoles
 
     public static readonly string[] All = { Admin, Director, Receptionist, Doctor, Nurse, LabTech, ImagingTech, Pharmacist, Cashier, Insurance };
 
-    public static string DisplayName(string role) => role switch
+    /// <summary>Tên vai trò theo ngôn ngữ đang xem</summary>
+    public static string DisplayName(string role) => HIS.Web.Infrastructure.Lang.L(VietnameseName(role));
+
+    /// <summary>Tên tiếng Việt, dùng khi ghi nhật ký</summary>
+    public static string VietnameseName(string role) => role switch
     {
         Admin => "Quản trị hệ thống",
         Director => "Ban giám đốc",
@@ -458,7 +463,7 @@ public class Patient
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public List<Encounter> Encounters { get; set; } = new();
     [NotMapped] public int Age => DateTime.Today.Year - DateOfBirth.Year - (DateTime.Today.DayOfYear < DateOfBirth.DayOfYear ? 1 : 0);
-    [NotMapped] public string AgeText => Age >= 6 ? $"{Age} tuổi" : $"{(int)((DateTime.Today - DateOfBirth).TotalDays / 30.4)} tháng";
+    [NotMapped] public string AgeText => Age >= 6 ? HIS.Web.Infrastructure.Lang.L("{0} tuổi", Age) : HIS.Web.Infrastructure.Lang.L("{0} tháng", (int)((DateTime.Today - DateOfBirth).TotalDays / 30.4));
 }
 
 /// <summary>Một lượt khám bệnh / đợt điều trị (MA_LK)</summary>

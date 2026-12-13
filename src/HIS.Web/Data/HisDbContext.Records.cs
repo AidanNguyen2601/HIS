@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -133,7 +134,7 @@ public partial class HisDbContext
     {
         null => "",
         DateTime d => d.ToDateTime(),
-        Enum e => e.GetDisplayName(),
+        Enum e => e.GetVietnameseName(),
         bool b => b ? "Có" : "Không",
         decimal m => m.ToQty(),
         _ => v.ToString() ?? ""

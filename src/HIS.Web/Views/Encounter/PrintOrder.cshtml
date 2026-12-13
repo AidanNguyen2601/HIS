@@ -1,4 +1,5 @@
 @model ServiceOrder
+@{ Lang.UseVietnamese(); }
 @{
     ViewData["Title"] = "Phiếu chỉ định " + Model.Number;
     var e = Model.Encounter!; var p = e.Patient!;

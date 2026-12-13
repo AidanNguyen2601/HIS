@@ -1,26 +1,26 @@
 @using HIS.Web.Controllers
 @{
-    ViewData["Title"] = "Báo cáo doanh thu viện phí";
+    ViewData["Title"] = L("Báo cáo doanh thu viện phí");
     var byGroup = (List<RevenueRow>)ViewBag.ByGroup; var byDept = (List<RevenueRow>)ViewBag.ByDept; var byCat = (List<RevenueRow>)ViewBag.ByCat;
     var cash = (Dictionary<PaymentKind, decimal>)ViewBag.Cash;
     var total = byGroup.Sum(r => r.Total);
 }
 <partial name="_DateRange" />
-<p class="text-muted small">Số liệu theo ngày quyết toán hồ sơ (chi phí đã chốt). Thực thu theo ngày lập phiếu thu.</p>
+<p class="text-muted small">@L("Số liệu theo ngày quyết toán hồ sơ (chi phí đã chốt). Thực thu theo ngày lập phiếu thu.")</p>
 <div class="row g-3 mb-3">
-    <div class="col-md-3"><div class="card kpi"><div class="label">Tổng chi phí KCB</div><div class="value">@total.ToMoney()</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Quỹ BHYT thanh toán</div><div class="value">@byGroup.Sum(r => r.Insurance).ToMoney()</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Người bệnh chi trả</div><div class="value">@byGroup.Sum(r => r.Patient).ToMoney()</div></div></div>
-    <div class="col-md-3"><div class="card kpi"><div class="label">Thực thu (tiền mặt + CK)</div><div class="value">@((cash.Where(c => c.Key != PaymentKind.Refund).Sum(c => c.Value) - cash.GetValueOrDefault(PaymentKind.Refund)).ToMoney())</div>
-        <div class="sub">Tạm ứng @cash.GetValueOrDefault(PaymentKind.Deposit).ToShortMoney() · hoàn @cash.GetValueOrDefault(PaymentKind.Refund).ToShortMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Tổng chi phí KCB")</div><div class="value">@total.ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Quỹ BHYT thanh toán")</div><div class="value">@byGroup.Sum(r => r.Insurance).ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Người bệnh chi trả")</div><div class="value">@byGroup.Sum(r => r.Patient).ToMoney()</div></div></div>
+    <div class="col-md-3"><div class="card kpi"><div class="label">@L("Thực thu (tiền mặt + CK)")</div><div class="value">@((cash.Where(c => c.Key != PaymentKind.Refund).Sum(c => c.Value) - cash.GetValueOrDefault(PaymentKind.Refund)).ToMoney())</div>
+        <div class="sub">@L("Tạm ứng") @cash.GetValueOrDefault(PaymentKind.Deposit).ToShortMoney() · @L("hoàn") @cash.GetValueOrDefault(PaymentKind.Refund).ToShortMoney()</div></div></div>
 </div>
-@foreach (var (title, rows) in new[] { ("Theo nhóm chi phí", byGroup), ("Theo khoa", byDept), ("Theo đối tượng – loại hình", byCat) })
+@foreach (var (title, rows) in new[] { (L("Theo nhóm chi phí"), byGroup), (L("Theo khoa"), byDept), (L("Theo đối tượng – loại hình"), byCat) })
 {
     <div class="card mb-3"><div class="card-header">@title</div>
         <table class="table table-sm mb-0 report-table">
-            <thead><tr><th>Nội dung</th><th class="num">Tổng chi phí</th><th class="num">BHYT trả</th><th class="num">Người bệnh trả</th><th style="width:30%">Tỷ trọng</th></tr></thead>
+            <thead><tr><th>@L("Nội dung")</th><th class="num">@L("Tổng chi phí")</th><th class="num">@L("BHYT trả")</th><th class="num">@L("Người bệnh trả")</th><th style="width:30%">@L("Tỷ trọng")</th></tr></thead>
             @foreach (var r in rows) { <tr><td>@r.Label</td><td class="num">@r.Total.ToMoney()</td><td class="num">@r.Insurance.ToMoney()</td><td class="num">@r.Patient.ToMoney()</td><td><partial name="_PctBar" model="@(total == 0 ? 0 : Math.Round(r.Total * 100 / total, 1))" /></td></tr> }
-            @if (!rows.Any()) { <tr><td colspan="5" class="text-muted">Không có dữ liệu.</td></tr> }
+            @if (!rows.Any()) { <tr><td colspan="5" class="text-muted">@L("Không có dữ liệu.")</td></tr> }
         </table>
     </div>
 }

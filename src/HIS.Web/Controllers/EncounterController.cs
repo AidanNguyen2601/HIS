@@ -1,3 +1,4 @@
+using static HIS.Web.Infrastructure.Lang;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,14 +27,14 @@ public class EncounterController : Controller
     { _db = db; _clinical = clinical; _inpatient = inpatient; _pharmacy = pharmacy; _audit = audit; _cfg = cfg.Value; _records = records; _alerts = alerts; }
 
     private async Task<Encounter> GetAsync(int id) =>
-        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+        await _db.Encounters.Include(e => e.Patient).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
 
     private IActionResult Back(int id, string? tab = null) => RedirectToAction(nameof(Details), new { id, tab });
 
     private async Task<EncounterWorkspace> BuildAsync(int id)
     {
         var enc = await _db.Encounters.Include(e => e.Patient).Include(e => e.ExamRoom).Include(e => e.Department).Include(e => e.Doctor)
-            .Include(e => e.MainIcd).Include(e => e.ReceivedBy).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException("Không tìm thấy hồ sơ.");
+            .Include(e => e.MainIcd).Include(e => e.ReceivedBy).FirstOrDefaultAsync(e => e.Id == id) ?? throw new BusinessException(L("Không tìm thấy hồ sơ."));
         var ws = new EncounterWorkspace
         {
             Encounter = enc,
@@ -113,7 +114,7 @@ public class EncounterController : Controller
             Pulse = v.Pulse, Temperature = v.Temperature, Systolic = v.Systolic, Diastolic = v.Diastolic, RespiratoryRate = v.RespiratoryRate,
             SpO2 = v.SpO2, Weight = v.Weight, Height = v.Height, OnOxygen = v.OnOxygen, ReducedConsciousness = v.ReducedConsciousness
         });
-        TempData["Success"] = "Đã ghi sinh hiệu.";
+        TempData["Success"] = L("Đã ghi sinh hiệu.");
         return Back(id, "exam");
     }
 
@@ -146,9 +147,9 @@ public class EncounterController : Controller
         int? icdId = null;
         var code = (mainIcd ?? "").Split(' ', '–', '-')[0].Trim().ToUpper();
         if (code.Length > 0)
-            icdId = (await _db.Icds.FirstOrDefaultAsync(i => i.Code == code))?.Id ?? throw new BusinessException($"Mã ICD-10 \"{code}\" không có trong danh mục.");
+            icdId = (await _db.Icds.FirstOrDefaultAsync(i => i.Code == code))?.Id ?? throw new BusinessException(L("Mã ICD-10 \"{0}\" không có trong danh mục.", code));
         await _clinical.SaveDiagnosisAsync(enc, icdId, secondaryIcds, diagnosisText);
-        TempData["Success"] = "Đã lưu thông tin khám và chẩn đoán.";
+        TempData["Success"] = L("Đã lưu thông tin khám và chẩn đoán.");
         return Back(id, "exam");
     }
 
@@ -157,8 +158,8 @@ public class EncounterController : Controller
     {
         var enc = await GetAsync(id);
         var order = await _clinical.OrderServicesAsync(enc, serviceIds, note);
-        TempData["Success"] = $"Đã tạo phiếu chỉ định {order.Number} ({order.Items.Count} dịch vụ)." +
-            (enc.Category == PatientCategory.Fee && enc.Type == EncounterType.Outpatient && !enc.IsEmergency ? " Hướng dẫn người bệnh đóng tiền tại quầy thu ngân trước khi thực hiện." : "");
+        TempData["Success"] = L("Đã tạo phiếu chỉ định {0} ({1} dịch vụ).", order.Number, order.Items.Count) +
+            (enc.Category == PatientCategory.Fee && enc.Type == EncounterType.Outpatient && !enc.IsEmergency ? L(" Hướng dẫn người bệnh đóng tiền tại quầy thu ngân trước khi thực hiện.") : "");
         return Back(id, "orders");
     }
 
@@ -167,9 +168,9 @@ public class EncounterController : Controller
     {
         var enc = await GetAsync(id);
         var item = await _db.OrderItems.Include(i => i.ServiceOrder).FirstOrDefaultAsync(i => i.Id == itemId && i.ServiceOrder!.EncounterId == id)
-            ?? throw new BusinessException("Không tìm thấy chỉ định.");
+            ?? throw new BusinessException(L("Không tìm thấy chỉ định."));
         await _clinical.CancelOrderItemAsync(item, enc);
-        TempData["Success"] = "Đã hủy chỉ định.";
+        TempData["Success"] = L("Đã hủy chỉ định.");
         return Back(id, "orders");
     }
 
@@ -181,7 +182,7 @@ public class EncounterController : Controller
         try
         {
             var rx = await _clinical.PrescribeAsync(enc, input, days, note, acceptWarnings);
-            TempData["Success"] = $"Đã kê {(rx.Type == PrescriptionType.Inpatient ? "y lệnh thuốc" : "đơn thuốc")} {rx.Number}.";
+            TempData["Success"] = L("Đã kê {0} {1}.", (rx.Type == PrescriptionType.Inpatient ? L("y lệnh thuốc") : L("đơn thuốc")), rx.Number);
             return Back(id, "rx");
         }
         catch (SafetyWarningException ex)
@@ -199,9 +200,9 @@ public class EncounterController : Controller
     public async Task<IActionResult> CancelPrescription(int id, int rxId)
     {
         var enc = await GetAsync(id);
-        var rx = await _db.Prescriptions.Include(p => p.Items).FirstOrDefaultAsync(p => p.Id == rxId && p.EncounterId == id) ?? throw new BusinessException("Không tìm thấy đơn thuốc.");
+        var rx = await _db.Prescriptions.Include(p => p.Items).FirstOrDefaultAsync(p => p.Id == rxId && p.EncounterId == id) ?? throw new BusinessException(L("Không tìm thấy đơn thuốc."));
         await _clinical.CancelPrescriptionAsync(rx, enc);
-        TempData["Success"] = $"Đã hủy {rx.Number}.";
+        TempData["Success"] = L("Đã hủy {0}.", rx.Number);
         return Back(id, "rx");
     }
 
@@ -210,7 +211,7 @@ public class EncounterController : Controller
     {
         var enc = await GetAsync(id);
         await _clinical.FinishExamAsync(enc, result, dischargeType, transferTo, conclusion, advice);
-        TempData["Success"] = "Đã kết thúc khám. Người bệnh đến quầy thu ngân để thanh toán" + (await _db.Prescriptions.AnyAsync(p => p.EncounterId == id && p.Status == PrescriptionStatus.Pending) ? " rồi nhận thuốc tại quầy cấp phát." : ".");
+        TempData["Success"] = L("Đã kết thúc khám. Người bệnh đến quầy thu ngân để thanh toán") + (await _db.Prescriptions.AnyAsync(p => p.EncounterId == id && p.Status == PrescriptionStatus.Pending) ? L(" rồi nhận thuốc tại quầy cấp phát.") : ".");
         return Back(id, "exam");
     }
 
@@ -219,7 +220,7 @@ public class EncounterController : Controller
     {
         var enc = await GetAsync(id);
         await _clinical.AdmitAsync(enc, departmentId, reason);
-        TempData["Success"] = $"Đã chuyển hồ sơ {enc.Number} vào điều trị nội trú. Xếp giường cho người bệnh.";
+        TempData["Success"] = L("Đã chuyển hồ sơ {0} vào điều trị nội trú. Xếp giường cho người bệnh.", enc.Number);
         return Back(id, "treatment");
     }
 
@@ -228,7 +229,7 @@ public class EncounterController : Controller
     public async Task<IActionResult> AssignBed(int id, int bedId)
     {
         await _inpatient.AssignBedAsync(await GetAsync(id), bedId);
-        TempData["Success"] = "Đã xếp giường.";
+        TempData["Success"] = L("Đã xếp giường.");
         return Back(id, "treatment");
     }
 
@@ -236,7 +237,7 @@ public class EncounterController : Controller
     public async Task<IActionResult> Transfer(int id, int departmentId, string? reason)
     {
         await _inpatient.TransferDepartmentAsync(await GetAsync(id), departmentId, reason);
-        TempData["Success"] = "Đã chuyển khoa. Khoa mới xếp giường cho người bệnh.";
+        TempData["Success"] = L("Đã chuyển khoa. Khoa mới xếp giường cho người bệnh.");
         return Back(id, "treatment");
     }
 
@@ -244,7 +245,7 @@ public class EncounterController : Controller
     public async Task<IActionResult> Note(int id, string? progress, string? orders, string? care)
     {
         await _inpatient.AddNoteAsync(await GetAsync(id), progress, orders, care);
-        TempData["Success"] = "Đã ghi phiếu điều trị.";
+        TempData["Success"] = L("Đã ghi phiếu điều trị.");
         return Back(id, "treatment");
     }
 
@@ -254,7 +255,7 @@ public class EncounterController : Controller
     {
         var enc = await GetAsync(id);
         await _inpatient.DischargeAsync(enc, result, dischargeType, transferTo, treatmentMethod, condition, conclusion, advice);
-        TempData["Success"] = $"Đã cho ra viện hồ sơ {enc.Number}. Ngày giường đã được tính – người bệnh đến thu ngân quyết toán.";
+        TempData["Success"] = L("Đã cho ra viện hồ sơ {0}. Ngày giường đã được tính – người bệnh đến thu ngân quyết toán.", enc.Number);
         return Back(id, "treatment");
     }
 
