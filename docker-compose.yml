@@ -70,13 +70,15 @@ services:
       retries: 3
       start_period: 60s
     environment:
-      ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_web;Password=${HIS_DB_APP_PASSWORD}"
+      ConnectionStrings__HisConnection: "Host=his-db;Port=5432;Database=his_db;Username=his_web;Password=${HIS_DB_APP_PASSWORD};Maximum Pool Size=60"
       TZ: Asia/Ho_Chi_Minh
       # Để trống = tắt QR chuyển khoản / tắt API tích hợp (đặt trong .env)
       His__BankBin: "${HIS_BANK_BIN:-}"
       His__BankAccountNo: "${HIS_BANK_ACCOUNT:-}"
       His__BankAccountName: "${HIS_BANK_ACCOUNT_NAME:-}"
       His__IntegrationApiKey: "${HIS_API_KEY:-}"
+      # Vai trò được xuất Excel, ví dụ Admin,Director (để trống = mặc định, xem README)
+      His__ExportRoles: "${HIS_EXPORT_ROLES:-}"
       # Kiosk lấy số, đặt lịch trực tuyến (trang không cần đăng nhập) và nhắc lịch qua tin nhắn: mặc định tắt
       His__KioskEnabled: "${HIS_KIOSK_ENABLED:-false}"
       His__OnlineBookingEnabled: "${HIS_BOOKING_ENABLED:-false}"

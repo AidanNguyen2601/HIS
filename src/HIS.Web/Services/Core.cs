@@ -57,6 +57,12 @@ public class HisSettings
     public bool PortalEnabled { get; set; }
     /// <summary>Khóa đọc API FHIR (để trống = tắt)</summary>
     public string FhirApiKey { get; set; } = "";
+    /// <summary>Vai trò được xuất danh sách ra Excel, cách nhau bằng dấu phẩy; để trống = mặc định</summary>
+    public string ExportRoles { get; set; } = "";
+    /// <summary>Mặc định: quản lý và các bộ phận làm sổ sách; không gồm các vai trò tiếp xúc trực tiếp người bệnh</summary>
+    private const string DefaultExportRoles = AppRoles.Admin + "," + AppRoles.Director + "," + AppRoles.Pharmacist + "," + AppRoles.Cashier + "," + AppRoles.Insurance;
+    public bool CanExport(System.Security.Claims.ClaimsPrincipal user) => (string.IsNullOrWhiteSpace(ExportRoles) ? DefaultExportRoles : ExportRoles)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(user.IsInRole);
     public decimal LowCostThreshold => Math.Round(BaseSalary * LowCostThresholdPct / 100, 0);
 }
 

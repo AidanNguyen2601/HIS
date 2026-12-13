@@ -23,6 +23,14 @@ public sealed class DbFactAttribute : FactAttribute
     }
 }
 
+public sealed class DbTheoryAttribute : TheoryAttribute
+{
+    public DbTheoryAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(TestDatabase.Variable))) Skip = "Chưa đặt HIS_TEST_DB";
+    }
+}
+
 /// <summary>Một CSDL riêng cho mỗi lần chạy, tạo bằng migrations + dữ liệu mẫu, xóa khi xong</summary>
 public sealed class TestDatabase : IAsyncLifetime
 {
@@ -30,6 +38,7 @@ public sealed class TestDatabase : IAsyncLifetime
     private string _connection = "";
 
     public HisDbContext Create() => new(new DbContextOptionsBuilder<HisDbContext>().UseNpgsql(_connection).Options);
+    public string ConnectionString => _connection;
 
     public async Task InitializeAsync()
     {

@@ -62,10 +62,13 @@ docker exec his-web dotnet HIS.Web.dll seed-demo
 ## Lưới dữ liệu và trang yêu thích
 
 - **Cột:** ở các bảng danh sách, nút "Cột" cho ẩn / hiện, đặt độ rộng, đổi vị trí; kéo tiêu đề để đổi chỗ, kéo mép tiêu đề để đổi độ rộng; "Khôi phục mặc định" để trả lại.
-- **Phân trang:** người dùng chọn 10 / 25 / 50 / 100 / Tất cả hoặc nhập số khác, mặc định 25. Bốn danh sách phân trang ở máy chủ (hồ sơ bệnh nhân, ICD-10, phiếu kho, nhật ký truy cập) giữ mặc định riêng và tối đa 200 dòng mỗi trang. Các danh sách khác phân trang trên những dòng máy chủ đã trả về, nên giới hạn sẵn có (ví dụ 300 dòng mới nhất) vẫn áp dụng. Khi in thì in đủ mọi dòng; cột đang ẩn thì không in.
+- **Sắp xếp:** bấm tiêu đề cột: tăng dần → giảm dần → thứ tự ban đầu.
+- **Lọc theo cột:** nút "Lọc" mở một hàng ô lọc. Danh sách ngắn lọc ngay khi gõ, không phân biệt dấu. Danh sách phân trang tại máy chủ lọc khi bấm Enter, cũng không phân biệt dấu (cần extension `unaccent` của PostgreSQL, ứng dụng tự tạo khi chạy migration); ngày gõ `dd/MM/yyyy`, `MM/yyyy` hoặc `yyyy`; ngày và số đặt được `>`, `>=`, `<`, `<=`.
+- **Xuất Excel:** xuất các cột đang hiện của mọi dòng khớp bộ lọc (tối đa 10.000 dòng), mỗi lần xuất ghi nhật ký. Mặc định chỉ Quản trị, Ban giám đốc, Dược sĩ, Thu ngân và Giám định BHYT thấy nút xuất; đổi bằng `HIS_EXPORT_ROLES` trong `.env` (tên vai trò tiếng Anh, cách nhau bằng dấu phẩy: `Admin`, `Director`, `Receptionist`, `Doctor`, `Nurse`, `LabTech`, `ImagingTech`, `Pharmacist`, `Cashier`, `Insurance`). Quyền này chỉ áp cho tệp Excel: ai xem được danh sách thì vẫn in được.
+- **Phân trang:** người dùng chọn 10 / 25 / 50 / 100 / Tất cả hoặc nhập số khác. Danh sách dài (hồ sơ bệnh nhân, ICD-10, phiếu kho, nhật ký, viện phí, sổ thu tiền, cận lâm sàng, ca thu ngân, lưu trữ, giám định, xuất toán, cảnh báo, kho máu, kháng sinh đã duyệt) phân trang tại máy chủ, tối đa 200 dòng mỗi trang; dòng tổng cộng tính trên mọi dòng khớp bộ lọc. Danh sách ngắn mặc định 25 dòng, phân trang trên trình duyệt. Cột đang ẩn thì không in.
 - **Yêu thích:** ngôi sao cạnh mục menu hoặc cạnh tên trang.
 - Cài đặt lưu trong CSDL theo từng tài khoản (bảng `UserPreferences`). Cấu hình màu sắc, vị trí menu vẫn lưu trên trình duyệt như trước.
-- Thêm lưới cho bảng mới: đặt `data-grid="tên-riêng"` lên `<table>` có một dòng tiêu đề (`wwwroot/js/grid.js`). Bảng nhập liệu, mẫu in, bảng nhiều tầng tiêu đề không dùng.
+- Thêm lưới cho bảng mới: đặt `data-grid="tên-riêng"` lên `<table>` có một dòng tiêu đề (`wwwroot/js/grid.js`). Bảng nhập liệu, mẫu in, bảng nhiều tầng tiêu đề không dùng. Danh sách có thể dài thì khai báo cột trong `Infrastructure/Grids.cs` (số cột là vị trí trên màn hình) và gọi `ApplyAsync` trong controller.
 
 ## Ngôn ngữ (Việt / Anh)
 
@@ -276,6 +279,19 @@ docker exec his-backup bash /backup.sh once                  # sao lưu ngay
 - `GET /health` (không cần đăng nhập) trả `Healthy` khi ứng dụng kết nối được CSDL. Docker kiểm tra địa chỉ này; xem bằng `docker ps`. Docker **chỉ đánh dấu** `unhealthy`, không tự khởi động lại.
 - Nhật ký mỗi container giới hạn 5 tệp × 10 MB.
 - CI (`.github/workflows/ci.yml`): chạy kiểm thử trên PostgreSQL 19 và build image mỗi lần push / pull request.
+- Ứng dụng giữ tối đa 60 kết nối CSDL (`Maximum Pool Size` trong `docker-compose.yml`), chừa chỗ cho sao lưu và quản trị trong giới hạn 100 của PostgreSQL.
+
+### Sức tải đã đo
+
+Đo ngày 13/12/2026 trên một máy 6 luồng chạy cả ứng dụng, PostgreSQL và công cụ phát tải, với khoảng 312.000 lượt khám, 1 triệu dòng chi phí và 1 triệu dòng nhật ký (nhân bản từ dữ liệu mẫu, nên phân bố không giống bệnh viện thật):
+
+| Tải | Lượt mỗi giây | 95% số lượt xong trong |
+|---|---|---|
+| 20 người, mỗi người 2 giây một thao tác | 9 | 0,3 giây |
+| 100 người, mỗi người 3 giây một thao tác | 31 | 0,6 giây |
+| 50 người thao tác liên tục | 131 | 1 giây |
+
+Phép đo chỉ gồm thao tác xem (danh sách, lọc, báo cáo), chưa gồm nhập liệu đồng thời.
 
 ### Cảnh báo sự cố qua email / tin nhắn
 
@@ -380,18 +396,20 @@ Trong Docker có thể ghi đè bằng biến môi trường, ví dụ `His__Hos
 
 ## Kiểm thử
 
-`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`: viện phí – BHYT, mã dân tộc, kho, cấp số song song, khóa đăng nhập và xác nhận mật khẩu, phân quyền khoa, xác thực 2 lớp, cảnh báo, biểu mẫu, máy xét nghiệm / DICOM / kiosk, chuyên khoa) trên một PostgreSQL tạm trong Docker:
+`test-his.ps1` chạy bộ kiểm thử tự động (`tests/HIS.Tests`) trên một PostgreSQL tạm trong Docker:
 
 ```
 powershell -ExecutionPolicy Bypass -File test-his.ps1
 ```
 
-`tests/smoke.py` (Python 3 + `requests`, `beautifulsoup4`) chạy toàn bộ luồng: thu phí ngoại trú → CLS (chặn khi chưa đóng tiền) → kê đơn → quyết toán → cấp phát; cảnh báo dị ứng / tương tác; BHYT nhập viện → xếp giường → tạm ứng → y lệnh → ra viện → hoàn ứng → mở khóa; lập lô XML; nhập / chuyển kho; duyệt 50+ trang và phân quyền.
+- Quy tắc nghiệp vụ: viện phí – BHYT, kho, cấp số song song, đăng nhập, phân quyền khoa, xác thực 2 lớp, cảnh báo, biểu mẫu, máy xét nghiệm / DICOM / kiosk, chuyên khoa.
+- `EndToEndTests`: cả luồng khám – chỉ định – kê đơn – viện phí – cấp phát, nội trú và XML BHYT qua giao diện web, với đúng cấu hình an toàn mặc định.
+- `ScreenTests`: đăng nhập từng vai trò trên dữ liệu mẫu, đi theo mọi liên kết và thử các bộ lọc.
+- `SaveTests`: mở các form sửa rồi lưu nguyên, dữ liệu không được đổi.
+- `GridTests`: sắp xếp và lọc từng cột của các danh sách phân trang tại máy chủ, lọc không dấu, xuất Excel và quyền xuất.
+- `BrowserTests`: mở ứng dụng bằng Chrome hoặc Edge có sẵn trên máy (Playwright, không tải trình duyệt riêng): sắp xếp, lọc, ẩn cột, Yêu thích, nút Excel và lỗi JavaScript ở mọi trang trên menu. Máy không có cả hai thì các bài này báo lỗi.
 
-```
-python tests/smoke.py http://localhost:8150
-```
-Chạy trên CSDL mới (sau `run-his.cmd -Reset`), với `HIS_REQUIRE_PASSWORD_CHANGE=false` và `HIS_DEPARTMENT_ACCESS=false` trong `.env` vì kịch bản viết trước khi có hai quy định này (chưa chạy lại).
+Chưa có kiểm thử tự động cho bố cục bản in; kéo đổi vị trí, độ rộng cột và cấu hình giao diện cũng chưa được kiểm trên trình duyệt.
 
 ## Cấu trúc
 
@@ -407,5 +425,5 @@ HIS/
 ├─ deploy-his.ps1, run-his.cmd, restore-his.ps1, test-his.ps1
 ├─ ops/                               – backup.sh, Caddyfile, db-app-role.sql
 ├─ .github/workflows/ci.yml
-└─ tests/                             – HIS.Tests (xUnit), smoke.py
+└─ tests/                             – HIS.Tests (xUnit)
 ```

@@ -43,7 +43,8 @@ public class ParaclinicalController : Controller
             var p = Search.Pattern(q);
             query = query.Where(i => EF.Functions.ILike(i.ServiceOrder!.Encounter!.Patient!.FullName, p) || i.ServiceOrder.Encounter.Number == q.Trim() || i.ServiceOrder.Number == q.Trim().ToUpper());
         }
-        var items = await query.OrderByDescending(i => i.ServiceOrder!.Encounter!.IsEmergency).ThenBy(i => i.ServiceOrder!.OrderedAt).Take(300).ToListAsync();
+        var items = (await Grids.Paraclinical.ApplyAsync(query, HttpContext, 50,
+            x => x.OrderByDescending(i => i.ServiceOrder!.Encounter!.IsEmergency).ThenBy(i => i.ServiceOrder!.OrderedAt))).Items.ToList();
         // Trạng thái đóng tiền của người bệnh thu phí ngoại trú
         var itemIds = items.Select(i => i.Id).ToList();
         ViewBag.Paid = (await _db.Charges.Where(c => c.ServiceOrderItemId != null && itemIds.Contains(c.ServiceOrderItemId.Value) && !c.IsCancelled)

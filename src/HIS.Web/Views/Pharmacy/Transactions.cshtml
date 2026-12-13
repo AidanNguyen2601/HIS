@@ -11,7 +11,7 @@
     <button class="btn btn-outline-primary">@L("Lọc")</button>
 </form>
 <div class="card">
-    <table data-grid="stock-tx" data-grid-server="@Model.Page,@Model.TotalPages,@Model.TotalCount" data-grid-size="@Model.PageSize" class="table table-hover table-sm mb-0">
+    <table data-grid="stock-tx" class="table table-hover table-sm mb-0">
         <thead><tr><th>@L("Số phiếu")</th><th>@L("Ngày")</th><th>@L("Loại")</th><th>@L("Kho")</th><th>@L("Đối ứng")</th><th class="num">@L("Giá trị")</th><th>@L("Người lập")</th><th>@L("Ghi chú")</th></tr></thead>
         @foreach (var t in Model.Items)
         {
@@ -21,4 +21,3 @@
         @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">@L("Không có phiếu.")</td></tr> }
     </table>
 </div>
-<partial name="_Pager" model="(Model.Page, Model.TotalPages)" />

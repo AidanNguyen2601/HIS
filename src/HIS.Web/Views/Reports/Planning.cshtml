@@ -1,7 +1,8 @@
-@model List<Encounter>
+@model List<HIS.Web.Controllers.PlanningGroup>
 @{
     ViewData["Title"] = L("Tổng hợp kế hoạch: bệnh tật và kết quả điều trị");
-    var chapters = Model.GroupBy(e => e.MainIcd?.Chapter ?? L("(chưa phân chương)")).OrderByDescending(g => g.Count()).ToList();
+    var days = (Dictionary<string, int>)ViewBag.Days;
+    var chapters = Model.GroupBy(e => e.Chapter).OrderByDescending(g => g.Sum(x => x.Count)).ThenBy(g => g.Key).ToList();
 }
 <partial name="_DateRange" />
 <div class="small text-muted mb-2">@L("Số liệu nội bộ theo hồ sơ kết thúc trong kỳ; không phải biểu mẫu báo cáo của Bộ Y tế.") <a asp-action="Bieu14" class="no-print">@L("Xem Biểu 14/BCT")</a></div>
@@ -12,18 +13,18 @@
             <tbody>
             @foreach (var g in chapters)
             {
-                <tr><td>@g.Key</td><td class="num">@g.Count(e => e.Type == EncounterType.Outpatient)</td><td class="num">@g.Count(e => e.Type == EncounterType.Inpatient)</td>
-                    <td class="num">@g.Sum(e => e.TreatmentDays)</td><td class="num">@g.Count(e => e.Result == TreatmentResult.Died)</td></tr>
+                <tr><td>@(g.Key ?? L("(chưa phân chương)"))</td><td class="num">@g.Where(e => e.Type == EncounterType.Outpatient).Sum(e => e.Count)</td><td class="num">@g.Where(e => e.Type == EncounterType.Inpatient).Sum(e => e.Count)</td>
+                    <td class="num">@days.GetValueOrDefault(g.Key ?? "")</td><td class="num">@g.Where(e => e.Result == TreatmentResult.Died).Sum(e => e.Count)</td></tr>
             }
             @if (Model.Count == 0) { <tr><td colspan="5" class="text-muted text-center py-3">@L("Không có dữ liệu.")</td></tr> }
             </tbody>
         </table></div></div>
     <div class="col-lg-4">
         <div class="card mb-3"><div class="card-header">@L("Kết quả điều trị")</div><table class="table table-sm mb-0">
-            @foreach (var r in Enum.GetValues<TreatmentResult>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Count(e => e.Result == r)</td></tr> }
+            @foreach (var r in Enum.GetValues<TreatmentResult>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Where(e => e.Result == r).Sum(e => e.Count)</td></tr> }
         </table></div>
         <div class="card"><div class="card-header">@L("Tình trạng ra viện")</div><table class="table table-sm mb-0">
-            @foreach (var r in Enum.GetValues<DischargeType>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Count(e => e.DischargeType == r)</td></tr> }
+            @foreach (var r in Enum.GetValues<DischargeType>()) { <tr><td>@r.GetDisplayName()</td><td class="num">@Model.Where(e => e.DischargeType == r).Sum(e => e.Count)</td></tr> }
         </table></div>
     </div>
 </div>

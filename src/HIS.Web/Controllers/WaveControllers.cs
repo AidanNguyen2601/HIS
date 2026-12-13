@@ -85,7 +85,7 @@ public class ShiftController : Controller
         if (shift != null) ViewBag.Totals = await _shifts.TotalsAsync(shift);
         var query = _db.CashShifts.Include(s => s.Cashier).Where(s => s.ClosedAt != null);
         if (!User.InAny(AppRoles.Managers)) { var me = User.GetUserId(); query = query.Where(s => s.CashierId == me); }
-        return View(await query.OrderByDescending(s => s.ClosedAt).Take(100).ToListAsync());
+        return View((await Grids.Shifts.ApplyAsync(query, HttpContext, 50, x => x.OrderByDescending(s => s.ClosedAt))).Items.ToList());
     }
 
     [HttpPost]
@@ -402,7 +402,7 @@ public class ArchiveController : Controller
             query = query.Where(a => EF.Functions.ILike(a.Encounter!.Patient!.FullName, p) || a.ArchiveNo == q.Trim() || a.Encounter.Number == q.Trim());
         }
         ViewBag.Q = q;
-        return View(await query.OrderByDescending(a => a.ArchivedAt).Take(200).AsSplitQuery().ToListAsync());
+        return View((await Grids.Archive.ApplyAsync(query.AsSplitQuery(), HttpContext, 50, x => x.OrderByDescending(a => a.ArchivedAt))).Items.ToList());
     }
 
     [HttpPost]

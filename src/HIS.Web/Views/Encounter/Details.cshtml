@@ -203,7 +203,10 @@
                                 }
                                 else { <div class="pre">@i.ResultText</div> }
                                 if (!string.IsNullOrEmpty(i.Conclusion)) { <div><b>@L("Kết luận"):</b> @i.Conclusion</div> }
-                                <a asp-controller="Paraclinical" asp-action="Print" asp-route-id="@i.Id">@L("In kết quả")</a>
+                                if (User.InAny(AppRoles.Paraclinical + "," + AppRoles.Director + "," + AppRoles.Nurse + "," + AppRoles.Doctor))
+                                {
+                                    <a asp-controller="Paraclinical" asp-action="Print" asp-route-id="@i.Id">@L("In kết quả")</a>
+                                }
                             }
                         </td>
                         <td class="text-end">

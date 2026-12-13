@@ -17,7 +17,7 @@
         <div class="col-7">(5) Mã hồ sơ: @e.Number · @(e.IsEmergency ? "Cấp cứu" : e.IsRightRoute ? "Đúng tuyến" : "Không đúng tuyến")</div><div class="col-5">Mức hưởng: @t.AppliedBenefitPct.ToPct()</div>
         <div class="col-12">(6) Chẩn đoán: @e.MainIcd?.Code – @(e.DiagnosisText ?? e.MainIcd?.Name) @if (!string.IsNullOrEmpty(e.SecondaryIcds)) { <span>; @e.SecondaryIcds</span> }</div>
     </div>
-    <table class="table table-bordered table-sm">
+    <table class="table table-bordered table-sm statement">
         <thead class="text-center"><tr><th>STT</th><th>Nội dung</th><th>ĐVT</th><th>SL</th><th>Đơn giá BV</th><th>Đơn giá BH</th><th>TL TT BH</th><th>Thành tiền BV</th><th>Thành tiền BH</th><th>Quỹ BHYT</th><th>NB cùng CT</th><th>NB tự trả</th></tr></thead>
         @foreach (var g in Model.Charges.Where(c => !c.IsCancelled).GroupBy(c => c.XmlGroup))
         {

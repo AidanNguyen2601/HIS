@@ -1,3 +1,4 @@
+using HIS.Web.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +24,7 @@ public class AlertsController : Controller
         ViewBag.Email = _cfg.EmailEnabled;
         ViewBag.Sms = _cfg.SmsEnabled;
         ViewBag.LastBackup = await _db.SystemEvents.Where(e => e.Kind == SystemEvent.BackupOk).MaxAsync(e => (DateTime?)e.At);
-        return View(await _db.SystemEvents.Where(e => e.Kind != SystemEvent.BackupOk).OrderByDescending(e => e.Id).Take(200).ToListAsync());
+        return View((await Grids.Alerts.ApplyAsync(_db.SystemEvents.Where(e => e.Kind != SystemEvent.BackupOk), HttpContext, 50, x => x.OrderByDescending(e => e.Id))).Items.ToList());
     }
 
     /// <summary>Gửi thử ngay để biết cấu hình đúng hay sai</summary>

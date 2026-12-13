@@ -144,3 +144,11 @@ html[data-menu-mini] .menu > .menu-home .fav-star, html:is([data-menu-pos="top"]
 @media screen { tr.grid-off { display: none; } }
 @media print { .grid-table { table-layout: auto !important; width: 100% !important; } .grid-table th { width: auto !important; } }
 @media (max-width: 991.98px) { .grid-scroll { overflow-x: auto; } }
+.grid-bar { gap: 6px; align-items: center; flex-wrap: wrap; }
+.grid-sortable { cursor: pointer; }
+.grid-sortable:hover { background: rgba(var(--accent-rgb), .08); }
+th.grid-asc::after { content: " ▲"; font-size: .7em; }
+th.grid-desc::after { content: " ▼"; font-size: .7em; }
+.grid-filter th { padding: 2px 4px; font-weight: normal; }
+.grid-filter input { min-width: 60px; }
+tr.grid-filtered { display: none; }

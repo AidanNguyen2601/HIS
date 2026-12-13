@@ -216,3 +216,6 @@ if (args.Contains("seed-demo"))
 }
 
 app.Run();
+
+// Cho kiểm thử dựng cả ứng dụng (WebApplicationFactory)
+public partial class Program;

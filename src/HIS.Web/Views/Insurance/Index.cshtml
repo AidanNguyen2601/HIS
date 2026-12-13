@@ -3,7 +3,7 @@
     var issues = (List<HIS.Web.Services.XmlIssue>)ViewBag.Issues;
     ViewData["Title"] = L("Giám định BHYT – dữ liệu XML");
     var recs = (List<Encounter>)ViewBag.Records; int y = ViewBag.Year, m = ViewBag.Month;
-    var pending = recs.Where(r => r.BhytBatchId == null).ToList();
+    int total = ViewBag.Count, pending = ViewBag.Pending;
 }
 <div class="alert alert-info small">@L("Xuất dữ liệu theo QĐ 130/QĐ-BYT (sửa đổi bởi QĐ 4750, 3176, 1931/QĐ-BYT): mỗi hồ sơ gồm XML1–XML5, nội dung mã hóa base64 trong tệp GIAMDINHHS.")
     <b>@L("Cần đối chiếu đặc tả kỹ thuật hiện hành của cổng giám định trước khi gửi thật.")</b></div>
@@ -30,9 +30,9 @@
 <div class="row g-3">
     <div class="col-xl-8">
         <div class="card"><div class="card-header d-flex justify-content-between align-items-center">
-            <span>@L("Hồ sơ BHYT đã quyết toán tháng") @m.ToString("00")/@y – @recs.Count @L("hồ sơ, chưa gửi") @pending.Count</span>
-            <form asp-action="Create" method="post" data-confirm="@L("Tạo lô XML cho") @pending.Count @L("hồ sơ chưa gửi?")"><input type="hidden" name="year" value="@y" /><input type="hidden" name="month" value="@m" />
-                <button class="btn btn-sm btn-primary" disabled="@(!pending.Any())">@L("Tạo lô XML")</button></form>
+            <span>@L("Hồ sơ BHYT đã quyết toán tháng") @m.ToString("00")/@y – @total @L("hồ sơ, chưa gửi") @pending</span>
+            <form asp-action="Create" method="post" data-confirm="@L("Tạo lô XML cho") @pending @L("hồ sơ chưa gửi?")"><input type="hidden" name="year" value="@y" /><input type="hidden" name="month" value="@m" />
+                <button class="btn btn-sm btn-primary" disabled="@(pending == 0)">@L("Tạo lô XML")</button></form>
         </div>
             <table data-grid="insurance-pending" class="table table-sm mb-0">
                 <thead><tr><th>@L("Mã LK")</th><th>@L("Bệnh nhân")</th><th>@L("Thẻ")</th><th>@L("Loại")</th><th>ICD</th><th class="num">@L("Tổng chi phí")</th><th class="num">@L("BHYT trả")</th><th class="num">@L("Mức hưởng")</th><th>@L("Lô")</th></tr></thead>
@@ -41,7 +41,7 @@
                     <tr><td><a asp-controller="Billing" asp-action="Details" asp-route-id="@e.Id">@e.Number</a></td><td>@e.Patient!.FullName</td><td class="small">@e.CardNo</td><td>@(((int)e.Type).ToString("00"))</td><td>@e.MainIcd?.Code</td>
                         <td class="num">@e.TotalCost.ToMoney()</td><td class="num">@e.InsurancePays.ToMoney()</td><td class="num">@e.AppliedBenefitPct.ToPct()</td><td>@e.BhytBatch?.Number</td></tr>
                 }
-                <tr class="fw-bold"><td colspan="5" class="text-end">@L("Cộng")</td><td class="num">@recs.Sum(r => r.TotalCost).ToMoney()</td><td class="num">@recs.Sum(r => r.InsurancePays).ToMoney()</td><td colspan="2"></td></tr>
+                <tr class="fw-bold"><td colspan="5" class="text-end">@L("Cộng")</td><td class="num">@(((decimal)ViewBag.TotalCost).ToMoney())</td><td class="num">@(((decimal)ViewBag.InsurancePays).ToMoney())</td><td colspan="2"></td></tr>
             </table>
         </div>
     </div>
