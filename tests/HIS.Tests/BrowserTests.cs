@@ -319,4 +319,33 @@ public class BrowserTests : IClassFixture<BrowserApp>
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         tab.AssertNoScriptErrors();
     }
+
+    [DbFact]
+    public async Task Dark_mode_menu_shortcuts_and_page_sizes()
+    {
+        await using var tab = await _app.OpenAsync("admin");
+        await tab.Page.GotoAsync("/Patients");
+        await tab.Page.Locator(".grid-size select").WaitForAsync();
+        var sizes = await tab.Page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('.grid-size select option')].map(o => o.value).filter(v => v !== 'custom')");
+        Assert.Equal(new[] { "20", "50", "100" }, sizes);
+
+        // Phím tắt đóng / mở mọi nhóm menu, thu gọn menu
+        await tab.Page.Keyboard.PressAsync("Alt+Shift+KeyC");
+        Assert.Equal(0, await tab.Page.Locator(".menu-group:not(.collapsed)").CountAsync());
+        await tab.Page.Keyboard.PressAsync("Alt+Shift+KeyE");
+        Assert.Equal(0, await tab.Page.Locator(".menu-group.collapsed").CountAsync());
+        await tab.Page.Keyboard.PressAsync("Alt+Shift+KeyM");
+        Assert.True(await tab.Page.EvaluateAsync<bool>("() => document.documentElement.hasAttribute('data-menu-mini')"));
+        await tab.Page.ClickAsync(".menu-tools [data-ui-action=menu-mini]");
+        Assert.False(await tab.Page.EvaluateAsync<bool>("() => document.documentElement.hasAttribute('data-menu-mini')"));
+
+        // Chế độ tối giữ nguyên sau khi tải lại trang
+        await tab.Page.ClickAsync("[data-bs-target='#uiSettings']");
+        await tab.Page.ClickAsync("label[for=ui-theme-dark]");
+        await tab.Page.ReloadAsync();
+        Assert.Equal("dark", await tab.Page.EvaluateAsync<string>("() => document.documentElement.getAttribute('data-bs-theme')"));
+        var background = await tab.Page.EvaluateAsync<int[]>("() => getComputedStyle(document.body).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number)");
+        Assert.True(background.Sum() < 150, "Nền trang chưa tối: " + string.Join(",", background));
+        tab.AssertNoScriptErrors();
+    }
 }

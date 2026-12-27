@@ -6,8 +6,8 @@
     'use strict';
     const prefs = window.HisPrefs;
     const tr = (vi, en) => document.documentElement.lang === 'en' ? en : vi;
-    const SIZES = [10, 25, 50, 100];
-    const DEFAULT_SIZE = 25;
+    const SIZES = [20, 50, 100];
+    const DEFAULT_SIZE = 20;
     const MAX_SERVER_SIZE = 200;
 
     const el = (tag, className, text) => {

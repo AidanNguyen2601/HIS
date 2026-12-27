@@ -166,7 +166,7 @@ public class PharmacyController : Controller
             .Where(x => x.Date >= f && x.Date < t);
         if (type.HasValue) query = query.Where(x => x.Type == type);
         if (warehouseId.HasValue) query = query.Where(x => x.WarehouseId == warehouseId);
-        var page = await Grids.StockTransactions.ApplyAsync(query, HttpContext, 40, x => x.OrderByDescending(t => t.Date).ThenByDescending(t => t.Id));
+        var page = await Grids.StockTransactions.ApplyAsync(query, HttpContext, 50, x => x.OrderByDescending(t => t.Date).ThenByDescending(t => t.Id));
         var ids = page.Items.Select(i => i.Id).ToList();
         ViewBag.Values = (await _db.StockLines.Where(l => ids.Contains(l.StockTransactionId)).Select(l => new { l.StockTransactionId, l.Quantity, l.UnitCost }).ToListAsync())
             .GroupBy(x => x.StockTransactionId).ToDictionary(g => g.Key, g => g.Sum(x => Math.Abs(x.Quantity * x.UnitCost)));

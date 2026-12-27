@@ -14,22 +14,41 @@
             }
         </div>
 
+        <div class="section-title">@L("Chế độ màu")</div>
+        <div class="btn-group w-100 mb-3" role="group">
+            @foreach (var (value, label) in new[] { ("light", L("Nền sáng")), ("dark", L("Nền tối")), ("auto", L("Theo máy")) })
+            {
+                <input type="radio" class="btn-check" name="ui-theme" id="ui-theme-@value" value="@value" data-ui="theme" />
+                <label class="btn btn-outline-primary" for="ui-theme-@value">@label</label>
+            }
+        </div>
+
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-hidden" data-ui="hidden" />
             <label class="form-check-label" for="ui-hidden">@L("Ẩn menu") <small class="text-muted">(Ctrl + B)</small></label>
         </div>
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-mini" data-ui="mini" />
-            <label class="form-check-label" for="ui-mini">@L("Thu gọn còn biểu tượng") <small class="text-muted">@L("(menu trái / phải)")</small></label>
+            <label class="form-check-label" for="ui-mini">@L("Thu gọn còn biểu tượng") <small class="text-muted">@L("(menu trái / phải)") · Alt + Shift + M</small></label>
         </div>
         <div class="form-check form-switch mb-2">
             <input class="form-check-input" type="checkbox" role="switch" id="ui-accordion" data-ui="accordion" />
             <label class="form-check-label" for="ui-accordion">@L("Mỗi lần chỉ mở một nhóm")</label>
         </div>
-        <div class="d-flex gap-2 mb-4">
+        <div class="d-flex gap-2 mb-2">
             <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="expand-all">@L("Mở tất cả nhóm")</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-ui-action="collapse-all">@L("Đóng tất cả nhóm")</button>
         </div>
+        <table class="table table-sm small text-muted mb-4">
+            <caption class="caption-top pb-1">@L("Phím tắt")</caption>
+            <tbody>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>@L("Ẩn / hiện menu")</td></tr>
+                <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd></td><td>@L("Thu gọn / mở rộng menu")</td></tr>
+                <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd></td><td>@L("Mở tất cả nhóm")</td></tr>
+                <tr><td><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></td><td>@L("Đóng tất cả nhóm")</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>@L("Đóng menu bung")</td></tr>
+            </tbody>
+        </table>
 
         <div class="section-title">@L("Bộ màu có sẵn")</div>
         <div class="ui-presets mb-4" id="uiPresets"></div>

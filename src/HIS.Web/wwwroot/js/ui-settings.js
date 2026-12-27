@@ -10,7 +10,7 @@
     const DEFAULTS = {
         pos: 'left', hidden: false, mini: false, accordion: false, closed: [],
         accent: '#1d5fd1', menuBg: '#10213d', menuFg: '#d3dcef', pageBg: '#f3f5f9', text: '#212529',
-        fontSize: '14', font: 'segoe'
+        fontSize: '14', font: 'segoe', theme: 'light'
     };
     const PRESETS = [
         { name: tr('Xanh dương', 'Blue'), accent: '#1d5fd1', menuBg: '#10213d', menuFg: '#d3dcef' },
@@ -28,12 +28,17 @@
         times: '"Times New Roman", Times, serif'
     };
     const COLORS = ['accent', 'menuBg', 'menuFg', 'pageBg', 'text'];
+    // Chế độ tối: nền trang và chữ nội dung lấy theo bộ này, màu menu và màu chủ đạo giữ nguyên
+    const DARK = { pageBg: '#151a21', text: '#dee2e6' };
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    let printing = false;
 
     // Chỉ nhận giá trị hợp lệ: dữ liệu localStorage có thể cũ hoặc bị sửa tay
     function sanitize(raw) {
         const s = Object.assign({}, DEFAULTS, { closed: [] });
         if (!raw || typeof raw !== 'object') return s;
         if (['left', 'right', 'top', 'bottom'].includes(raw.pos)) s.pos = raw.pos;
+        if (['light', 'dark', 'auto'].includes(raw.theme)) s.theme = raw.theme;
         ['hidden', 'mini', 'accordion'].forEach(k => s[k] = raw[k] === true);
         COLORS.forEach(k => { if (/^#[0-9a-f]{6}$/i.test(raw[k])) s[k] = raw[k]; });
         if (['13', '14', '15', '16', '18'].includes(raw.fontSize)) s.fontSize = raw.fontSize;
@@ -49,6 +54,7 @@
     }
 
     const rgb = hex => [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16));
+    const lighten = (hex, ratio) => '#' + rgb(hex).map(v => Math.round(v + (255 - v) * ratio).toString(16).padStart(2, '0')).join('');
     const darken = (hex, ratio) => '#' + rgb(hex).map(v => Math.round(v * (1 - ratio)).toString(16).padStart(2, '0')).join('');
     // Chữ trên nền màu chủ đạo: chọn đen hoặc trắng theo độ sáng của nền
     const contrast = hex => { const [r, g, b] = rgb(hex); return (r * 299 + g * 587 + b * 114) / 1000 > 155 ? '#111827' : '#ffffff'; };
@@ -62,17 +68,24 @@
     // Nhóm hiển thị dạng bung nổi (menu ngang hoặc thu gọn) thay vì xổ tại chỗ
     const isPopup = () => !narrow.matches && (!isSide() || state.mini);
 
+    // Khi in luôn dùng nền sáng
+    const isDark = () => !printing && (state.theme === 'dark' || (state.theme === 'auto' && prefersDark.matches));
+
     function apply() {
         const set = (k, v) => root.style.setProperty(k, v);
+        const dark = isDark();
+        // Nền tối: liên kết dùng sắc sáng hơn của màu chủ đạo để đọc được
+        const link = dark ? lighten(state.accent, .5) : darken(state.accent, .2);
+        root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
         set('--accent', state.accent);
-        set('--accent-dark', darken(state.accent, .2));
+        set('--accent-dark', link);
         set('--accent-rgb', rgb(state.accent).join(', '));
-        set('--accent-dark-rgb', rgb(darken(state.accent, .2)).join(', '));
+        set('--accent-dark-rgb', rgb(link).join(', '));
         set('--accent-contrast', contrast(state.accent));
         set('--sidebar-bg', state.menuBg);
         set('--sidebar-fg', state.menuFg);
-        set('--bg', state.pageBg);
-        set('--ui-text', state.text);
+        set('--bg', dark ? DARK.pageBg : state.pageBg);
+        set('--ui-text', dark ? DARK.text : state.text);
         set('--ui-font', FONTS[state.font]);
         root.style.fontSize = state.fontSize + 'px';
         root.setAttribute('data-menu-pos', effectivePos());
@@ -80,6 +93,9 @@
         root.toggleAttribute('data-menu-hidden', !narrow.matches && state.hidden);
     }
     apply();
+    prefersDark.addEventListener('change', () => { if (state.theme === 'auto') apply(); });
+    window.addEventListener('beforeprint', () => { printing = true; apply(); });
+    window.addEventListener('afterprint', () => { printing = false; apply(); });
 
     document.addEventListener('DOMContentLoaded', function () {
         const sidebar = document.getElementById('sidebar');
@@ -106,6 +122,10 @@
                 else el.value = state[key];
             });
             document.getElementById('ui-mini').disabled = !isSide();
+            document.querySelectorAll('[data-ui-action="menu-mini"]').forEach(b => {
+                b.setAttribute('aria-pressed', String(isMini()));
+                b.title = isMini() ? tr('Mở rộng menu (Alt+Shift+M)', 'Expand menu (Alt+Shift+M)') : tr('Thu gọn menu (Alt+Shift+M)', 'Collapse menu (Alt+Shift+M)');
+            });
             document.querySelectorAll('.ui-preset').forEach(b => {
                 const p = PRESETS[b.dataset.preset];
                 b.classList.toggle('active', ['accent', 'menuBg', 'menuFg'].every(k => p[k] === state[k].toLowerCase()));
@@ -203,6 +223,18 @@
             else if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
                 e.preventDefault();
                 sidebar.parentElement.querySelector('[data-ui-action="menu-toggle"]').click();
+            }
+            // Alt+Shift+M thu gọn / mở rộng menu, Alt+Shift+E mở hết nhóm, Alt+Shift+C đóng hết nhóm.
+            // Dùng e.code để không phụ thuộc kiểu bàn phím / bộ gõ tiếng Việt.
+            else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                const action = { KeyM: 'menu-mini', KeyE: 'expand-all', KeyC: 'collapse-all' }[e.code];
+                if (!action) return;
+                e.preventDefault();
+                if (action === 'menu-mini') state.mini = !state.mini;
+                else if (action === 'expand-all') { state.closed = []; state.accordion = false; }
+                else state.closed = groups.map(g => g.dataset.group);
+                closePopups();
+                commit();
             }
         });
         sidebar.addEventListener('scroll', () => { if (isMini()) { closePopups(); syncGroups(); } });
