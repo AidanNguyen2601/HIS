@@ -22,11 +22,14 @@ public static partial class HelpContent
                 {
                     ("Menu bên trái chỉ hiện những phân hệ mà vai trò của bạn được dùng.", "The left menu shows only the modules your role may use."),
                     ("Thanh trên cùng có cờ ngôn ngữ, nút cấu hình giao diện và menu tài khoản.", "The top bar has the language flags, appearance settings and your account menu."),
-                    ("Ctrl + B ẩn hoặc hiện menu.", "Ctrl + B hides or shows the menu."),
+                    ("Ngay dưới tên bệnh viện trên menu: nút « thu gọn menu còn biểu tượng (bấm lại để mở rộng), ⊞ mở tất cả nhóm, ⊟ đóng tất cả nhóm.", "Just below the hospital name in the menu: « collapses the menu to icons (click again to expand), ⊞ expands all groups, ⊟ collapses all groups."),
+                    ("Phím tắt: Ctrl + B ẩn / hiện menu; Alt + Shift + M thu gọn / mở rộng menu; Alt + Shift + E mở tất cả nhóm; Alt + Shift + C đóng tất cả nhóm; Esc đóng menu bung.", "Shortcuts: Ctrl + B hides / shows the menu; Alt + Shift + M collapses / expands it; Alt + Shift + E expands all groups; Alt + Shift + C collapses all groups; Esc closes a pop-up menu."),
                 }, "home", new(("Tổng quan", "Overview"), "/Home")),
                 new(("Cấu hình giao diện", "Appearance"), new Text[]
                 {
                     ("Đặt menu trái / phải / trên / dưới, thu gọn, chọn màu và cỡ chữ.", "Put the menu left / right / top / bottom, collapse it, choose colours and font size."),
+                    ("Chế độ màu: Nền sáng, Nền tối, hoặc Theo máy (đổi theo cài đặt sáng / tối của Windows, điện thoại). Ở nền tối, màu nền trang và chữ nội dung tự chọn được thay bằng bộ màu tối; màu menu và màu chủ đạo giữ nguyên. Khi in luôn dùng nền trắng.", "Colour mode: Light, Dark, or Follow device (matches the light / dark setting of Windows or the phone). In dark mode the custom page background and text colours are replaced by a dark set; menu and accent colours stay. Printing always uses a white background."),
+                    ("Phông chữ: Segoe UI, Arial, Tahoma hoặc Times New Roman; cỡ chữ từ 13 đến 18 px.", "Font: Segoe UI, Arial, Tahoma or Times New Roman; size from 13 to 18 px."),
                     ("Cấu hình lưu trên trình duyệt, riêng cho từng tài khoản.", "Settings are saved in the browser, per account."),
                 }, "ui-settings"),
                 new(("Lưới dữ liệu và Yêu thích", "Data grids and favourites"), new Text[]
@@ -34,7 +37,7 @@ public static partial class HelpContent
                     ("Ở các bảng danh sách, nút Cột cho ẩn / hiện, đổi độ rộng và đổi vị trí từng cột. Cũng có thể kéo tiêu đề để đổi chỗ, kéo mép phải tiêu đề để đổi độ rộng.", "On list tables, the Columns button shows or hides, resizes and reorders each column. You can also drag a header to move it, or drag its right edge to resize."),
                     ("Bấm tiêu đề cột để sắp xếp. Nút Lọc mở hàng ô lọc theo cột; ở danh sách dài thì bấm Enter để lọc, gõ không dấu cũng được, ngày gõ ngày/tháng/năm, số và ngày đặt được dấu > hoặc <.", "Click a column header to sort. The Filter button opens a row of per-column filters; on long lists press Enter to filter (diacritics are optional), dates as day/month/year, numbers and dates accept > or <."),
                     ("Nút Excel xuất các cột đang hiện của mọi dòng khớp bộ lọc; mỗi lần xuất được ghi nhật ký, và chỉ một số vai trò có nút này. Tệp có thể chứa thông tin người bệnh: chỉ lưu ở nơi được phép.", "The Excel button exports the visible columns of every row matching the filters; each export is logged, and only some roles have this button. The file may hold patient data: keep it only where you are allowed to."),
-                    ("Cuối bảng chọn số dòng mỗi trang (hoặc nhập số khác). Những danh sách tải từ máy chủ theo từng trang cho tối đa 200 dòng mỗi trang.", "Choose the rows per page below the table, or type another number. Lists the server loads page by page allow at most 200 rows."),
+                    ("Cuối bảng chọn 20, 50 hoặc 100 dòng mỗi trang, hoặc nhập số khác. Những danh sách tải từ máy chủ theo từng trang cho tối đa 200 dòng mỗi trang.", "Choose 20, 50 or 100 rows per page below the table, or type another number. Lists the server loads page by page allow at most 200 rows."),
                     ("Bấm ngôi sao cạnh một mục menu hoặc cạnh tên trang để đưa trang đó vào nhóm Yêu thích ở đầu menu.", "Click the star beside a menu entry or beside the page title to add that page to the Favourites group at the top of the menu."),
                     ("Các cài đặt này lưu theo tài khoản, đăng nhập máy khác vẫn giữ nguyên.", "These settings are saved with your account and follow you to other computers."),
                 }, "grid", Patients),

@@ -152,3 +152,59 @@ th.grid-desc::after { content: " ▼"; font-size: .7em; }
 .grid-filter th { padding: 2px 4px; font-weight: normal; }
 .grid-filter input { min-width: 60px; }
 tr.grid-filtered { display: none; }
+
+/* ----- Nút công cụ trên menu: thu gọn / mở rộng, mở / đóng tất cả nhóm ----- */
+.menu-tools { display: flex; gap: 4px; padding: 8px 14px 2px; }
+.menu-tool { background: transparent; border: 1px solid color-mix(in srgb, var(--sidebar-fg) 25%, transparent); color: var(--sidebar-fg); border-radius: 6px; width: 30px; height: 26px; line-height: 1; padding: 0; opacity: .8; }
+.menu-tool:hover, .menu-tool:focus-visible { opacity: 1; background: color-mix(in srgb, var(--sidebar-fg) 12%, transparent); }
+.menu-tool-mini { display: inline-block; transition: transform .15s; }
+html[data-menu-mini] .menu-tool-mini { transform: rotate(180deg); }
+html[data-menu-pos="right"] .menu-tool-mini { transform: rotate(180deg); }
+html[data-menu-pos="right"][data-menu-mini] .menu-tool-mini { transform: none; }
+html[data-menu-mini] .menu-tools { flex-direction: column; align-items: center; padding: 8px 0 2px; }
+html[data-menu-mini] .menu-tool-group,
+html:is([data-menu-pos="top"], [data-menu-pos="bottom"]) .menu-tools { display: none; }
+@media (max-width: 991.98px) { .menu-tool[data-ui-action="menu-mini"] { display: none; } }
+
+/* ----- Chế độ tối: Bootstrap tự đổi phần lớn; đây là các màu cố định của HIS ----- */
+[data-bs-theme=dark] { --bs-body-color: var(--ui-text); color-scheme: dark; }
+[data-bs-theme=dark] .topbar,
+[data-bs-theme=dark] .card-header,
+[data-bs-theme=dark] .tile .ico,
+[data-bs-theme=dark] .bed,
+[data-bs-theme=dark] .ui-preset,
+[data-bs-theme=dark] .timeline li::before { background: var(--bs-body-bg); color: var(--ui-text); border-color: var(--bs-border-color); }
+[data-bs-theme=dark] .table thead th,
+[data-bs-theme=dark] .report-table tr.group td,
+[data-bs-theme=dark] .report-table tr.total td,
+[data-bs-theme=dark] .svc-item:hover,
+[data-bs-theme=dark] .bg-light { background: var(--bs-tertiary-bg) !important; color: var(--bs-secondary-color); }
+[data-bs-theme=dark] .table-light { --bs-table-bg: var(--bs-tertiary-bg); --bs-table-color: var(--ui-text); }
+[data-bs-theme=dark] .text-bg-light { background: var(--bs-secondary-bg) !important; color: var(--ui-text) !important; }
+[data-bs-theme=dark] .flow .step,
+[data-bs-theme=dark] .bar-row .bar,
+[data-bs-theme=dark] .pct-bar,
+[data-bs-theme=dark] .hbar-track,
+[data-bs-theme=dark] .subnav a,
+[data-bs-theme=dark] .stop .no { background: var(--bs-secondary-bg); color: var(--bs-secondary-color); }
+[data-bs-theme=dark] .subnav a.active, [data-bs-theme=dark] .flow .step.current, [data-bs-theme=dark] .stop.now .no { background: var(--accent); color: var(--accent-contrast); }
+[data-bs-theme=dark] .stop.now,
+[data-bs-theme=dark] .bed.busy,
+[data-bs-theme=dark] .qty-grid tr.has-qty td { background: rgba(var(--accent-rgb), .18); color: var(--ui-text); }
+[data-bs-theme=dark] .flow .step.done { background: #14532d; color: #bbf7d0; }
+[data-bs-theme=dark] .patient-banner .allergy { background: #450a0a; color: #fecaca; border-color: #7f1d1d; }
+/* Mẫu in: giữ như tờ giấy trắng để xem đúng bản in. --bs-emphasis-color là màu chữ mặc định của bảng. */
+[data-bs-theme=dark] :is(.paper, .print-paper) { --bs-body-color: #212529; --bs-body-bg: #fff; --bs-border-color: #dee2e6; --bs-border-color-translucent: rgba(0,0,0,.175); --bs-table-color: #212529; --bs-table-bg: #fff; --bs-secondary-color: #6c757d; --bs-emphasis-color: #000; --bs-tertiary-bg: #f8f9fa; --bs-secondary-bg: #e9ecef; --ui-text: #212529; background: #fff; color: #212529; }
+[data-bs-theme=dark] :is(.paper, .print-paper) .table thead th { background: #f7f8fc !important; color: #475569; }
+/* Nền tối: chữ / viền màu chủ đạo dùng sắc sáng (--accent-dark lúc này là bản sáng hơn) để đủ tương phản */
+[data-bs-theme=dark] .btn-outline-primary { color: var(--accent-dark); border-color: var(--accent-dark); --bs-btn-color: var(--accent-dark); --bs-btn-border-color: var(--accent-dark); }
+[data-bs-theme=dark] .text-primary { color: var(--accent-dark) !important; }
+[data-bs-theme=dark] :is(.section-title, .doc-head .meta, .stop .meta) { color: var(--bs-secondary-color); }
+[data-bs-theme=dark] .tile { color: var(--ui-text); }
+[data-bs-theme=dark] .tile:hover { color: var(--accent-dark); }
+[data-bs-theme=dark] :is(.stat .label, dl.info dt, .cols .col-item .v, .company, .kpi .label, .kpi .sub, .chart-bars .lbl, .legend, .nav-tabs .nav-link) { color: var(--bs-secondary-color); }
+[data-bs-theme=dark] .good { color: #4ade80 !important; } [data-bs-theme=dark] .warn { color: #fbbf24 !important; } [data-bs-theme=dark] .bad { color: #f87171 !important; }
+[data-bs-theme=dark] :is(.paper, .print-paper) .good { color: #15803d !important; } [data-bs-theme=dark] :is(.paper, .print-paper) .bad { color: #b91c1c !important; }
+[data-bs-theme=dark] :is(.card, .svc-list, .help-shot) { border-color: var(--bs-border-color-translucent); }
+[data-bs-theme=dark] .card-header { border-bottom-color: var(--bs-border-color-translucent); }
+[data-bs-theme=dark] .help-card:hover { border-color: var(--accent-dark); }

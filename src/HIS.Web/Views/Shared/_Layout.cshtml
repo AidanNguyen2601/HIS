@@ -17,6 +17,11 @@
     <aside class="sidebar" id="sidebar">
         <a class="brand" asp-controller="Home" asp-action="Index">HIS <span>@L("Bệnh viện")</span></a>
         <div class="hospital">@Cfg.Value.HospitalName</div>
+        <div class="menu-tools no-print">
+            <button type="button" class="menu-tool" data-ui-action="menu-mini" aria-label="@L("Thu gọn / mở rộng menu")"><span class="menu-tool-mini" aria-hidden="true">«</span></button>
+            <button type="button" class="menu-tool menu-tool-group" data-ui-action="expand-all" title="@L("Mở tất cả nhóm (Alt+Shift+E)")" aria-label="@L("Mở tất cả nhóm")">⊞</button>
+            <button type="button" class="menu-tool menu-tool-group" data-ui-action="collapse-all" title="@L("Đóng tất cả nhóm (Alt+Shift+C)")" aria-label="@L("Đóng tất cả nhóm")">⊟</button>
+        </div>
         <partial name="_Menu" />
     </aside>
     <div class="menu-backdrop" data-ui-action="menu-close"></div>

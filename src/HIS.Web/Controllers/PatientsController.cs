@@ -33,7 +33,7 @@ public class PatientsController : Controller
     public async Task<IActionResult> Index(string? q)
     {
         ViewBag.Q = q;
-        return View(await Grids.Patients.ApplyAsync(Filter(_db, q), HttpContext, 30, x => x.OrderByDescending(p => p.Id)));
+        return View(await Grids.Patients.ApplyAsync(Filter(_db, q), HttpContext, 20, x => x.OrderByDescending(p => p.Id)));
     }
 
     [Authorize(Roles = AppRoles.MedicalRecord + "," + AppRoles.Receptionist + "," + AppRoles.Cashier)]

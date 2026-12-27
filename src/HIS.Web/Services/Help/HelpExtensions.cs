@@ -13,9 +13,25 @@ public static partial class HelpContent
     private static PageLink Antibiotic => new(("Duyệt kháng sinh", "Antibiotic approval"), "/Antibiotic");
     private static PageLink AntibioticUse => new(("Báo cáo sử dụng kháng sinh", "Antibiotic use report"), "/Antibiotic/Usage");
     private static PageLink Equipments => new(("Thiết bị, tài sản", "Equipment and assets"), "/Equipment");
+    private static PageLink Specialties => new(("Chuyên khoa và bác sĩ", "Specialties and doctors"), "/Catalog/Specialties");
+    private static PageLink Schedules => new(("Lịch khám bác sĩ", "Doctor schedules"), "/Catalog/Schedules");
+    private static PageLink OnlinePayments => new(("Thanh toán trực tuyến", "Online payments"), "/OnlinePayment");
 
     private static Flow[] ExtensionFlows => new Flow[]
     {
+        new("dat-lich-chuyen-khoa", ("Đặt lịch theo chuyên khoa và thanh toán trực tuyến", "Booking by specialty with online payment"),
+            ("Người bệnh chọn chuyên khoa, bác sĩ, khung giờ, loại bảo hiểm rồi trả phí khám qua cổng thanh toán; đến viện thì khoản đã trả thành phiếu thu.", "Patients pick a specialty, doctor, time slot and insurance, then pay the consultation fee online; on arrival the payment becomes a receipt."),
+            ("Lịch hẹn đã thanh toán, có khung giờ và bác sĩ; quầy tiếp đón không phải thu lại phí khám.", "A paid appointment with a doctor and slot; reception does not collect the fee again."),
+            new Step[]
+            {
+                new(Manager, ("Khai chuyên khoa và bác sĩ", "Set up specialties and doctors"), ("Mỗi chuyên khoa gắn một dịch vụ khám (mức phí lấy theo giá dịch vụ đó). Gán chuyên khoa và ảnh cho từng bác sĩ.", "Each specialty is linked to a consultation service, whose price is the fee. Assign each doctor a specialty and a photo."), Specialties),
+                new(Manager, ("Lập lịch khám", "Set schedules"), ("Khai ngày trong tuần, phòng, giờ bắt đầu – kết thúc. Độ dài khung và số người mỗi khung là cấu hình chung (mặc định 30 phút, 4 người). Ngày nghỉ và ngày lễ chặn đặt mới; trang báo số lịch đã đặt rơi vào ngày nghỉ để gọi báo người bệnh.", "Set weekdays, room, start and end times. Slot length and patients per slot are system settings (default 30 minutes, 4 patients). Days off and holidays block new bookings; the page reports how many existing bookings fall on them so patients can be called."), Schedules),
+                new(Patient, ("Đặt lịch", "Book"), ("Trên web hoặc app: chọn chuyên khoa, chọn bác sĩ (có ảnh), chọn khung giờ; khung đủ người hiện Đã hết.", "On the web or app: choose a specialty, a doctor (with photo) and a slot; full slots show as Full."), Booking),
+                new(Patient, ("Chọn bảo hiểm và thanh toán", "Choose insurance and pay"), ("Chọn BHYT (nhập số thẻ) hoặc bảo hiểm tư nhân (tên công ty, số hợp đồng), rồi thanh toán qua VNPay. Số tiền BHYT chi trả chỉ là ước tính, quầy kiểm tra thẻ khi đến.", "Choose public insurance (card number) or private insurance (insurer, policy number), then pay with VNPay. The insurance share shown is an estimate; reception checks the card on arrival."), Booking),
+                new(Reception, ("Tiếp đón từ lịch hẹn", "Register from the appointment"), ("Tiếp đón từ lịch hẹn như thường lệ; khoản đã trả trực tuyến tự thành phiếu thu của hồ sơ (không gắn với ca của thu ngân nào).", "Register from the appointment as usual; the online payment becomes a receipt on the record automatically (not tied to any cashier's shift)."), Appointment, ReceptionCreate),
+                new(Cashier, ("Đối soát và hoàn tiền", "Reconcile and refund"), ("Trang Thanh toán trực tuyến liệt kê giao dịch đã trả và đánh dấu khoản cần hoàn (lịch bị hủy, phiếu thu bị hủy, trả trùng). Hoàn tiền làm trên cổng thanh toán, rồi bấm Đã hoàn trên HIS.", "The Online payments page lists paid transactions and flags ones to refund (cancelled appointment, cancelled receipt, duplicate payment). Refund on the gateway, then mark it refunded in HIS."), OnlinePayments),
+            }),
+
         new("tiep-don-tu-dong", ("Đặt lịch, lấy số và nhắc hẹn", "Booking, tickets and reminders"),
             ("Người bệnh đặt lịch trên trang công khai hoặc lấy số ở kiosk; quầy gọi số theo thứ tự.", "Patients book on a public page or take a ticket at the kiosk; the desk calls numbers in order."),
             ("Người bệnh có số chờ, lịch hẹn được nhắc trước một ngày nếu đã cấu hình tin nhắn.", "Patients get a queue number; appointments are reminded a day ahead if SMS is configured."),
@@ -109,6 +125,21 @@ public static partial class HelpContent
             {
                 new(("Kiosk lấy số", "Ticket kiosk"), new Text[] { ("Trang không cần đăng nhập, đặt ở sảnh; tắt theo mặc định.", "A page without sign-in for the lobby; off by default.") }, "kiosk", Kiosk),
                 new(("Đặt lịch trực tuyến", "Online booking"), new Text[] { ("Mỗi số điện thoại tối đa 2 lịch đang chờ, đặt trước tối đa 30 ngày.", "At most 2 open bookings per phone, up to 30 days ahead.") }, "booking", Booking),
+                new(("Chuyên khoa và bác sĩ", "Specialties and doctors"), new Text[]
+                {
+                    ("Thêm chuyên khoa và chọn dịch vụ khám làm mức phí; chuyên khoa ngừng dùng thì người bệnh không chọn được.", "Add specialties and pick the consultation service that sets the fee; inactive specialties cannot be chosen."),
+                    ("Mỗi bác sĩ: một chuyên khoa và ảnh (JPG hoặc PNG, tối đa 2 MB). Chỉ dùng ảnh bác sĩ đã đồng ý đăng công khai.", "For each doctor: one specialty and a photo (JPG or PNG, up to 2 MB). Only use photos the doctor agreed to publish."),
+                }, Link: Specialties),
+                new(("Lịch khám bác sĩ", "Doctor schedules"), new Text[]
+                {
+                    ("Khai ca khám theo ngày trong tuần, phòng và giờ. Độ dài khung và số người mỗi khung đặt chung trong cấu hình (AppointmentSlotMinutes, AppointmentSlotCapacity).", "Define sessions by weekday, room and hours. Slot length and patients per slot are set globally (AppointmentSlotMinutes, AppointmentSlotCapacity)."),
+                    ("Ngày nghỉ của một bác sĩ hoặc ngày lễ (bỏ trống bác sĩ) chặn đặt lịch mới; trang báo số lịch đã đặt bị ảnh hưởng.", "A doctor's day off, or a holiday (leave doctor empty), blocks new bookings; the page reports how many bookings are affected."),
+                }, Link: Schedules),
+                new(("Thanh toán trực tuyến", "Online payments"), new Text[]
+                {
+                    ("Thu ngân, kế toán, giám định và quản lý xem được. Giao dịch đã trả, mã giao dịch, số tiền, phiếu thu đã lập khi người bệnh đến.", "Cashiers, finance, insurance staff and managers can open it: paid transactions, reference, amount and the receipt created on arrival."),
+                    ("Lịch chưa trả tiền vẫn giữ chỗ cho đến khi hủy. Cổng VNPay cần mã đơn vị và địa chỉ HTTPS công khai; chế độ giả lập chỉ để thử, không được bật khi dùng thật.", "Unpaid bookings hold their slot until cancelled. VNPay needs a merchant code and a public HTTPS address; the simulator is for testing only and must be off in real use."),
+                }, Link: OnlinePayments),
                 new(("Số chờ tiếp đón", "Reception queue"), new Text[] { ("Gọi số tiếp theo cho từng quầy; ưu tiên gọi trước.", "Call the next number per desk; priority first.") }, "ticket", Tickets),
                 new(("Nhãn ống mẫu", "Tube labels"), new Text[] { ("Mã vạch Code 128 chứa số phiếu chỉ định, dùng để máy xét nghiệm trả kết quả đúng chỗ.", "A Code 128 barcode with the order number, so analyzer results return to the right order.") }, "labels"),
             }),

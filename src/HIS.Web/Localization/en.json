@@ -2099,5 +2099,14 @@
   "Chọn bác sĩ và khung giờ.": "Choose a doctor and a time slot.",
   "— Chọn chuyên khoa —": "— Choose a specialty —",
   "Trình duyệt cần bật JavaScript để đặt lịch.": "Enable JavaScript in your browser to book.",
-  "Không thành công": "Failed"
+  "Không thành công": "Failed",
+  "Thu gọn / mở rộng menu": "Collapse / expand menu",
+  "Mở tất cả nhóm (Alt+Shift+E)": "Expand all groups (Alt+Shift+E)",
+  "Đóng tất cả nhóm (Alt+Shift+C)": "Collapse all groups (Alt+Shift+C)",
+  "Chế độ màu": "Colour mode",
+  "Nền sáng": "Light",
+  "Nền tối": "Dark",
+  "Theo máy": "Follow device",
+  "Phím tắt": "Keyboard shortcuts",
+  "Đóng menu bung": "Close pop-up menu"
 }
